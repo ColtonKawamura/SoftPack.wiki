@@ -43,17 +43,20 @@ DampedDynamics(
 
 ### `ContactDamping(normal = …)`
 ```julia
-pack(algorithm = DampedDynamics(
-    damping = ContactDamping(
-        normal = 0.98,
-        tangential = 0.98,
-        tangential_mass = :with_rotation,
-        attractive = false,
-        coulomb_limit = :elastic
+pack(
+    algorithm = DampedDynamics(
+        damping = ContactDamping(
+            normal = 0.98,
+            tangential = 0.98,
+            tangential_mass = :with_rotation,
+            attractive = false,
+            coulomb_limit = :elastic
+        )
     )
-))
+)
 ```
 - **Citation:** [Agnolin2007] – default proportional damping for fast equilibration.
+
 - **Interpretation:** dashpot on the normal approach/separation speed. The ratio $\zeta = 0.98$ is near critical damping.
 - **Equation:** normal dashpot force $F_n = -\gamma_n v_n$, with $\gamma_n = 2\zeta\sqrt{k_n M_n}$.
 - **Examples:**
