@@ -27,6 +27,19 @@
 | `StokesDrag(velocity, spin, during)` | *none* – not needed for baseline simulations; added only when global damping is required [Shimada2026] | `StokesDrag(velocity=rate, spin=rate, during=:always)` – constant drag; `during=:compression` – drag only during compression phase | Allows optional global damping; default omits it for simplicity |
 
 
+```julia
+# Example: default damping configuration
+DampedDynamics(
+    damping = ContactDamping(
+        normal = 0.98,
+        tangential = 0.98,
+        tangential_mass = :with_rotation,
+        attractive = false,
+        coulomb_limit = :elastic
+    )
+)
+```
+
 **Model**
 - Contact kinematics (2D):
   - Normal speed $v_n = \hat n\cdot(\mathbf v_j-\mathbf v_i) = -\dot\delta$.
