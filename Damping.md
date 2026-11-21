@@ -933,35 +933,26 @@ FIRE(damping = nothing, drag = nothing)    # FIRE's own velocity rules remove en
 ### Normal ratio 0.98
 
 ```julia
-pack(algorithm = DampedDynamics(damping = ContactDamping(normal = 0.98)))
+pack(
+    algorithm = DampedDynamics(
+        damping = ContactDamping(
+            normal = 0.98,
+        )
+    )
+)
 ```
 
-**Decision.** Each contact's normal dashpot is 0.98 of its critical value, $\gamma_n = 0.98\times2\sqrt{k_nM_n}$.
+- `algorithm = DampedDynamics(...)`: use velocity-Verlet damped dynamics; each contact pair gets a dashpot force in addition to the spring force.
+- `damping = ContactDamping(...)`: place one dashpot per contact in each active direction (normal, and tangential when friction is on).
+- `normal = 0.98`: set the normal dashpot coefficient to 98% of the contact's critical value,
 
-- A ratio, not a raw coefficient, so it means the same for Hooke and Hertz contacts:
-  [Gilabert2007] "We choose its value as a constant fraction ζ of the critical damping
-  coefficient" ... "This is equivalent to the choice of a constant restitution
-  coefficient in normal collisions if F₀ = 0." ($F_0$ is their maximum cohesive force,
-  zero for SoftPack's particles.) Derivation 1 shows why: $e$ depends only on $\zeta$.
-- [Agnolin2007] use the same form, their Eq. (5), $\alpha(h) = \zeta\sqrt{2mK_N(h)}$, with $h$
-  the normal deflection and $K_N(h)$ the contact stiffness. For equal masses $M_n = m/2$,
-  so $2\sqrt{K_NM_n} = \sqrt{2mK_N}$: the same critical value. For Hertz contacts $K_N \propto h^{1/2}$, so the coefficient grows as $h^{1/4}$.
-- The value: [Agnolin2007] "we generally use a strong dissipation, ζ = 0.98, to
-  approach equilibrium faster", and "the initial motivation for choosing ζ < 1 is the
-  computational inefficiency of overdamped contacts with ζ > 1 in the case of linear
-  contact elasticity."
-- The packing does not depend much on the exact value: [Agnolin2007] "changes of ζ in
-  the range between 0.7 and 1 have virtually no detectable effect", and "a value of the
-  damping parameter ten times as small as the standard one ζ = 0.98 results in quite
-  similar configuration properties". ("The standard one" is their own choice.)
-- Restitution. The design doc converts $\zeta = 0.98$ to $e = \exp(-\pi\zeta/\sqrt{1-\zeta^2}) \approx 2\times10^{-7}$ for Hooke contacts. That is the restitution of a dashpot allowed
-  to pull. With the default `attractive = false` the collision ends when the force
-  reaches zero, and $e = 0.139$ (Derivation 1, [Schwager2007]): a loose particle keeps
-  14% of its approach speed and loses 98% of its kinetic energy in one collision.
-  **SoftPack note.**
-- The speed argument is about one contact. Collective modes stay underdamped,
-  $\zeta_\ell = 0.98\,\omega_\ell/\omega_c$, so a larger $\zeta$ speeds up their decay only in
-  proportion (Derivation 4).
+$$\gamma_n = \zeta\,\gamma_{n,\text{crit}},\qquad \gamma_{n,\text{crit}} = 2\sqrt{k_n M_n},\qquad \frac{1}{M_n}=\frac{1}{m_i}+\frac{1}{m_j}.$$
+
+Using a ratio rather than a raw coefficient gives the same damping ratio $\zeta$ for Hooke and Hertz contacts alike. [Gilabert2007] "We choose its value as a constant fraction ζ of the critical damping coefficient." [Agnolin2007] use the same form, $\alpha(h)=\zeta\sqrt{2mK_N(h)}$.
+  - **Why 0.98:** [Agnolin2007] "we generally use a strong dissipation, ζ = 0.98, to approach equilibrium faster", and "the initial motivation for choosing ζ < 1 is the computational inefficiency of overdamped contacts with ζ > 1 in the case of linear contact elasticity."
+  - **Packing is insensitive to the exact value:** [Agnolin2007] "changes of ζ in the range between 0.7 and 1 have virtually no detectable effect."
+  - **Restitution:** with `attractive = false` (the default) the collision ends when the force reaches zero, giving $e = 0.139$ ([Schwager2007], Derivation 1); a loose particle keeps 14% of its approach speed. With a pulling dashpot, $e = \exp(-\pi\zeta/\sqrt{1-\zeta^2}) \approx 2\times10^{-7}$. **SoftPack note.**
+  - **Collective modes** stay underdamped, $\zeta_\ell = 0.98\,\omega_\ell/\omega_c$; a larger $\zeta$ speeds their decay only in proportion (Derivation 4).
 
 ### Tangential ratio 0.98
 
