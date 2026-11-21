@@ -48,27 +48,60 @@ DampedDynamics(
     **Citation:** [Vagberg2014]
 
 ### `ContactDamping(normal = …)`
+
 ```julia
 pack(
     algorithm = DampedDynamics(
         damping = ContactDamping(
-            normal = 0.98,
-            tangential = 0.98,
+            normal          = 0.98,
+            tangential      = 0.98,
             tangential_mass = :with_rotation,
-            attractive = false,
-            coulomb_limit = :elastic
+            attractive      = false,
+            coulomb_limit   = :elastic,
         )
     )
 )
 ```
-- **Citation:** [Agnolin2007] – default proportional damping for fast equilibration.
 
-- **Note:** This nested `pack()` call follows standard Julia syntax and works with Julia 1.0+.
+- `pack(...)` — runs the packing; particles are compressed and relaxed until a force-balanced configuration is found.
 
-- **Equation:** normal dashpot force $F_n = -\gamma_n v_n$, with $\gamma_n = 2\zeta\sqrt{k_n M_n}$.
-- **Examples:**
-  - Strong damping (default): `normal = 0.98`.
-  - Weak damping: `normal = 0.2` (slower energy removal, larger oscillations).
+- `algorithm = DampedDynamics(...)` — integrate Newton's law with a dashpot at every contact. Each particle obeys
+
+$$M\ddot{\mathbf{q}} + \Gamma\dot{\mathbf{q}} + K\mathbf{q} = 0$$
+
+where $\Gamma$ is built from the contact dashpots chosen below.
+
+- `damping = ContactDamping(...)` — place one dashpot per contact in each active direction (normal always; tangential when friction is on).
+
+- `normal = 0.98` — set the normal dashpot to 98% of the contact's critical value,
+
+$$\gamma_n = \zeta_n \cdot 2\sqrt{k_n M_n}, \qquad \frac{1}{M_n} = \frac{1}{m_i} + \frac{1}{m_j}$$
+
+Using a ratio rather than a raw coefficient gives the same $\zeta_n$ for Hooke and Hertz contacts alike. [Agnolin2007] "we generally use a strong dissipation, ζ = 0.98, to approach equilibrium faster."
+
+- `tangential = 0.98` — set the tangential dashpot to 98% of the tangential critical value,
+
+$$\gamma_t = \zeta_t \cdot 2\sqrt{k_t M_t}$$
+
+Matching $\zeta_t = \zeta_n$ ensures $\Gamma = b K_0$ (stiffness-proportional damping), so every mode decays independently at rate $\beta_\ell = b\,\omega_\ell^2/2$. [Somfai2005] damp both directions at the same fraction of critical.
+
+- `tangential_mass = :with_rotation` — compute $M_t$ using the full sliding mass including particle spin,
+
+$$\frac{1}{M_t} = \frac{1}{m_i} + \frac{1}{m_j} + \frac{R_i^2}{I_i} + \frac{R_j^2}{I_j}$$
+
+A tangential impulse spins both particles, so slip responds like $M_t < M_n$ ($m/6$ for equal disks). Using $M_n$ instead would make $\zeta_t = \sqrt{3}\,\zeta_n = 1.70$ for disks — overdamped.
+
+- `attractive = false` — clip the normal force so the dashpot cannot pull,
+
+$$F_n = \max\!\left(0,\; F_n^\text{el} - \gamma_n v_n\right)$$
+
+[Somfai2005] "We impose that the total radial force never becomes attractive." Without this clip, $\zeta = 0.98$ gives restitution $e \approx 2\times10^{-7}$; with the clip, $e = 0.139$.
+
+- `coulomb_limit = :elastic` — apply the Coulomb friction limit to elastic forces only,
+
+$$\left|F_t^\text{el}\right| \le \mu F_n^\text{el}$$
+
+A sliding contact carries exactly $\mu F_n^\text{el}$ with the tangential dashpot switched off. [Agnolin2007] "We do not introduce any tangential viscous force, and impose the Coulomb inequality to elastic force components only."
 
 ### `ContactDamping(tangential = …)`
 ```julia
