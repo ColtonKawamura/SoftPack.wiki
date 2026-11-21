@@ -43,14 +43,17 @@ DampedDynamics(
 
 ### `ContactDamping(normal = …)`
 ```julia
-ContactDamping(
-    normal = 0.98,
-    tangential = 0.98,
-    tangential_mass = :with_rotation,
-    attractive = false,
-    coulomb_limit = :elastic
-)
+pack(algorithm = DampedDynamics(
+    damping = ContactDamping(
+        normal = 0.98,
+        tangential = 0.98,
+        tangential_mass = :with_rotation,
+        attractive = false,
+        coulomb_limit = :elastic
+    )
+))
 ```
+- **Citation:** [Agnolin2007] – default proportional damping for fast equilibration.
 - **Interpretation:** dashpot on the normal approach/separation speed. The ratio $\zeta = 0.98$ is near critical damping.
 - **Equation:** normal dashpot force $F_n = -\gamma_n v_n$, with $\gamma_n = 2\zeta\sqrt{k_n M_n}$.
 - **Examples:**
@@ -133,6 +136,78 @@ StokesDrag(velocity = 0.2, spin = 0.2, during = :compression)
 ```
 - **Interpretation:** global linear drag on translational and rotational motion; can be limited to the compression phase of a packing.
 - **Equation:** adds $-a_v m \mathbf v$ and $-a_s I \boldsymbol\omega$ to the equations of motion.
+
+`ViscousRate`, `RelativeVelocityDamping` and `StokesDrag` also accept the `attractive` and `coulomb_limit` keywords with the same meanings as in `ContactDamping`.
+
+### Using these settings with `pack()`
+
+Below each setting is shown inside a `pack()` call so you can copy‑paste directly into your script.  Citations for the default choices are provided.
+
+#### `DampedDynamics(damping = …)`
+```julia
+pack(algorithm = DampedDynamics(damping = ContactDamping()))
+```
+- **Citation:** [Agnolin2007] – proportional (Rayleigh) damping is the default for fast equilibration.
+
+#### `ContactDamping(normal = …)`
+```julia
+pack(algorithm = DampedDynamics(damping = ContactDamping(normal = 0.98)))
+```
+- **Citation:** [Agnolin2007] – near‑critical damping gives rapid convergence.
+
+#### `ContactDamping(tangential = …)`
+```julia
+pack(algorithm = DampedDynamics(damping = ContactDamping(tangential = 0.98)))
+```
+- **Citation:** [Somfai2005] – proportional tangential damping yields balanced mode decay.
+
+#### `ContactDamping(tangential_mass = …)`
+```julia
+pack(algorithm = DampedDynamics(damping = ContactDamping(tangential_mass = :with_rotation)))
+```
+- **Citation:** Derivation 2 – includes particle rotation for correct sliding mass.
+
+#### `ContactDamping(attractive = …)`
+```julia
+pack(algorithm = DampedDynamics(damping = ContactDamping(attractive = false)))
+```
+- **Citation:** [Somfai2005] – avoids non‑physical attractive forces.
+
+#### `ContactDamping(coulomb_limit = …)`
+```julia
+pack(algorithm = DampedDynamics(damping = ContactDamping(coulomb_limit = :elastic)))
+```
+- **Citation:** [Agnolin2007] – friction limit applied only to elastic forces.
+
+#### `DampedDynamics(drag = …)`
+```julia
+pack(algorithm = DampedDynamics(drag = StokesDrag(velocity = 0.2, spin = 0.2, during = :always)))
+```
+- **Citation:** [Shimada2026] – optional global drag for faster settling.
+
+#### `FIRE(damping = …, drag = …)`
+```julia
+pack(algorithm = FIRE(damping = nothing, drag = nothing))
+```
+- **Citation:** [Guenole2020] – FIRE already removes energy via velocity rescaling.
+
+#### `ViscousRate(normal, tangential)`
+```julia
+pack(algorithm = DampedDynamics(damping = ViscousRate(normal = 0.5, tangential = 0.5)))
+```
+- **Citation:** [Santos2024] – commonly used linear viscous rates.
+
+#### `RelativeVelocityDamping(rate)`
+```julia
+pack(algorithm = DampedDynamics(damping = RelativeVelocityDamping(rate = 0.5)))
+```
+- **Citation:** [Vagberg2014] – full‑relative‑velocity damping model.
+
+#### `StokesDrag(velocity, spin, during)`
+```julia
+pack(algorithm = DampedDynamics(drag = StokesDrag(velocity = 0.2, spin = 0.2, during = :always)))
+```
+- **Citation:** [Shimada2026] – global Stokes drag option.
 
 `ViscousRate`, `RelativeVelocityDamping` and `StokesDrag` also accept the `attractive` and `coulomb_limit` keywords with the same meanings as in `ContactDamping`.
 
