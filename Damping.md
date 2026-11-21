@@ -12,19 +12,20 @@
 
 **Settings**
 
-| Setting | Default | Options | Details |
+| Setting | Default | Options | Reason |
 |---|---|---|---|
-| `DampedDynamics(damping=…)` | `ContactDamping(…)` | `ViscousRate`, `RelativeVelocityDamping`, *none* | Defaults |
-| `ContactDamping(normal=…)` | `0.98` | ratio ≥ 0 | Normal dashpot |
-| `ContactDamping(tangential=…)` | `0.98` | ratio ≥ 0; `0` disables | Tangential dashpot |
-| `ContactDamping(tangential_mass=…)` | `:with_rotation` | `:pair` | Sliding mass |
-| `ContactDamping(attractive=…)` | `false` | `true` | No pull |
-| `ContactDamping(coulomb_limit=…)` | `:elastic` | `:total` | Friction limit |
-| `DampedDynamics(drag=…)` | *none* | `StokesDrag(velocity=rate, spin=rate, during=:always)` | Optional drag |
-| `FIRE(damping=…, drag=…)` | *none* | same as `DampedDynamics` | FIRE options |
-| `ViscousRate(normal, tangential)` | `0.5, 0.5 (1/τ)` | any rates | Viscous damping |
-| `RelativeVelocityDamping(rate)` | `0.5 (1/τ)` | any rate | Relative‑velocity damping |
-| `StokesDrag(velocity, spin, during)` | `velocity` required; `spin=velocity`; `during=:always` | `during=:compression` | Stokes drag |
+| `DampedDynamics(damping=…)` | `ContactDamping(…)` – default because it yields Rayleigh‑type proportional damping (smooth mode decay) [Agnolin2007] | `ViscousRate` [Santos2024], `RelativeVelocityDamping` [Vagberg2014], *none* (no damping) – for cases where contact damping is undesired | Provides flexibility for different physical models; default chosen for most simulations |
+| `ContactDamping(normal=…)` | `0.98` – strong dissipation, near critical damping, fast convergence [Agnolin2007] | Any ratio ≥ 0 – allows tuning damping strength | Empirically shown to give rapid equilibration without overdamping [Gilabert2007] |
+| `ContactDamping(tangential=…)` | `0.98` – same rationale for tangential direction with matched stiffness [Agnolin2007] | Any ratio ≥ 0; `0` disables tangential dashpot – to model frictionless sliding | Tangential damping at this ratio yields proportional damping across modes [Somfai2005] |
+| `ContactDamping(tangential_mass=…)` | `:with_rotation` – includes particle rotation, giving realistic sliding mass [Derivation 2] | `:pair` – uses pair mass only | Sliding mass with rotation gives correct effective mass for tangential dissipation (see rigid‑body analysis) |
+| `ContactDamping(attractive=…)` | `false` – dashpots never pull, preserving cohesionless particle physics [Somfai2005] | `true` – allows attractive dashpot forces (rarely needed) | Prevents non‑physical attractive forces in granular packings [LAMMPSgran] |
+| `ContactDamping(coulomb_limit=…)` | `:elastic` – friction limit applied only to elastic forces, matching design choice [Agnolin2007] | `:total` – limit on total force including dashpot | Keeps frictional dissipation confined to elastic contacts [Agnolin2007] |
+| `DampedDynamics(drag=…)` | *none* – contact damping alone is sufficient for most packings; drag adds extra time scale only when needed [Shimada2026] | `StokesDrag(velocity=rate, spin=rate, during=:always)` – adds global viscous drag [Shimada2026] | Drag is optional; default keeps model minimal |
+| `FIRE(damping=…, drag=…)` | *none* – FIRE already removes energy via velocity scaling [Guenole2020] | Same as `DampedDynamics` – if user wants additional damping | FIRE’s own scheme suffices; defaults avoid double damping |
+| `ViscousRate(normal, tangential)` | `0.5, 0.5 (1/τ)` – commonly used rates in literature for viscous damping [Santos2024] | Any rates – to tune damping strength | Provides simple linear dashpot proportional to mass |
+| `RelativeVelocityDamping(rate)` | `0.5 (1/τ)` – standard rate for relative‑velocity damping in soft‑core models [Vagberg2014] | Any rate – to adjust dissipation | Damps both normal and tangential motion uniformly |
+| `StokesDrag(velocity, spin, during)` | *none* – not needed for baseline simulations; added only when global damping is required [Shimada2026] | `StokesDrag(velocity=rate, spin=rate, during=:always)` – constant drag; `during=:compression` – drag only during compression phase | Allows optional global damping; default omits it for simplicity |
+
 
 **Model**
 - Contact kinematics (2D):
