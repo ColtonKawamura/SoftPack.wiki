@@ -16,23 +16,125 @@ Status: design stage (no engine code yet).
 
 ## Settings
 
-| Setting | Default | Options | Details |
-|---|---|---|---|
-| `DampedDynamics(damping = ...)` | `ContactDamping(...)` with the values below | `ViscousRate(...)`, `RelativeVelocityDamping(...)`, `nothing` | [Defaults](#defaults-and-their-reasons), [Options](#options) |
-| `ContactDamping(normal = ...)` | `0.98` | any ratio $\ge 0$ | [Normal ratio](#normal-ratio-098) |
-| `ContactDamping(tangential = ...)` | `0.98` | any ratio $\ge 0$; `0` turns it off | [Tangential ratio](#tangential-ratio-098) |
-| `ContactDamping(tangential_mass = ...)` | `:with_rotation` | `:pair` | [Sliding mass](#tangential-critical-value-on-the-sliding-mass) |
-| `ContactDamping(attractive = ...)` | `false` | `true` | [Never pull](#dashpots-never-pull) |
-| `ContactDamping(coulomb_limit = ...)` | `:elastic` | `:total` | [Friction limit](#friction-limit-on-spring-forces) |
-| `DampedDynamics(drag = ...)` | `nothing` | `StokesDrag(velocity = rate, spin = velocity, during = :always)` | [No drag](#no-stokes-drag), [StokesDrag](#stokesdrag) |
-| `FIRE(damping = ..., drag = ...)` | `nothing`, `nothing` | the same values as `DampedDynamics` | [FIRE](#fire-no-damping) |
-| `ViscousRate(normal, tangential)` | option's own defaults `0.5`, `0.5` (units $1/\tau$) | any rates | [ViscousRate](#viscousrate) |
-| `RelativeVelocityDamping(rate)` | option's own default `0.5` (units $1/\tau$) | any rate | [RelativeVelocityDamping](#relativevelocitydamping) |
-| `StokesDrag(velocity, spin, during)` | `velocity` required; `spin = velocity`; `during = :always` | `during = :compression` | [StokesDrag](#stokesdrag) |
+### `DampedDynamics(damping = …)`
+```julia
+DampedDynamics(
+    damping = ContactDamping(...)
+)
+```
+- **Qualitative interpretation:** selects the overall damping model for the packing algorithm. The default `ContactDamping` adds dashpots on each contact.
+- **Equation:** the motion obeys $M\ddot{\mathbf q}+\Gamma\dot{\mathbf q}+K\mathbf q=0$, where $\Gamma$ is built from the chosen contact damping.
+- **Examples:**
+  - Default (proportional damping):
+    ```julia
+    DampedDynamics(damping = ContactDamping())
+    ```
+    *Result:* Rayleigh‑type damping proportional to the stiffness matrix.
+  - Viscous rate model:
+    ```julia
+    DampedDynamics(damping = ViscousRate(normal=0.5, tangential=0.5))
+    ```
+    *Result:* linear dashpots with coefficients $\gamma = m_{\text{eff}}\,r$.
+  - Relative‑velocity model:
+    ```julia
+    DampedDynamics(damping = RelativeVelocityDamping(rate=0.5))
+    ```
+    *Result:* a single dashpot acting on the full relative velocity of particle centers.
 
-`ViscousRate`, `RelativeVelocityDamping` and `StokesDrag` take the same `attractive` and
-`coulomb_limit` keywords as `ContactDamping` (the first two) with the same defaults.
-Their own defaults apply only when they are chosen; none of them is on by default.
+### `ContactDamping(normal = …)`
+```julia
+ContactDamping(
+    normal = 0.98,
+    tangential = 0.98,
+    tangential_mass = :with_rotation,
+    attractive = false,
+    coulomb_limit = :elastic
+)
+```
+- **Interpretation:** dashpot on the normal approach/separation speed. The ratio $\zeta = 0.98$ is near critical damping.
+- **Equation:** normal dashpot force $F_n = -\gamma_n v_n$, with $\gamma_n = 2\zeta\sqrt{k_n M_n}$.
+- **Examples:**
+  - Strong damping (default): `normal = 0.98`.
+  - Weak damping: `normal = 0.2` (slower energy removal, larger oscillations).
+
+### `ContactDamping(tangential = …)`
+```julia
+ContactDamping(tangential = 0.98)
+```
+- **Interpretation:** dashpot on the tangential slip speed when friction is enabled.
+- **Equation:** $F_t = -\gamma_t v_t$, with $\gamma_t = 2\zeta\sqrt{k_t M_t}$.
+- **Examples:**
+  - Default proportional damping: `tangential = 0.98`.
+  - Disable tangential dashpot: `tangential = 0` (pure Coulomb friction only).
+
+### `ContactDamping(tangential_mass = …)`
+```julia
+ContactDamping(tangential_mass = :with_rotation)   # uses sliding mass
+# or
+ContactDamping(tangential_mass = :pair)           # uses pair mass only
+```
+- **Interpretation:** chooses the effective mass for the tangential dashpot. `:with_rotation` includes particle rotation, giving the correct effective mass $M_t$ for sliding contacts.
+- **Equation:** $M_t = \bigl(1/m_i + 1/m_j + R_i^2/I_i + R_j^2/I_j\bigr)^{-1}$ for `:with_rotation`.
+- **Examples:** see both options above.
+
+### `ContactDamping(attractive = …)`
+```julia
+ContactDamping(attractive = false)   # dashpots never pull
+# or
+ContactDamping(attractive = true)    # allow attractive dashpot forces
+```
+- **Interpretation:** whether the dashpot force can become tensile. Default `false` preserves cohesion‑less physics.
+- **Equation:** $F_n = \max(0, F_n^{\rm el} - \gamma_n v_n)$ when `attractive = false`.
+
+### `ContactDamping(coulomb_limit = …)`
+```julia
+ContactDamping(coulomb_limit = :elastic)   # limit applies only to elastic forces
+# or
+ContactDamping(coulomb_limit = :total)    # limit includes dashpot forces
+```
+- **Interpretation:** which component the Coulomb friction limit applies to.
+- **Equation:** for `:elastic`, $|F_t^{\rm el}| \le \mu F_n^{\rm el}$; for `:total`, $|F_t^{\rm el}+F_t^{\rm dash}| \le \mu F_n^{\rm el}$.
+
+### `DampedDynamics(drag = …)`
+```julia
+DampedDynamics(drag = nothing)   # no global Stokes drag (default)
+# or
+DampedDynamics(drag = StokesDrag(velocity=0.2, spin=0.2, during=:always))
+```
+- **Interpretation:** optional global viscous drag on particle translation and rotation.
+- **Equation:** adds $\mathbf F_{\rm drag}= -a_v m \mathbf v$ and $\mathbf T_{\rm drag}= -a_s I \boldsymbol\omega$.
+- **Examples:** see code blocks above.
+
+### `FIRE(damping = …, drag = …)`
+```julia
+FIRE(damping = nothing, drag = nothing)   # FIRE handles energy removal itself
+```
+- **Interpretation:** FIRE algorithm uses velocity rescaling; additional damping or drag can be added but are not needed by default.
+
+### `ViscousRate(normal, tangential)`
+```julia
+ViscousRate(normal = 0.5, tangential = 0.5)   # rates in 1/τ
+```
+- **Interpretation:** linear dashpots proportional to particle mass. The coefficient is $\gamma = m_{\rm eff} r$.
+- **Equation:** $\gamma_n = m_{\rm eff} r$, $\gamma_t = m_{\rm eff} r$.
+
+### `RelativeVelocityDamping(rate)`
+```julia
+RelativeVelocityDamping(rate = 0.5)
+```
+- **Interpretation:** single dashpot on the full relative velocity of particle centers, independent of friction.
+- **Equation:** $\mathbf F = -\gamma (\mathbf v_i - \mathbf v_j)$ with $\gamma = m_{\rm eff} r$.
+
+### `StokesDrag(velocity, spin, during)`
+```julia
+StokesDrag(velocity = 0.2, spin = 0.2, during = :always)
+# or only during compression
+StokesDrag(velocity = 0.2, spin = 0.2, during = :compression)
+```
+- **Interpretation:** global linear drag on translational and rotational motion; can be limited to the compression phase of a packing.
+- **Equation:** adds $-a_v m \mathbf v$ and $-a_s I \boldsymbol\omega$ to the equations of motion.
+
+`ViscousRate`, `RelativeVelocityDamping` and `StokesDrag` also accept the `attractive` and `coulomb_limit` keywords with the same meanings as in `ContactDamping`.
 
 ## Model
 
