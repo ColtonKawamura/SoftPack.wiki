@@ -1,0 +1,21 @@
+**[SoftPack wiki](Home)**
+
+- [§0 Every default at a glance](Every-default-at-a-glance)
+- [§1 Interface and naming](Interface-and-naming)
+- [§2 Default packing](Default-packing)
+- [§3 Particle size distribution and length unit](Particle-size-distribution-and-length-unit)
+- [§4 Mass](Mass)
+- [§5 Convergence criterion](Convergence-criterion)
+- [§6 A packing that does not converge](A-packing-that-does-not-converge)
+- [§7 Algorithms and combinations](Algorithms-and-combinations)
+- [§8 Damping](Damping)
+- [§9 Rattler rules](Rattler-rules)
+- [§10 Reproducibility](Reproducibility)
+- [§11 Outputs](Outputs)
+- [§12 Time step](Time-step)
+- [§13 Friction models](Friction-models)
+- [§14 FIRE settings](FIRE-settings)
+- [Notation](Notation)
+- [References](References)
+
+[Design doc](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md) · [references.bib](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/references.bib)
