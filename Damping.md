@@ -30,16 +30,22 @@ DampedDynamics(
     DampedDynamics(damping = ContactDamping())
     ```
     *Result:* Rayleigh‑type damping proportional to the stiffness matrix.
+    **Equation:** $\Gamma = b\,K$, i.e., the damping matrix is proportional to the stiffness matrix (Rayleigh damping).
+    **Citation:** [Agnolin2007]
   - Viscous rate model:
     ```julia
     DampedDynamics(damping = ViscousRate(normal=0.5, tangential=0.5))
     ```
     *Result:* linear dashpots with coefficients $\gamma = m_{\text{eff}}\,r$.
+    **Equation:** $\gamma_n = m_{\text{eff}}\,r$, $\gamma_t = m_{\text{eff}}\,r$.
+    **Citation:** [Santos2024]
   - Relative‑velocity model:
     ```julia
     DampedDynamics(damping = RelativeVelocityDamping(rate=0.5))
     ```
     *Result:* a single dashpot acting on the full relative velocity of particle centers.
+    **Equation:** $\mathbf{F}= -\gamma (\mathbf{v}_i - \mathbf{v}_j)$.
+    **Citation:** [Vagberg2014]
 
 ### `ContactDamping(normal = …)`
 ```julia
