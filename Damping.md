@@ -47,6 +47,8 @@ DampedDynamics(
     **Equation:** $\mathbf{F}= -\gamma (\mathbf{v}_i - \mathbf{v}_j)$.
     **Citation:** [Vagberg2014]
 
+---
+
 ### `ContactDamping(normal = …)`
 
 ```julia
@@ -63,7 +65,7 @@ pack(
 )
 ```
 
-- `pack(...)` — runs the packing; particles are compressed and relaxed until a force-balanced configuration is found.
+- `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
 
 - `algorithm = DampedDynamics(...)` — integrate Newton's law with a dashpot at every contact. Each particle obeys
 
@@ -102,6 +104,8 @@ $$F_n = \max\!\left(0,\; F_n^\text{el} - \gamma_n v_n\right)$$
 $$\left|F_t^\text{el}\right| \le \mu F_n^\text{el}$$
 
 A sliding contact carries exactly $\mu F_n^\text{el}$ with the tangential dashpot switched off. [Agnolin2007] "We do not introduce any tangential viscous force, and impose the Coulomb inequality to elastic force components only."
+
+---
 
 ### `ContactDamping(tangential = …)`
 ```julia
