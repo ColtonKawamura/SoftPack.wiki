@@ -5,23 +5,14 @@ Status: design stage (no engine code yet).
 
 ## Summary
 
-Damping decides how `pack()` removes kinetic energy so that the particles come to rest
-in a force-balanced packing. With `algorithm = DampedDynamics()`, the default puts a
-dashpot on every contact: a normal dashpot on the approach and separation speed and,
-when friction is on, a tangential dashpot on the sliding speed at the contact point.
-Each dashpot is 0.98 of its own critical value, and the tangential critical value uses
-the sliding mass, which includes particle rotation. The dashpots never make a contact
-pull, the friction limit applies to the spring forces only, and there is no Stokes
-drag. For Hookean contacts and equal masses these choices make the damping matrix
-exactly proportional to the unstressed stiffness matrix, so every vibration mode
-decays on its own, at a rate that goes as the square of its frequency: the
-lowest-frequency modes are the last to die. FIRE removes energy with its own velocity
-rules and has no damping by default. The options are raw damping rates
-(`ViscousRate`), one dashpot on the full relative velocity
-(`RelativeVelocityDamping`), Stokes drag on velocity and spin (`StokesDrag`), and
-LAMMPS's switches (`attractive = true`, `coulomb_limit = :total`, `tangential = 0`).
-Damping settings are part of the preparation protocol and are recorded in every
-output ([§7](Algorithms-and-combinations)).
+- Damping decides how `pack()` removes kinetic energy so that the particles come to rest in a force‑balanced packing.
+- With `algorithm = DampedDynamics()`, the default puts a dashpot on every contact: a normal dashpot on the approach and separation speed and, when friction is on, a tangential dashpot on the sliding speed at the contact point.
+- Each dashpot is 0.98 of its own critical value, and the tangential critical value uses the sliding mass, which includes particle rotation.
+- The dashpots never make a contact pull, the friction limit applies to the spring forces only, and there is no Stokes drag.
+- For Hookean contacts and equal masses these choices make the damping matrix exactly proportional to the unstressed stiffness matrix, so every vibration mode decays on its own, at a rate that goes as the square of its frequency: the lowest‑frequency modes are the last to die.
+- FIRE removes energy with its own velocity rules and has no damping by default.
+- The options are raw damping rates (`ViscousRate`), one dashpot on the full relative velocity (`RelativeVelocityDamping`), Stokes drag on velocity and spin (`StokesDrag`), and LAMMPS's switches (`attractive = true`, `coulomb_limit = :total`, `tangential = 0`).
+- Damping settings are part of the preparation protocol and are recorded in every output ([§7](Algorithms-and-combinations)).
 
 ## Settings
 
