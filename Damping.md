@@ -16,36 +16,36 @@ Status: design stage (no engine code yet).
 
 ## Settings
 
+---
+
 ### `DampedDynamics(damping = …)`
+
 ```julia
-DampedDynamics(
-    damping = ContactDamping(...)
+pack(
+    algorithm = DampedDynamics(
+        damping = ContactDamping(    # (default)
+            normal          = 0.98,
+            tangential      = 0.98,
+            tangential_mass = :with_rotation,
+            attractive      = false,
+            coulomb_limit   = :elastic,
+        )
+    )
 )
 ```
-- **Qualitative interpretation:** selects the overall damping model for the packing algorithm. The default `ContactDamping` adds dashpots on each contact.
-- **Equation:** the motion obeys $M\ddot{\mathbf q}+\Gamma\dot{\mathbf q}+K\mathbf q=0$, where $\Gamma$ is built from the chosen contact damping.
-- **Examples:**
-  - Default (proportional damping):
-    ```julia
-    DampedDynamics(damping = ContactDamping())
-    ```
-    *Result:* Rayleigh‑type damping proportional to the stiffness matrix.
-    **Equation:** $\Gamma = b\,K$, i.e., the damping matrix is proportional to the stiffness matrix (Rayleigh damping).
-    **Citation:** [Agnolin2007]
-  - Viscous rate model:
-    ```julia
-    DampedDynamics(damping = ViscousRate(normal=0.5, tangential=0.5))
-    ```
-    *Result:* linear dashpots with coefficients $\gamma = m_{\text{eff}}\,r$.
-    **Equation:** $\gamma_n = m_{\text{eff}}\,r$, $\gamma_t = m_{\text{eff}}\,r$.
-    **Citation:** [Santos2024]
-  - Relative‑velocity model:
-    ```julia
-    DampedDynamics(damping = RelativeVelocityDamping(rate=0.5))
-    ```
-    *Result:* a single dashpot acting on the full relative velocity of particle centers.
-    **Equation:** $\mathbf{F}= -\gamma (\mathbf{v}_i - \mathbf{v}_j)$.
-    **Citation:** [Vagberg2014]
+
+- `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations). The equation of motion is
+
+$$M\ddot{\mathbf{q}} + \Gamma\dot{\mathbf{q}} + K\mathbf{q} = 0$$
+
+where $\Gamma$ is built contact-by-contact from the chosen dashpots.
+
+- `damping = ContactDamping(...)` **(default)** — place one dashpot per contact in each active direction. The damping matrix is
+
+$$\Gamma = \sum_c \left(\gamma_n \mathbf{h}_c\mathbf{h}_c^\top + \gamma_t \mathbf{g}_c\mathbf{g}_c^\top\right)$$
+
+For Hookean contacts and equal masses this is exactly stiffness-proportional ($\Gamma = bK_0$), so every mode decays independently [Agnolin2007]. Alternatives: `ViscousRate(...)`, `RelativeVelocityDamping(...)`, `nothing`.
 
 ---
 
@@ -67,39 +67,35 @@ pack(
 
 - `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
 
-- `algorithm = DampedDynamics(...)` — integrate Newton's law with a dashpot at every contact. Each particle obeys
-
-$$M\ddot{\mathbf{q}} + \Gamma\dot{\mathbf{q}} + K\mathbf{q} = 0$$
-
-where $\Gamma$ is built from the contact dashpots chosen below.
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations); each contact pair gets a dashpot force in addition to the spring force.
 
 - `damping = ContactDamping(...)` — place one dashpot per contact in each active direction (normal always; tangential when friction is on).
 
-- `normal = 0.98` — set the normal dashpot to 98% of the contact's critical value,
+- `normal = 0.98` **(default)** — set the normal dashpot to 98% of the contact's critical value,
 
 $$\gamma_n = \zeta_n \cdot 2\sqrt{k_n M_n}, \qquad \frac{1}{M_n} = \frac{1}{m_i} + \frac{1}{m_j}$$
 
 Using a ratio rather than a raw coefficient gives the same $\zeta_n$ for Hooke and Hertz contacts alike. [Agnolin2007] "we generally use a strong dissipation, ζ = 0.98, to approach equilibrium faster."
 
-- `tangential = 0.98` — set the tangential dashpot to 98% of the tangential critical value,
+- `tangential = 0.98` **(default)** — set the tangential dashpot to 98% of the tangential critical value,
 
 $$\gamma_t = \zeta_t \cdot 2\sqrt{k_t M_t}$$
 
 Matching $\zeta_t = \zeta_n$ ensures $\Gamma = b K_0$ (stiffness-proportional damping), so every mode decays independently at rate $\beta_\ell = b\,\omega_\ell^2/2$. [Somfai2005] damp both directions at the same fraction of critical.
 
-- `tangential_mass = :with_rotation` — compute $M_t$ using the full sliding mass including particle spin,
+- `tangential_mass = :with_rotation` **(default)** — compute $M_t$ using the full sliding mass including particle spin,
 
 $$\frac{1}{M_t} = \frac{1}{m_i} + \frac{1}{m_j} + \frac{R_i^2}{I_i} + \frac{R_j^2}{I_j}$$
 
 A tangential impulse spins both particles, so slip responds like $M_t < M_n$ ($m/6$ for equal disks). Using $M_n$ instead would make $\zeta_t = \sqrt{3}\,\zeta_n = 1.70$ for disks — overdamped.
 
-- `attractive = false` — clip the normal force so the dashpot cannot pull,
+- `attractive = false` **(default)** — clip the normal force so the dashpot cannot pull,
 
 $$F_n = \max\!\left(0,\; F_n^\text{el} - \gamma_n v_n\right)$$
 
 [Somfai2005] "We impose that the total radial force never becomes attractive." Without this clip, $\zeta = 0.98$ gives restitution $e \approx 2\times10^{-7}$; with the clip, $e = 0.139$.
 
-- `coulomb_limit = :elastic` — apply the Coulomb friction limit to elastic forces only,
+- `coulomb_limit = :elastic` **(default)** — apply the Coulomb friction limit to elastic forces only,
 
 $$\left|F_t^\text{el}\right| \le \mu F_n^\text{el}$$
 
@@ -108,155 +104,204 @@ A sliding contact carries exactly $\mu F_n^\text{el}$ with the tangential dashpo
 ---
 
 ### `ContactDamping(tangential = …)`
+
 ```julia
-ContactDamping(tangential = 0.98)
+pack(
+    algorithm = DampedDynamics(
+        damping = ContactDamping(
+            tangential = 0.98,    # (default)
+        )
+    )
+)
 ```
-- **Interpretation:** dashpot on the tangential slip speed when friction is enabled.
-- **Equation:** $F_t = -\gamma_t v_t$, with $\gamma_t = 2\zeta\sqrt{k_t M_t}$.
-- **Examples:**
-  - Default proportional damping: `tangential = 0.98`.
-  - Disable tangential dashpot: `tangential = 0` (pure Coulomb friction only).
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `damping = ContactDamping(...)` — contact dashpots; see [`ContactDamping(normal = …)`](#contactdampingnormal--) for the full parameter list.
+- `tangential = 0.98` **(default)** — set the tangential dashpot to 98% of its critical value,
+
+$$\gamma_t = \zeta_t \cdot 2\sqrt{k_t M_t}$$
+
+Applies when friction is on. Matching $\zeta_t = \zeta_n$ keeps $\Gamma = bK_0$; every mode decays independently at $\beta_\ell = b\omega_\ell^2/2$ [Somfai2005]. Setting `tangential = 0` removes the tangential dashpot entirely [Agnolin2007].
+
+---
 
 ### `ContactDamping(tangential_mass = …)`
+
 ```julia
-ContactDamping(tangential_mass = :with_rotation)   # uses sliding mass
-# or
-ContactDamping(tangential_mass = :pair)           # uses pair mass only
+pack(
+    algorithm = DampedDynamics(
+        damping = ContactDamping(
+            tangential_mass = :with_rotation,    # (default)
+        )
+    )
+)
 ```
-- **Interpretation:** chooses the effective mass for the tangential dashpot. `:with_rotation` includes particle rotation, giving the correct effective mass $M_t$ for sliding contacts.
-- **Equation:** $M_t = \bigl(1/m_i + 1/m_j + R_i^2/I_i + R_j^2/I_j\bigr)^{-1}$ for `:with_rotation`.
-- **Examples:** see both options above.
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `damping = ContactDamping(...)` — contact dashpots.
+- `tangential_mass = :with_rotation` **(default)** — compute $M_t$ using the full sliding mass including particle spin,
+
+$$\frac{1}{M_t} = \frac{1}{m_i} + \frac{1}{m_j} + \frac{R_i^2}{I_i} + \frac{R_j^2}{I_j}$$
+
+A tangential impulse spins both particles; slip responds like $M_t < M_n$ ($m/6$ for equal disks, $m/7$ for spheres). One ratio $\zeta$ then gives one physical damping ratio in each direction. Alternative `:pair` uses only $M_n$, making $\zeta_t = \sqrt{3}\,\zeta_n = 1.70$ for disks — overdamped.
+
+---
 
 ### `ContactDamping(attractive = …)`
+
 ```julia
-ContactDamping(attractive = false)   # dashpots never pull
-# or
-ContactDamping(attractive = true)    # allow attractive dashpot forces
+pack(
+    algorithm = DampedDynamics(
+        damping = ContactDamping(
+            attractive = false,    # (default)
+        )
+    )
+)
 ```
-- **Interpretation:** whether the dashpot force can become tensile. Default `false` preserves cohesion‑less physics.
-- **Equation:** $F_n = \max(0, F_n^{\rm el} - \gamma_n v_n)$ when `attractive = false`.
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `damping = ContactDamping(...)` — contact dashpots.
+- `attractive = false` **(default)** — clip the normal force so the dashpot cannot pull,
+
+$$F_n = \max\!\left(0,\; F_n^\text{el} - \gamma_n v_n\right)$$
+
+[Somfai2005] "We impose that the total radial force never becomes attractive." SoftPack's particles are cohesionless; a pulling dashpot is an artifact. The clip changes restitution: at $\zeta = 0.98$, $e = 0.139$ instead of $2\times10^{-7}$. Setting `attractive = true` restores LAMMPS behavior without `limit_damping`.
+
+---
 
 ### `ContactDamping(coulomb_limit = …)`
+
 ```julia
-ContactDamping(coulomb_limit = :elastic)   # limit applies only to elastic forces
-# or
-ContactDamping(coulomb_limit = :total)    # limit includes dashpot forces
+pack(
+    algorithm = DampedDynamics(
+        damping = ContactDamping(
+            coulomb_limit = :elastic,    # (default)
+        )
+    )
+)
 ```
-- **Interpretation:** which component the Coulomb friction limit applies to.
-- **Equation:** for `:elastic`, $|F_t^{\rm el}| \le \mu F_n^{\rm el}$; for `:total`, $|F_t^{\rm el}+F_t^{\rm dash}| \le \mu F_n^{\rm el}$.
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `damping = ContactDamping(...)` — contact dashpots.
+- `coulomb_limit = :elastic` **(default)** — apply the Coulomb limit to elastic tangential forces only,
+
+$$\left|F_t^\text{el}\right| \le \mu F_n^\text{el}$$
+
+A sliding contact carries exactly $\mu F_n^\text{el}$ with the tangential dashpot switched off. At rest every dashpot is zero; the finished packing's forces satisfy the Coulomb limit exactly [Agnolin2007]. Alternative `:total` caps the total force $|F_t| \le \mu F_n$ (LAMMPS behavior [LAMMPSgran]).
+
+---
 
 ### `DampedDynamics(drag = …)`
+
 ```julia
-DampedDynamics(drag = nothing)   # no global Stokes drag (default)
-# or
-DampedDynamics(drag = StokesDrag(velocity=0.2, spin=0.2, during=:always))
+pack(
+    algorithm = DampedDynamics(
+        drag = nothing,    # (default)
+    )
+)
 ```
-- **Interpretation:** optional global viscous drag on particle translation and rotation.
-- **Equation:** adds $\mathbf F_{\rm drag}= -a_v m \mathbf v$ and $\mathbf T_{\rm drag}= -a_s I \boldsymbol\omega$.
-- **Examples:** see code blocks above.
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `drag = nothing` **(default)** — no Stokes drag on particle velocities or spins. Energy leaves only through contacts; no drag on uniform drift; low-frequency modes ring rather than creep (Derivation 4). **SoftPack choice.**
+
+Alternative: `StokesDrag(velocity = rate, ...)` adds force $\mathbf{F} = -a_v m \mathbf{v}$ and torque $\mathbf{T} = -a_s I \boldsymbol\omega$ [Shimada2026, Xiong2019]. See [`StokesDrag`](#stokesdragvelocity-spin-during) below.
+
+---
 
 ### `FIRE(damping = …, drag = …)`
+
 ```julia
-FIRE(damping = nothing, drag = nothing)   # FIRE handles energy removal itself
+pack(
+    algorithm = FIRE(
+        damping = nothing,    # (default)
+        drag    = nothing,    # (default)
+    )
+)
 ```
-- **Interpretation:** FIRE algorithm uses velocity rescaling; additional damping or drag can be added but are not needed by default.
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings); steers velocities toward the net force and zeroes them when motion turns uphill.
+- `damping = nothing` **(default)** — no contact dashpots added. FIRE removes energy through its own velocity-rescaling rules; dashpots are unnecessary [Guenole2020].
+- `drag = nothing` **(default)** — no Stokes drag. Both keywords accept the same values as `DampedDynamics` if added.
+
+---
 
 ### `ViscousRate(normal, tangential)`
+
 ```julia
-ViscousRate(normal = 0.5, tangential = 0.5)   # rates in 1/τ
+pack(
+    algorithm = DampedDynamics(
+        damping = ViscousRate(
+            normal     = 0.5,
+            tangential = 0.5,
+        )
+    )
+)
 ```
-- **Interpretation:** linear dashpots proportional to particle mass. The coefficient is $\gamma = m_{\rm eff} r$.
-- **Equation:** $\gamma_n = m_{\rm eff} r$, $\gamma_t = m_{\rm eff} r$.
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `damping = ViscousRate(...)` — fixed-coefficient dashpots: $\gamma = M_n r$ in each direction (pair mass, as LAMMPS does). Differs from `ContactDamping` in that the coefficient is fixed rather than a fraction of critical.
+- `normal = 0.5` — normal dashpot rate $r_n = 0.5$ in units of $1/\tau$, $\tau = \sqrt{m/k}$.
+- `tangential = 0.5` — tangential dashpot rate $r_t = 0.5$ in units of $1/\tau$.
+
+$$\gamma_n = M_n r_n, \qquad \gamma_t = M_n r_t$$
+
+For equal masses ($M_n = m/2$): $\zeta_n = 0.177$, restitution 0.606 with `attractive = false`. [Santos2024] use $r_n = r_s = 0.5/\tau$. Takes the same `attractive` and `coulomb_limit` keywords as `ContactDamping`.
+
+---
 
 ### `RelativeVelocityDamping(rate)`
+
 ```julia
-RelativeVelocityDamping(rate = 0.5)
+pack(
+    algorithm = DampedDynamics(
+        damping = RelativeVelocityDamping(
+            rate = 0.5,
+        )
+    )
+)
 ```
-- **Interpretation:** single dashpot on the full relative velocity of particle centers, independent of friction.
-- **Equation:** $\mathbf F = -\gamma (\mathbf v_i - \mathbf v_j)$ with $\gamma = m_{\rm eff} r$.
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `damping = RelativeVelocityDamping(...)` — one dashpot on the full relative velocity of two centers (no spin, no torque),
+
+$$\mathbf{F}_{ij} = -\gamma(\mathbf{v}_i - \mathbf{v}_j), \qquad \gamma = M_n r$$
+
+The CD model of [Vagberg2014] (vs CD$_n$ for `ContactDamping`/`ViscousRate` without friction). Never stiffness-proportional; sliding low-frequency modes creep near jamming (Derivation 7). Use to match a later simulation that damps the full relative velocity.
+
+- `rate = 0.5` — rate $r = 0.5$ in units of $1/\tau$. Takes the same `attractive` and `coulomb_limit` keywords.
+
+---
 
 ### `StokesDrag(velocity, spin, during)`
+
 ```julia
-StokesDrag(velocity = 0.2, spin = 0.2, during = :always)
-# or only during compression
-StokesDrag(velocity = 0.2, spin = 0.2, during = :compression)
+pack(
+    algorithm = DampedDynamics(
+        drag = StokesDrag(
+            velocity = rate,      # required; no default
+            spin     = rate,      # defaults to velocity
+            during   = :always,
+        )
+    )
+)
 ```
-- **Interpretation:** global linear drag on translational and rotational motion; can be limited to the compression phase of a packing.
-- **Equation:** adds $-a_v m \mathbf v$ and $-a_s I \boldsymbol\omega$ to the equations of motion.
 
-`ViscousRate`, `RelativeVelocityDamping` and `StokesDrag` also accept the `attractive` and `coulomb_limit` keywords with the same meanings as in `ContactDamping`.
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `drag = StokesDrag(...)` — global Stokes drag: force $\mathbf{F} = -a_v m \mathbf{v}$ and torque $\mathbf{T} = -a_s I \boldsymbol\omega$ on every particle (the mass-proportional $a\mathbf{M}$ Rayleigh term, Derivation 4).
+- `velocity = rate` — **required; no default.** The right size depends on the packing's soft-mode frequencies (which change with pressure and system size). [Xiong2019] chose theirs "so that the dynamics are in the overdamped limit." Modes with $\omega_\ell < a/2$ are overdamped and relax at $\sim\omega_\ell^2/a$.
+- `spin = rate` — torque rate; defaults to `velocity` so translation and rotation of a free particle decay at the same rate ($\Gamma = aM$). Set separately as [Shimada2026] do.
+- `during = :always` — drag on for the whole run [Shimada2026, Xiong2019]. Alternative: `during = :compression` switches drag off once the target pressure is reached [Somfai2007].
 
-### Using these settings with `pack()`
-
-Below each setting is shown inside a `pack()` call so you can copy‑paste directly into your script.  Citations for the default choices are provided.
-
-#### `DampedDynamics(damping = …)`
-```julia
-pack(algorithm = DampedDynamics(damping = ContactDamping()))
-```
-- **Citation:** [Agnolin2007] – proportional (Rayleigh) damping is the default for fast equilibration.
-
-#### `ContactDamping(normal = …)`
-```julia
-pack(algorithm = DampedDynamics(damping = ContactDamping(normal = 0.98)))
-```
-- **Citation:** [Agnolin2007] – near‑critical damping gives rapid convergence.
-
-#### `ContactDamping(tangential = …)`
-```julia
-pack(algorithm = DampedDynamics(damping = ContactDamping(tangential = 0.98)))
-```
-- **Citation:** [Somfai2005] – proportional tangential damping yields balanced mode decay.
-
-#### `ContactDamping(tangential_mass = …)`
-```julia
-pack(algorithm = DampedDynamics(damping = ContactDamping(tangential_mass = :with_rotation)))
-```
-- **Citation:** Derivation 2 – includes particle rotation for correct sliding mass.
-
-#### `ContactDamping(attractive = …)`
-```julia
-pack(algorithm = DampedDynamics(damping = ContactDamping(attractive = false)))
-```
-- **Citation:** [Somfai2005] – avoids non‑physical attractive forces.
-
-#### `ContactDamping(coulomb_limit = …)`
-```julia
-pack(algorithm = DampedDynamics(damping = ContactDamping(coulomb_limit = :elastic)))
-```
-- **Citation:** [Agnolin2007] – friction limit applied only to elastic forces.
-
-#### `DampedDynamics(drag = …)`
-```julia
-pack(algorithm = DampedDynamics(drag = StokesDrag(velocity = 0.2, spin = 0.2, during = :always)))
-```
-- **Citation:** [Shimada2026] – optional global drag for faster settling.
-
-#### `FIRE(damping = …, drag = …)`
-```julia
-pack(algorithm = FIRE(damping = nothing, drag = nothing))
-```
-- **Citation:** [Guenole2020] – FIRE already removes energy via velocity rescaling.
-
-#### `ViscousRate(normal, tangential)`
-```julia
-pack(algorithm = DampedDynamics(damping = ViscousRate(normal = 0.5, tangential = 0.5)))
-```
-- **Citation:** [Santos2024] – commonly used linear viscous rates.
-
-#### `RelativeVelocityDamping(rate)`
-```julia
-pack(algorithm = DampedDynamics(damping = RelativeVelocityDamping(rate = 0.5)))
-```
-- **Citation:** [Vagberg2014] – full‑relative‑velocity damping model.
-
-#### `StokesDrag(velocity, spin, during)`
-```julia
-pack(algorithm = DampedDynamics(drag = StokesDrag(velocity = 0.2, spin = 0.2, during = :always)))
-```
-- **Citation:** [Shimada2026] – global Stokes drag option.
-
-`ViscousRate`, `RelativeVelocityDamping` and `StokesDrag` also accept the `attractive` and `coulomb_limit` keywords with the same meanings as in `ContactDamping`.
+`ViscousRate`, `RelativeVelocityDamping` and `StokesDrag` take the same `attractive` and `coulomb_limit` keywords as `ContactDamping`.
 
 ## Model
 
@@ -1015,303 +1060,383 @@ A sliding contact carries exactly $\mu F_n^\text{el}$ with the tangential dashpo
 pack(
     algorithm = DampedDynamics(
         damping = ContactDamping(
-            normal = 0.98,
+            normal = 0.98,    # (default)
         )
     )
 )
 ```
 
-- `algorithm = DampedDynamics(...)`: use velocity-Verlet damped dynamics; each contact pair gets a dashpot force in addition to the spring force.
-- `damping = ContactDamping(...)`: place one dashpot per contact in each active direction (normal, and tangential when friction is on).
-- `normal = 0.98`: set the normal dashpot coefficient to 98% of the contact's critical value,
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `damping = ContactDamping(...)` — contact dashpots; see [`ContactDamping(normal = …)`](Damping#contactdampingnormal--) for the full parameter list.
+- `normal = 0.98` **(default)** — set the normal dashpot to 98% of the contact's critical value,
 
-$$\gamma_n = \zeta\,\gamma_{n,\text{crit}},\qquad \gamma_{n,\text{crit}} = 2\sqrt{k_n M_n},\qquad \frac{1}{M_n}=\frac{1}{m_i}+\frac{1}{m_j}.$$
+$$\gamma_n = \zeta_n \cdot 2\sqrt{k_n M_n}, \qquad \frac{1}{M_n} = \frac{1}{m_i} + \frac{1}{m_j}$$
 
-Using a ratio rather than a raw coefficient gives the same damping ratio $\zeta$ for Hooke and Hertz contacts alike. [Gilabert2007] "We choose its value as a constant fraction ζ of the critical damping coefficient." [Agnolin2007] use the same form, $\alpha(h)=\zeta\sqrt{2mK_N(h)}$.
-  - **Why 0.98:** [Agnolin2007] "we generally use a strong dissipation, ζ = 0.98, to approach equilibrium faster", and "the initial motivation for choosing ζ < 1 is the computational inefficiency of overdamped contacts with ζ > 1 in the case of linear contact elasticity."
-  - **Packing is insensitive to the exact value:** [Agnolin2007] "changes of ζ in the range between 0.7 and 1 have virtually no detectable effect."
-  - **Restitution:** with `attractive = false` (the default) the collision ends when the force reaches zero, giving $e = 0.139$ ([Schwager2007], Derivation 1); a loose particle keeps 14% of its approach speed. With a pulling dashpot, $e = \exp(-\pi\zeta/\sqrt{1-\zeta^2}) \approx 2\times10^{-7}$. **SoftPack note.**
-  - **Collective modes** stay underdamped, $\zeta_\ell = 0.98\,\omega_\ell/\omega_c$; a larger $\zeta$ speeds their decay only in proportion (Derivation 4).
+Using a ratio rather than a raw coefficient gives the same $\zeta_n$ for Hooke and Hertz contacts alike. [Gilabert2007] "We choose its value as a constant fraction ζ of the critical damping coefficient." [Agnolin2007] "we generally use a strong dissipation, ζ = 0.98, to approach equilibrium faster" and "the initial motivation for choosing ζ < 1 is the computational inefficiency of overdamped contacts with ζ > 1." Packing is insensitive: "changes of ζ in the range between 0.7 and 1 have virtually no detectable effect." With `attractive = false`, $\zeta = 0.98$ gives restitution $e = 0.139$ (Derivation 1); collective modes stay underdamped at $\zeta_\ell = 0.98\,\omega_\ell/\omega_c$ (Derivation 4).
+
+---
 
 ### Tangential ratio 0.98
 
 ```julia
-pack(algorithm = DampedDynamics(damping = ContactDamping(tangential = 0.98)))
+pack(
+    algorithm = DampedDynamics(
+        damping = ContactDamping(
+            tangential = 0.98,    # (default)
+        )
+    )
+)
 ```
 
-**Decision.** Tangential dashpot on, with the same ratio as the normal one. It applies
-only with friction.
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `damping = ContactDamping(...)` — contact dashpots.
+- `tangential = 0.98` **(default)** — set the tangential dashpot to 98% of its critical value,
 
-- The physics reason: with `stiffness_ratio = :matched` ([§13](Friction-models))
-  and `tangential_mass = :with_rotation`, one ratio gives one $b = 2\zeta/\omega_c$ in both
-  directions, so $\boldsymbol\Gamma = b\,\mathbf K_0$ and every underdamped mode decays at
-  exactly $b\,\omega_\ell^2/2$ (Derivations 4 and 6). One raw coefficient for both
-  directions would instead give $\zeta_t = 3\zeta_n$ for disks (Derivation 3), overdamped
-  sliding, and modes that mix. Exact for Hookean contacts and equal masses.
-  **SoftPack note** (our derivation).
-- Without a tangential dashpot, a stuck contact's back-and-forth sliding loses energy
-  only when it slips. The Leiden protocol damps both directions: [Somfai2005] "which is
-  at every instant a given constant fraction of the linear critical viscous damping,
-  both for the normal and for the tangential force". [Silbert2001], whose baseline has
-  no tangential damping, report for their flow simulations: "Making γt/γn non-zero
-  quickens the approach to the steady state by draining out more energy."
-- [Santos2024] also damp both directions, with equal raw values: "The normal (n) and
-  tangential (s) particle spring (k) and damping (γ) parameters are set equal to each
-  other". Their $\gamma$ is a LAMMPS rate (our $r$), multiplied by the pair mass in both
-  directions [LAMMPSgran]. That is `ViscousRate` with $k_t = k_n$, not an equal ratio:
-  for their frictional spheres it makes the tangential ratio $\sqrt{3.5} \approx 1.9$ times
-  the normal one (Derivation 3). It supports damping both directions at a similar
-  strength, not the equal ratio itself.
-- Frictionless contacts have no tangential spring, so there is no tangential critical
-  value. A tangential dashpot without friction is `RelativeVelocityDamping`
-  ([Options](#relativevelocitydamping)).
+$$\gamma_t = \zeta_t \cdot 2\sqrt{k_t M_t}$$
+
+Applies when friction is on. With `stiffness_ratio = :matched` ([§13](Friction-models)) and `tangential_mass = :with_rotation`, using the same ratio $\zeta_t = \zeta_n$ gives $b = 2\zeta/\omega_c$ in both directions, so $\boldsymbol\Gamma = b\,\mathbf K_0$ and every underdamped mode decays at exactly $b\,\omega_\ell^2/2$ (Derivations 4 and 6). One raw coefficient in both directions would give $\zeta_t = 3\zeta_n$ for disks — overdamped — and mixed modes. [Somfai2005] "which is at every instant a given constant fraction of the linear critical viscous damping, both for the normal and for the tangential force." [Silbert2001] "Making γt/γn non-zero quickens the approach to the steady state by draining out more energy."
+
+---
 
 ### Tangential critical value on the sliding mass
 
 ```julia
-pack(algorithm = DampedDynamics(damping = ContactDamping(tangential_mass = :with_rotation)))
+pack(
+    algorithm = DampedDynamics(
+        damping = ContactDamping(
+            tangential_mass = :with_rotation,    # (default)
+        )
+    )
+)
 ```
 
-**Decision.** The tangential critical value is $2\sqrt{k_tM_t}$, with $1/M_t = 1/m_i + 1/m_j + R_i^2/I_i + R_j^2/I_j$ (Derivation 2).
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `damping = ContactDamping(...)` — contact dashpots.
+- `tangential_mass = :with_rotation` **(default)** — compute $M_t$ using the full sliding mass including particle spin,
 
-- A tangential force at the contact both pushes and spins the two particles, so the slip
-  responds like the lighter mass $M_t$: $m/6$ for equal disks, $m/7$ for equal spheres.
-- One $\zeta$ is then one physical damping ratio in each direction. On the pair mass, 0.98
-  would really be $0.98\sqrt3 = 1.70$ for disks and $0.98\sqrt{3.5} = 1.83$ for spheres,
-  overdamped and slow (Derivation 3). With matched stiffness, $\gamma_t/\gamma_n = 1/3$
-  for disks: both directions decay equally fast with a tangential coefficient a third of
-  the normal one. **SoftPack choice**, from the rigid-body mechanics of two particles.
-- For `Mindlin` contacts the critical value uses the contact's current tangential
-  stiffness, as the normal one does for Hertz.
+$$\frac{1}{M_t} = \frac{1}{m_i} + \frac{1}{m_j} + \frac{R_i^2}{I_i} + \frac{R_j^2}{I_j}$$
+
+A tangential impulse at the contact pushes and spins both particles, so slip responds like $M_t < M_n$ ($m/6$ for equal disks, $m/7$ for spheres; Derivation 2). One ratio $\zeta$ then gives one physical damping ratio in each direction. Alternative `:pair` uses only $M_n$; for equal disks $0.98$ becomes $0.98\sqrt{3} = 1.70$ — overdamped (Derivation 3). With matched stiffness, $\gamma_t/\gamma_n = 1/3$ for disks. **SoftPack choice**, from rigid-body mechanics of two particles.
+
+---
 
 ### Dashpots never pull
 
 ```julia
-pack(algorithm = DampedDynamics(damping = ContactDamping(attractive = false)))
+pack(
+    algorithm = DampedDynamics(
+        damping = ContactDamping(
+            attractive = false,    # (default)
+        )
+    )
+)
 ```
 
-**Decision.** $F_n = \max(0, F_n^\text{el} - \gamma_nv_n)$ (Derivation 9).
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `damping = ContactDamping(...)` — contact dashpots.
+- `attractive = false` **(default)** — clip the normal force so the dashpot cannot pull,
 
-- When two touching particles separate, the normal dashpot can outweigh the spring.
-  [Somfai2005] "We impose that the total radial force, which now also contains the
-  viscous contribution, never becomes attractive." LAMMPS offers the same switch:
-  [LAMMPSgran] "If two particles are moving away from each other while in contact, there
-  is a possibility that the particles could experience an effective attractive force
-  due to damping. If the limit_damping keyword is used, this option will zero out the
-  normal component of the force if there is an effective attractive force."
-- Default `false` because SoftPack's particles are cohesionless: a pulling contact is
-  an artifact of the dashpot, not physics.
-- The clip changes the restitution coefficient (Derivation 1): 0.139 instead of
-  $2\times10^{-7}$ at $\zeta = 0.98$. **SoftPack note.**
+$$F_n = \max\!\left(0,\; F_n^\text{el} - \gamma_n v_n\right)$$
+
+When separating particles have a large dashpot force it can outweigh the spring and produce a tensile force. [Somfai2005] "We impose that the total radial force, which now also contains the viscous contribution, never becomes attractive." [LAMMPSgran] offer the same switch via `limit_damping`. SoftPack's particles are cohesionless; a pulling dashpot is an artifact. The clip changes restitution: at $\zeta = 0.98$, $e = 0.139$ instead of $2\times10^{-7}$ (Derivation 1).
+
+---
 
 ### Friction limit on spring forces
 
 ```julia
-pack(algorithm = DampedDynamics(damping = ContactDamping(coulomb_limit = :elastic)))
+pack(
+    algorithm = DampedDynamics(
+        damping = ContactDamping(
+            coulomb_limit = :elastic,    # (default)
+        )
+    )
+)
 ```
 
-**Decision.** $\lvert F_t^\text{el}\rvert \le \mu F_n^\text{el}$; a sliding contact carries
-exactly $\mu F_n^\text{el}$, with its tangential dashpot off ($\mu$: the friction
-coefficient, [§13](Friction-models)).
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `damping = ContactDamping(...)` — contact dashpots.
+- `coulomb_limit = :elastic` **(default)** — apply the Coulomb limit to elastic tangential forces only,
 
-- Following [Agnolin2007] "We do not introduce any tangential viscous force, and impose
-  the Coulomb inequality to elastic force components only." At rest every dashpot force
-  is zero, so the finished packing's forces are purely elastic and satisfy the Coulomb
-  limit exactly.
-- Switching the dashpot off while sliding is a **SoftPack choice** (Agnolin and Roux
-  have no tangential dashpot to switch): slip already removes energy, and it keeps the
-  sliding force at the Coulomb limit. A stuck contact being loaded can carry a little
-  more than $\mu F_n^\text{el}$ in total for a moment (Derivation 9).
+$$\left|F_t^\text{el}\right| \le \mu F_n^\text{el}$$
+
+A sliding contact carries exactly $\mu F_n^\text{el}$ with its tangential dashpot switched off. [Agnolin2007] "We do not introduce any tangential viscous force, and impose the Coulomb inequality to elastic force components only." At rest every dashpot is zero, so the finished packing's forces are purely elastic and satisfy the Coulomb limit exactly. Switching the dashpot off while sliding is a **SoftPack choice**: slip already removes energy and it keeps the sliding force at the Coulomb limit.
+
+---
 
 ### No Stokes drag
 
 ```julia
-pack(algorithm = DampedDynamics(drag = nothing))
+pack(
+    algorithm = DampedDynamics(
+        drag = nothing,    # (default)
+    )
+)
 ```
 
-**Decision.** No Stokes drag. **SoftPack choice.**
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `drag = nothing` **(default)** — no Stokes drag on particle velocities or spins. **SoftPack choice.**
 
-- Energy leaves only through contacts. Contact damping acts on relative motion only, so
-  it does not slow a uniform drift of the whole packing, adds no extra time scale, and
-  does not make the low-frequency modes creep (Derivation 4).
-- The cost is slower settling of particles with few contacts and of pure rolling
-  (Derivation 8). That is why drag exists as an option: [Shimada2026] add it because
-  "Without these single-particle dissipative interactions, dissipation occurs only when
-  particles are in contact with each other. As a result, particles with fewer contacts
-  dissipate energy more slowly, hindering the system from converging to an inherent
-  structure within a reasonable timescale."
+Contact damping acts on relative motion only: it adds no drag on uniform drift, no extra time scale, and does not make low-frequency modes creep (Derivation 4). The cost is slower settling of particles with few contacts and of pure rolling (Derivation 8). [Shimada2026] add drag because "Without these single-particle dissipative interactions, dissipation occurs only when particles are in contact with each other. As a result, particles with fewer contacts dissipate energy more slowly."
+
+---
 
 ### FIRE: no damping
 
 ```julia
-pack(algorithm = FIRE(damping = nothing, drag = nothing))
+pack(
+    algorithm = FIRE(
+        damping = nothing,    # (default)
+        drag    = nothing,    # (default)
+    )
+)
 ```
 
-**Decision.** FIRE runs without contact damping or drag. **SoftPack choice**; both
-settings take the same values as for `DampedDynamics`.
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings); steers velocities toward the net force and zeroes them when motion turns uphill.
+- `damping = nothing` **(default)** — no contact dashpots. FIRE removes energy through its own velocity-rescaling rules; dashpots are unnecessary. [Guenole2020] "the velocities are reset to zero at the beginning of the pseudo-dynamic run and also periodically during the run in FIRE 2.0."
+- `drag = nothing` **(default)** — no Stokes drag. Both keywords accept the same values as `DampedDynamics` if added.
 
-- FIRE removes energy by steering the velocities toward the force and zeroing them when
-  the motion turns uphill: [Guenole2020] "the velocities are reset to zero at the
-  beginning of the pseudo-dynamic run and also periodically during the run in FIRE
-  2.0". Damping is not needed for FIRE to stop ([§14](FIRE-settings)).
 
 ## Options
 
-Every option is a setting of `pack()` and combines with any algorithm, contact law and
-friction model ([§7](Algorithms-and-combinations)).
+Every option is a setting of `pack()` and combines with any algorithm, contact law, and friction model ([§7](Algorithms-and-combinations)).
 
-| Option | Setting | Used by |
-|---|---|---|
-| Any other contact damping ratios | `ContactDamping(normal = ratio, tangential = ratio)` | |
-| Moderate contact damping (restitution about 0.5) | `ContactDamping(normal = 0.2, tangential = 0.2)` | $\zeta \approx 0.18$ is the doc's conversion of [Santos2024] |
-| Normal damping only | `ContactDamping(normal = 0.98, tangential = 0)` | [Agnolin2007] |
-| Tangential ratio on the pair mass | `ContactDamping(tangential_mass = :pair)` | the usual raw-coefficient convention |
-| Raw damping rates instead of ratios | `ViscousRate(normal = 0.5, tangential = 0.5)` | [Santos2024], [LAMMPSgran] |
-| One rate on the full relative velocity, friction on or off | `RelativeVelocityDamping(rate = 0.5)` | CD model of [Vagberg2014], after Durian's bubble model |
-| No contact damping | `damping = nothing` | FIRE default |
-| Dashpot allowed to pull | `attractive = true` | LAMMPS without `limit_damping` [LAMMPSgran] |
-| Friction limit on total forces | `coulomb_limit = :total` | [LAMMPSgran] |
-| Stokes drag, always on | `drag = StokesDrag(velocity = rate)` | [Shimada2026], [Xiong2019] |
-| Stokes drag while compressing only | `drag = StokesDrag(velocity = rate, during = :compression)` | Leiden-style, [Somfai2007] |
-| Overdamped Stokes drag | `drag = StokesDrag(velocity = rate)` with a rate large compared with the soft-mode frequencies | [Xiong2019] |
-| Spin drag only (for rolling) | `drag = StokesDrag(velocity = 0, spin = rate)` | |
+---
 
-For the "moderate" row, $\zeta = 0.2$ gives $e = 0.53$ with a pulling dashpot and $0.57$
-with the default `attractive = false` (Derivation 1).
+### Moderate contact damping (restitution ≈ 0.5)
+
+```julia
+pack(
+    algorithm = DampedDynamics(
+        damping = ContactDamping(
+            normal     = 0.2,
+            tangential = 0.2,
+        )
+    )
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `damping = ContactDamping(...)` — contact dashpots.
+- `normal = 0.2`, `tangential = 0.2` — $\zeta \approx 0.18$ gives restitution $e = 0.57$ with the default `attractive = false` (Derivation 1). The design doc converts [Santos2024]'s `ViscousRate` defaults to $\zeta \approx 0.18$ for equal-mass Hookean contacts.
+
+---
+
+### Normal damping only (tangential damping off)
+
+```julia
+pack(
+    algorithm = DampedDynamics(
+        damping = ContactDamping(
+            normal     = 0.98,
+            tangential = 0,
+        )
+    )
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `damping = ContactDamping(...)` — contact dashpots.
+- `tangential = 0` — disable the tangential dashpot; the normal dashpot remains. LAMMPS's `dampflag = 0` switch: [LAMMPSgran] "dampflag = 0 or 1 if tangential damping force is excluded or included." With friction, $b_t = 0$; by Derivation 6 each mode decays at about $\tfrac{b}{2}(\omega_\ell^2 - \langle v_\ell|\mathbf K_t|v_\ell\rangle)$: modes that load mostly tangential springs are barely damped. [Agnolin2007]'s setting: "We do not introduce any tangential viscous force."
+
+---
+
+### Tangential ratio on the pair mass
+
+```julia
+pack(
+    algorithm = DampedDynamics(
+        damping = ContactDamping(
+            tangential      = 0.98,
+            tangential_mass = :pair,
+        )
+    )
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `damping = ContactDamping(...)` — contact dashpots.
+- `tangential_mass = :pair` — compute $\gamma_{t,\text{crit}} = 2\sqrt{k_t M_n}$ using the translational pair mass $M_n$ instead of the sliding mass $M_t$. For equal disks $0.98$ becomes $0.98\sqrt{3} = 1.70$ — overdamped — and breaks exact stiffness-proportionality (Derivation 3). This is the conventional raw-coefficient approach.
+
+---
+
+### No contact damping
+
+```julia
+pack(
+    algorithm = DampedDynamics(
+        damping = nothing,
+    )
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `damping = nothing` — remove all contact dashpots. The packing relies solely on FIRE's velocity rules or Stokes drag to remove energy. This is FIRE's own default.
+
+---
+
+### Dashpot allowed to pull
+
+```julia
+pack(
+    algorithm = DampedDynamics(
+        damping = ContactDamping(
+            attractive = true,
+        )
+    )
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `damping = ContactDamping(...)` — contact dashpots.
+- `attractive = true` — allow the normal dashpot to produce a tensile force, $F_n = F_n^\text{el} - \gamma_n v_n$, which may be negative when particles separate. This is LAMMPS behavior without `limit_damping` [LAMMPSgran]. At $\zeta = 0.98$, restitution becomes $e = \exp(-\pi\zeta/\sqrt{1-\zeta^2}) \approx 2\times10^{-7}$ (Derivation 1).
+
+---
 
 ### ViscousRate
 
 ```julia
-pack(algorithm = DampedDynamics(damping = ViscousRate(normal = 0.5, tangential = 0.5)))
+pack(
+    algorithm = DampedDynamics(
+        damping = ViscousRate(
+            normal     = 0.5,
+            tangential = 0.5,
+        )
+    )
+)
 ```
 
-**Decision** (the option's own defaults). Dashpot force $-\gamma v$ with $\gamma = m_\text{eff}\,r$ in each direction, $m_\text{eff} = M_n$ (the pair mass, in both directions,
-as LAMMPS does), and rates $r_n = r_t = 0.5$ in units of $1/\tau$, $\tau = \sqrt{m/k}$ ($m$
-the small-particle mass, $k$ the normal stiffness constant).
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `damping = ViscousRate(...)` — fixed-coefficient dashpots: $\gamma = M_n r$ in each direction (pair mass, as LAMMPS does).
+- `normal = 0.5`, `tangential = 0.5` — rates $r_n = r_t = 0.5$ in units of $1/\tau$, $\tau = \sqrt{m/k}$. These are [Santos2024]'s values.
 
-- The values are [Santos2024]'s, $r_n = r_s = 0.5/\tau$ (their $\gamma_n$, $\gamma_s$ are
-  LAMMPS rates) with $\tau = \sqrt{m/k_n}$, as are the equal values for both directions
-  (quote above).
-- Conversion for equal masses ($M_n = m/2$): $\zeta_n = \gamma_n/(2\sqrt{k_nM_n}) = \tfrac{r}{2}\sqrt{M_n/k_n} = 0.177$, restitution 0.569 with a pulling dashpot and 0.606
-  with the default `attractive = false`. With friction at matched stiffness the
-  tangential ratio is $M_nr/(2\sqrt{k_tM_t}) = 0.530$ for disks ($3\zeta_n$) and 0.619 for
-  spheres ($3.5\zeta_n$). **SoftPack note.**
-- How it differs from `ContactDamping`: with Hertz contacts the fixed coefficient damps
-  stiffer (more compressed) contacts less, $\zeta \propto \delta^{-1/4}$; with friction it is
-  not stiffness-proportional at matched stiffness ($b_t = M_nr/k_t = 3b_n$ for disks);
-  with `Density` masses the coefficient scales as $M_n$ instead of $\sqrt{M_n}$. For
-  Hookean, equal-mass, frictionless packings `ViscousRate(normal = r)` equals
-  `ContactDamping(normal = r/(2*sqrt(2)))` (with $m = k = 1$). With $k_t = k_n$ and equal rates
-  (Santos's setup) it is exactly proportional, $b = M_nr/k$ in both directions. **SoftPack
-  note.**
-- It takes the same `attractive` and `coulomb_limit` keywords with the same defaults.
+For equal masses ($M_n = m/2$): $\zeta_n = 0.177$, restitution 0.606 with `attractive = false`. With $k_t = k_n$ and equal rates (Santos's setup) the damping is exactly stiffness-proportional. Takes the same `attractive` and `coulomb_limit` keywords.
+
+---
 
 ### RelativeVelocityDamping
 
 ```julia
-pack(algorithm = DampedDynamics(damping = RelativeVelocityDamping(rate = 0.5)))
+pack(
+    algorithm = DampedDynamics(
+        damping = RelativeVelocityDamping(
+            rate = 0.5,
+        )
+    )
+)
 ```
 
-**Decision** (the option's own defaults). One dashpot on the full relative velocity of
-the two centers,
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `damping = RelativeVelocityDamping(...)` — one dashpot on the full relative velocity of two centers (no spin, no torque),
 
-$$
-\mathbf F_{ij} = -\gamma\,(\mathbf v_i - \mathbf v_j), \qquad \gamma = m_\text{eff}\,r,
-$$
+$$\mathbf{F}_{ij} = -\gamma(\mathbf{v}_i - \mathbf{v}_j), \qquad \gamma = M_n r$$
 
-with $\mathbf F_{ij}$ the force on $i$ from $j$ and rate $r = 0.5$ in units of $1/\tau$.
+- `rate = 0.5` — rate $r = 0.5$ in units of $1/\tau$.
 
-- Since $\hat{\mathbf n}\hat{\mathbf n}^\top + \hat{\mathbf t}\hat{\mathbf t}^\top = \mathbf I_2$, this
-  is a normal plus a tangential dashpot with one coefficient, acting on the centers'
-  velocities only: no spin, no torque (Derivation 8 table).
-- Without friction, `ContactDamping` and `ViscousRate` are normal-only. The two forms are
-  the CD and CD<sub>n</sub> models of [Vagberg2014]: "CD<sub>n</sub> is typically used in models of
-  massive dry granular particles [15]. CD was introduced by Durian [12] to describe the
-  viscous interaction between massless foam bubbles." The choice changes the result:
-  [Vagberg2014] "the rheology of soft-core frictionless disks is strongly dependent on
-  the specific form of the dissipative interaction" (shear flow below jamming, not
-  packing preparation). Use this option to prepare packings with the same damping law
-  as a later simulation that damps the full relative velocity.
-- Not the default. It is never proportional to the stiffness, so modes mix, and sliding
-  low-frequency modes creep (Derivation 7). Slow motion near jamming is mostly sliding:
-  [Vagberg2014] find that "the relative motion of particles in contact is almost always
-  tangential" (shear flow below jamming). Without friction its tangential half damps a
-  direction with no spring, so there is no critical value and a ratio such as 0.98 has
-  no meaning; that is why it takes a raw rate. **SoftPack choice.**
-- `rate = 0.5` is the `ViscousRate` default [Santos2024], so on frictionless particles
-  swapping `ViscousRate(normal = 0.5)` for this option only adds the tangential half.
-  **SoftPack choice.** In the 126-disk test packing that tangential half makes the
-  slowest motion decay about 19 times faster (Derivation 7).
-- It takes the same `attractive` and `coulomb_limit` keywords with the same defaults,
-  applied to the normal and tangential parts of its force.
+The CD model of [Vagberg2014]. Never stiffness-proportional; sliding low-frequency modes creep near jamming (Derivation 7). Use to match a later simulation that also damps the full relative velocity. Takes the same `attractive` and `coulomb_limit` keywords.
+
+---
 
 ### Friction limit on total forces
 
 ```julia
-pack(algorithm = DampedDynamics(damping = ContactDamping(coulomb_limit = :total)))
+pack(
+    algorithm = DampedDynamics(
+        damping = ContactDamping(
+            coulomb_limit = :total,
+        )
+    )
+)
 ```
 
-**Option.** The total tangential force is capped at $\mu$ times the total normal force,
-$\lvert F_t\rvert \le \mu F_n$, as in LAMMPS: [LAMMPSgran] "the Coulomb criterion Ft =
-xmu*Fn, where Ft and Fn are the total tangential and normal force components in the
-formulas above." Effects on the path are in Derivation 9.
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `damping = ContactDamping(...)` — contact dashpots.
+- `coulomb_limit = :total` — cap the total tangential force at $\mu$ times the total normal force,
 
-### Tangential damping off
+$$\left|F_t\right| \le \mu F_n$$
+
+LAMMPS behavior: [LAMMPSgran] "the Coulomb criterion Ft = xmu*Fn, where Ft and Fn are the total tangential and normal force components." An approaching contact gets a higher friction limit; a separating one gets lower, down to zero when $F_n$ is clipped. See Derivation 9 for path-dependence implications.
+
+---
+
+### StokesDrag — always on
 
 ```julia
-pack(algorithm = DampedDynamics(damping = ContactDamping(tangential = 0)))
+pack(
+    algorithm = DampedDynamics(
+        drag = StokesDrag(
+            velocity = rate,      # required; no default
+            spin     = rate,      # defaults to velocity
+            during   = :always,
+        )
+    )
+)
 ```
 
-**Option.** Normal dashpot only, LAMMPS's `dampflag` switch: [LAMMPSgran] "dampflag = 0
-or 1 if tangential damping force is excluded or included". With friction, $b_t = 0$, so
-by Derivation 6 each mode decays at about $\tfrac b2(\omega_\ell^2 - \langle v_\ell|\mathbf K_t|v_\ell\rangle)$ to first order: modes that load mostly the tangential springs are
-barely damped. This is [Agnolin2007]'s setting ("We do not introduce any tangential
-viscous force").
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `drag = StokesDrag(...)` — global Stokes drag: force $\mathbf{F} = -a_v m \mathbf{v}$ and torque $\mathbf{T} = -a_s I \boldsymbol\omega$ (the mass-proportional $a\mathbf{M}$ Rayleigh term, Derivation 4).
+- `velocity = rate` — **required; no default.** The right size depends on the packing's soft-mode frequencies (which change with pressure and system size). [Xiong2019] chose theirs "so that the dynamics are in the overdamped limit." Modes with $\omega_\ell < a/2$ are overdamped and relax at $\sim\omega_\ell^2/a$.
+- `spin = rate` — torque rate; defaults to `velocity` so translation and rotation decay at the same rate ($\Gamma = aM$). Set separately as [Shimada2026] do.
+- `during = :always` — drag on for the whole run [Shimada2026, Xiong2019].
 
-### StokesDrag
+---
+
+### StokesDrag — compression only
 
 ```julia
-pack(algorithm = DampedDynamics(drag = StokesDrag(velocity = rate, spin = rate, during = :always)))  # rate: required, no default
+pack(
+    algorithm = DampedDynamics(
+        drag = StokesDrag(
+            velocity = rate,
+            during   = :compression,
+        )
+    )
+)
 ```
 
-**Decision** (the option's own defaults). Force $\mathbf F = -a_v\,m\,\mathbf v$ and torque
-$\mathbf T = -a_s\,I\,\boldsymbol\omega$, with rates $a_v$ (`velocity`) and $a_s$ (`spin`) in
-units of $1/\tau$: the mass-proportional term $a\mathbf M$ of Rayleigh damping
-(Derivation 4).
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `drag = StokesDrag(...)` — global Stokes drag.
+- `during = :compression` — drag on only until the pressure reaches the target, then switched off. [Somfai2007] "The packings are constructed by cooling while slowly inflating the particle radii in the presence of a linear damping force" and "Once a packing is made, the additional damping force is switched off." Where to switch it off during preparation is a **SoftPack choice**.
 
-- `velocity` has **no default** and must be given. [Shimada2026] and [Xiong2019] do not
-  state numerical values in their texts, and the right size depends on the packing's
-  soft-mode frequencies, which change with pressure and system size. [Xiong2019] chose
-  theirs "so that the dynamics for the translational and rotational degrees of freedom
-  are in the overdamped limit." [Shimada2026] use separate rates for velocity and spin,
-  "which are added to accelerate the convergence to inherent structures."
-- `spin = velocity`: **SoftPack choice**, so translation and rotation of a free particle
-  decay at the same rate, and the drag is exactly $a\mathbf M$. Set it separately as
-  [Shimada2026] do.
-- `during = :always`: drag on for the whole run, as in [Shimada2026] and [Xiong2019].
-- `during = :compression`: drag on until the pressure is within `pressure_tolerance` of
-  the target, then off, and the packing settles under contact damping alone. The Leiden
-  packings are made with drag that is later removed: [Somfai2007] "The packings are
-  constructed by cooling while slowly inflating the particle radii in the presence of a
-  linear damping force", and "Once a packing is made, the additional damping force is
-  switched off". Where to switch it off during preparation is a **SoftPack choice**; the
-  paper does not give one.
-- Choosing a rate: modes with $\omega_\ell < a/2$ are overdamped and relax at about
-  $\omega_\ell^2/a$ (Derivation 4). A rate far above the lowest mode frequencies therefore
-  slows those modes down; this is the drag-side counterpart of the slow ringing under
-  contact damping. In the 64-disk test packing with $a = 2/\tau$, 34 of 126 modes are
-  overdamped and the six slowest relax at $1.01$ to $1.04$ times $\omega_\ell^2/a$.
-  **SoftPack note.**
+---
 
 ### Spin drag only
 
 ```julia
-pack(algorithm = DampedDynamics(drag = StokesDrag(velocity = 0, spin = rate)))
+pack(
+    algorithm = DampedDynamics(
+        drag = StokesDrag(
+            velocity = 0,
+            spin     = rate,
+        )
+    )
+)
 ```
 
-**Option.** Contact dashpots do not damp pure rolling (one particle rolling over another
-has no sliding speed at the contact; Derivation 8), so runs with friction that stall on
-rolling motion can add a small spin drag. **SoftPack note.**
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `drag = StokesDrag(...)` — global Stokes drag with zero velocity component.
+- `velocity = 0`, `spin = rate` — add drag only on particle spin, leaving translation undamped. Contact dashpots do not damp pure rolling ($v_t = 0$ when a particle rolls without slipping; Derivation 8). Runs with friction that stall on rolling motion can add a small spin drag without introducing velocity drag on the whole packing.
+
+`ViscousRate`, `RelativeVelocityDamping` and `StokesDrag` take the same `attractive` and `coulomb_limit` keywords as `ContactDamping`.
+
 
 ## Worked numbers
 
