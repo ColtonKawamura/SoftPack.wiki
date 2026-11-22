@@ -28,9 +28,9 @@ pack(
     dimension                   = 2,                     # 2D disks (use 3 for spheres)
     particles_count             = 256,                   # number of particles
     particles_size_distribution = Bidisperse(
-        diameter_small = 1.0,    # 50% small (d=1)
-        diameter_ratio = 1.4,    # large/small ratio = 1.4
-        fraction_small = 0.5    # 50% large (d=1.4)
+        diameter_small = 1.0,                     # 50% small (d=1)
+        diameter_ratio = 1.4,                     # large/small ratio = 1.4
+        fraction_small = 0.5                     # 50% large (d=1.4)
     ),                          # 50% small (d=1), 50% large (d=1.4)
     particles_diameters         = nothing,               # use distribution rather than explicit diameters
     contact                     = Hookean(stiffness = 1.0), # Hookean contact law (k=1)
