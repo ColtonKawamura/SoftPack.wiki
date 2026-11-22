@@ -23,9 +23,7 @@ Functions start with a verb (`find_rattlers`, `write_packing`).
 ### No arguments
 
 ```julia
-pack(
-
-)
+pack()
 ```
 
 - `pack()` — [runs the packing](#every-default-pack) with every setting at its default. The full explicit call that `pack()` stands for is on the [§0 page](Every-default-at-a-glance#the-default-packing-in-one-call).
