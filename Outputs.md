@@ -28,7 +28,10 @@ The word is "particles" throughout: in the API, in the files and in the docs.
 
 ```julia
 packing = pack()
-write_packing("packing.h5", packing)    # (default)
+write_packing(
+    "packing.h5",
+    packing
+)    # (default)
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming); returns a `Packing` in memory. `write_packing` is a separate call.
@@ -40,7 +43,10 @@ write_packing("packing.h5", packing)    # (default)
 
 ```julia
 packing = pack()
-write_packing("packing.h5", packing; rattlers_file = false)    # (default)
+write_packing(
+    "packing.h5",
+    packing; rattlers_file = false
+)    # (default)
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
@@ -53,7 +59,10 @@ write_packing("packing.h5", packing; rattlers_file = false)    # (default)
 
 ```julia
 packing = pack()
-write_packing("packing.h5", packing; compression = nothing)    # (default)
+write_packing(
+    "packing.h5",
+    packing; compression = nothing
+)    # (default)
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
@@ -94,7 +103,10 @@ pack(
 
 ```julia
 packing = pack()
-write_packing("packing.h5", packing)
+write_packing(
+    "packing.h5",
+    packing
+)
 ```
 
 `pack()` computes and returns; writing the packing is a separate call. The design doc
@@ -246,7 +258,10 @@ of the dataset is exactly what you put in."
 
 ```julia
 packing = pack()
-write_packing("packing.h5", packing)
+write_packing(
+    "packing.h5",
+    packing
+)
 ```
 
 **Decision.** `pack()` returns a `Packing`; `write_packing` writes it, by default as
@@ -296,7 +311,10 @@ and each such dataset carries the attribute `array_order = "column-major"`.
 ### Rattlers file (`rattlers_file`)
 
 ```julia
-write_packing("packing.h5", packing; rattlers_file = false)
+write_packing(
+    "packing.h5",
+    packing; rattlers_file = false
+)
 ```
 
 **Decision.** When a rattler rule is applied (the default, [§9](Rattler-rules)),
@@ -311,7 +329,10 @@ particle.
 ### Compression (`compression`)
 
 ```julia
-write_packing("packing.h5", packing; compression = nothing)
+write_packing(
+    "packing.h5",
+    packing; compression = nothing
+)
 ```
 
 **Decision.** No compression by default.
@@ -326,8 +347,12 @@ write_packing("packing.h5", packing; compression = nothing)
 ### Snapshots and movie
 
 ```julia
-pack(snapshots = nothing)
-pack(movie = nothing)
+pack(
+    snapshots = nothing
+)
+pack(
+    movie = nothing
+)
 ```
 
 **Decision.** No snapshots and no movie by default. `snapshots = Snapshots(every =
@@ -349,7 +374,10 @@ provenance and the restart state are written in CSV are not designed
 ### A second file with every particle
 
 ```julia
-write_packing("packing.h5", packing; rattlers_file = true)
+write_packing(
+    "packing.h5",
+    packing; rattlers_file = true
+)
 ```
 
 **Option.** Writes the main file (remaining particles) and a second file with every
@@ -360,7 +388,10 @@ file's name is not designed.
 ### gzip compression
 
 ```julia
-write_packing("packing.h5", packing; compression = :gzip)
+write_packing(
+    "packing.h5",
+    packing; compression = :gzip
+)
 ```
 
 **Option.** gzip level 4, lossless, readable by every HDF5 installation. Costs memory
@@ -370,8 +401,12 @@ large outputs: snapshots, dense matrices, very large packings.
 ### Snapshots and movie
 
 ```julia
-pack(snapshots = Snapshots(every = 10^4))
-pack(movie = Movie("run.gif"; every = 10^4))
+pack(
+    snapshots = Snapshots(every = 10^4
+))
+pack(
+    movie = Movie("run.gif"; every = 10^4
+))
 ```
 
 **Option.** `every` is required. The snapshot array (frames × particles) is a

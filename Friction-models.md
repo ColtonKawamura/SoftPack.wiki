@@ -283,7 +283,9 @@ $\lambda^2 + b\,\omega_\ell^2\lambda + \omega_\ell^2 = 0$ to $1.6\times10^{-14}$
 ### CundallStrack
 
 ```julia
-pack(friction = CundallStrack(friction_coefficient = 0.5, stiffness_ratio = :matched))
+pack(
+    friction = CundallStrack(friction_coefficient = 0.5, stiffness_ratio = :matched
+))
 ```
 
 **Decision.** The option's defaults: a linear tangential spring with Coulomb slip.
@@ -300,7 +302,9 @@ Works with `Hookean` or `Hertzian` contacts.
 ### Mindlin
 
 ```julia
-pack(contact = Hertzian(stiffness = 1.0),
+pack(
+    contact = Hertzian(stiffness = 1.0
+),
      friction = Mindlin(friction_coefficient = 0.5, poisson_ratio = 0.0))
 ```
 
@@ -321,7 +325,9 @@ stiffness grows with the overlap. Needs `Hertzian` contacts.
 ### Friction coefficient
 
 ```julia
-pack(friction = CundallStrack(friction_coefficient = 0.5))
+pack(
+    friction = CundallStrack(friction_coefficient = 0.5
+))
 ```
 
 **Decision.** The Coulomb friction coefficient $\mu$ is 0.5 in both models.
@@ -338,7 +344,9 @@ pack(friction = CundallStrack(friction_coefficient = 0.5))
 ### Stiffness ratio
 
 ```julia
-pack(friction = CundallStrack(stiffness_ratio = :matched))
+pack(
+    friction = CundallStrack(stiffness_ratio = :matched
+))
 ```
 
 **Decision.** The tangential over the normal stiffness is
@@ -371,7 +379,9 @@ the normal one. That is 1/3 for disks and 2/7 for spheres
 ### Poisson ratio
 
 ```julia
-pack(contact = Hertzian(), friction = Mindlin(poisson_ratio = 0.0))
+pack(
+    contact = Hertzian(
+), friction = Mindlin(poisson_ratio = 0.0))
 ```
 
 **Decision.** The particle material's Poisson ratio $\nu$ is 0 in `Mindlin`.
@@ -396,7 +406,9 @@ pack(contact = Hertzian(), friction = Mindlin(poisson_ratio = 0.0))
 ### Frictionless (the default)
 
 ```julia
-pack(friction = nothing)
+pack(
+    friction = nothing
+)
 ```
 
 **Option.** No tangential force and no contact history; particles still rotate freely
@@ -405,7 +417,9 @@ but no force can spin them. This is the `pack()` default ([§2](Default-packing)
 ### Another stiffness ratio
 
 ```julia
-pack(friction = CundallStrack(stiffness_ratio = 1.0))
+pack(
+    friction = CundallStrack(stiffness_ratio = 1.0
+))
 ```
 
 **Option.** Any fixed $k_t/k_n$. What it changes: $\omega_t/\omega_n = \sqrt{3s}$ for
@@ -425,7 +439,9 @@ their contacts, use `stiffness_ratio = 1.0`.
 ### Another Poisson ratio
 
 ```julia
-pack(contact = Hertzian(), friction = Mindlin(poisson_ratio = 0.3))
+pack(
+    contact = Hertzian(
+), friction = Mindlin(poisson_ratio = 0.3))
 ```
 
 **Option.** Lowers $k_t/k_n$ to $\eta = 1 - \nu/(2-\nu)$ (our reading, see Model). For

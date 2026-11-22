@@ -116,7 +116,9 @@ ensemble statistics has not been studied ([Open questions](#open-questions)).
 ### Seed (`seed`)
 
 ```julia
-pack(seed = 1)
+pack(
+    seed = 1
+)
 ```
 
 **Decision.** The default seed is 1.
@@ -168,7 +170,9 @@ every particle's diameter and mass ([§3](Particle-size-distribution-and-length-
 ## Options
 
 ```julia
-pack(seed = 42)
+pack(
+    seed = 42
+)
 ```
 
 Any allowed seed gives another packing from the same distribution of packings. There

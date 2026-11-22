@@ -219,7 +219,9 @@ notes that the value $10^{-10}$ reproduces the Leiden rule only in Leiden units
 ### Bidisperse default
 
 ```julia
-pack(particles_size_distribution = Bidisperse(diameter_small = 1.0, diameter_ratio = 1.4, fraction_small = 0.5))
+pack(
+    particles_size_distribution = Bidisperse(diameter_small = 1.0, diameter_ratio = 1.4, fraction_small = 0.5
+))
 ```
 
 **Decision.** The default ([§2](Default-packing#bidisperse-mixture)).
@@ -240,7 +242,9 @@ pack(particles_size_distribution = Bidisperse(diameter_small = 1.0, diameter_rat
 ### UniformPolydisperse
 
 ```julia
-pack(particles_size_distribution = UniformPolydisperse(diameter_mean = 1.0, spread = 0.2))
+pack(
+    particles_size_distribution = UniformPolydisperse(diameter_mean = 1.0, spread = 0.2
+))
 ```
 
 **Decision.** Diameters uniform between $d_\text{mean}(1 - s)$ and
@@ -259,7 +263,9 @@ $d_\text{mean}(1 + s)$, with $d_\text{mean}$ = `diameter_mean` and $s$ = `spread
 ### Monodisperse
 
 ```julia
-pack(particles_size_distribution = Monodisperse(diameter = 1.0))
+pack(
+    particles_size_distribution = Monodisperse(diameter = 1.0
+))
 ```
 
 **Decision.** One diameter for every particle; an option, not the default.
@@ -272,8 +278,15 @@ pack(particles_size_distribution = Monodisperse(diameter = 1.0))
 ### Given diameters
 
 ```julia
-pack(particles_diameters = nothing)               # default: draw from particles_size_distribution
-pack(particles_diameters = [1.0, 1.4, 1.0, 1.4])  # exactly these diameters
+pack(
+    particles_diameters = nothing
+)               # default: draw from particles_size_distribution
+pack(
+    particles_diameters = [1.0,
+    1.4,
+    1.0,
+    1.4]
+)  # exactly these diameters
 ```
 
 **Decision.** By default the diameters are drawn from `particles_size_distribution`.

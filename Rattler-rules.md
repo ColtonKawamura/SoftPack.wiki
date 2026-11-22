@@ -286,7 +286,9 @@ above the floor. **SoftPack note.**
 ### ContactCount (default)
 
 ```julia
-pack(rattlers = ContactCount(cone_test = true))
+pack(
+    rattlers = ContactCount(cone_test = true
+))
 ```
 
 **Decision.** Repeatedly remove particles with fewer than $D + 1$ contacts when
@@ -308,7 +310,9 @@ frictionless or fewer than 2 when frictional.
 ### Cone test
 
 ```julia
-pack(rattlers = ContactCount(cone_test = true))  # cone_test is a setting of every rule
+pack(
+    rattlers = ContactCount(cone_test = true
+))  # cone_test is a setting of every rule
 ```
 
 **Decision.** `cone_test = true` in every rule: a two-contact particle is removed when
@@ -331,7 +335,9 @@ $\theta < \pi - 2\arctan\mu$ ([derivation](#cone-test-geometry)).
 ### TwoContact
 
 ```julia
-pack(rattlers = TwoContact(cone_test = true))
+pack(
+    rattlers = TwoContact(cone_test = true
+))
 ```
 
 **Decision.** The option: repeatedly remove particles with two or fewer contacts.
@@ -349,7 +355,9 @@ pack(rattlers = TwoContact(cone_test = true))
 ### ForceFloor
 
 ```julia
-pack(rattlers = ForceFloor(floor = 1e-3, cone_test = true))
+pack(
+    rattlers = ForceFloor(floor = 1e-3, cone_test = true
+))
 ```
 
 **Decision.** The option's default: contacts with force below
@@ -370,7 +378,9 @@ contacts are removed.
 ### Unresolved
 
 ```julia
-pack(rattlers = Unresolved(floor = :tolerance, cone_test = true))
+pack(
+    rattlers = Unresolved(floor = :tolerance, cone_test = true
+))
 ```
 
 **Decision.** The option's default: remove particles whose contacts all carry less
@@ -392,7 +402,9 @@ than the packing's force tolerance.
 ### No removal and custom rules
 
 ```julia
-pack(rattlers = nothing)
+pack(
+    rattlers = nothing
+)
 ```
 
 **Option.** Keep every particle. Any function of the contact network that returns one

@@ -333,7 +333,9 @@ note**, from the design doc's reasons.
 ### Warn and return (`failure_action`)
 
 ```julia
-pack(failure_action = :warn)
+pack(
+    failure_action = :warn
+)
 ```
 
 **Decision.** `pack()` prints a warning and returns the packing with `converged = false`.
@@ -350,7 +352,9 @@ Retrying with other seeds is the caller's job.
 ### No restart by default (`restart_packing`)
 
 ```julia
-pack(restart_packing = nothing)
+pack(
+    restart_packing = nothing
+)
 ```
 
 **Decision.** Off by default. `restart_packing = path` loads a packing written by
@@ -359,7 +363,10 @@ continues the run from the step where it stopped:
 
 ```julia
 packing = pack(steps_max = 10^6)                # returns with converged = false
-write_packing("packing.h5", packing)
+write_packing(
+    "packing.h5",
+    packing
+)
 packing = pack(restart_packing = "packing.h5")  # continues where it stopped
 ```
 
@@ -385,7 +392,9 @@ packing = pack(restart_packing = "packing.h5")  # continues where it stopped
 ### No saves by default (`restart_file`)
 
 ```julia
-pack(restart_file = nothing)
+pack(
+    restart_file = nothing
+)
 ```
 
 **Decision.** Off by default.
@@ -400,7 +409,9 @@ pack(restart_file = nothing)
 ### Throw an error (`failure_action = :error`)
 
 ```julia
-pack(failure_action = :error)
+pack(
+    failure_action = :error
+)
 ```
 
 **Option.** Throws an error instead of returning, for batch scripts that should stop at
@@ -412,7 +423,10 @@ reading ([Open questions](#open-questions)).
 ### Continue a run (`restart_packing = path`)
 
 ```julia
-pack(restart_packing = "packing.h5", steps_max = 2 * 10^7)
+pack(
+    restart_packing = "packing.h5",
+    steps_max = 2 * 10^7
+)
 ```
 
 **Option.** Continue from the stored state. Converged packings can be restarted too,
@@ -435,8 +449,12 @@ test's own state. **SoftPack note.**
 ### Save during the run (`restart_file = RestartFile(...)`)
 
 ```julia
-pack(restart_file = RestartFile("restart.h5"; every = 10^5))       # every 10^5 steps
-pack(restart_file = RestartFile("restart.h5"; every = Hour(1)))    # every hour of wall-clock time
+pack(
+    restart_file = RestartFile("restart.h5"; every = 10^5
+))       # every 10^5 steps
+pack(
+    restart_file = RestartFile("restart.h5"; every = Hour(1
+)))    # every hour of wall-clock time
 ```
 
 **Option.** Saves the run's full state to `path` while it runs, in the same format that
@@ -468,9 +486,14 @@ The design doc's example for a cluster job with a time limit:
 
 ```julia
 # job 1: stopped by the time limit
-pack(particles_count = 10^5, restart_file = RestartFile("restart.h5"; every = Hour(1)))
+pack(
+    particles_count = 10^5,
+    restart_file = RestartFile("restart.h5"; every = Hour(1
+)))
 # job 2: continues from the last save
-pack(restart_packing = "restart.h5")
+pack(
+    restart_packing = "restart.h5"
+)
 ```
 
 Worked timeline, with an illustrative speed of $3\times10^5$ steps per hour (not a

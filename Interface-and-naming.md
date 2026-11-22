@@ -23,7 +23,9 @@ Functions start with a verb (`find_rattlers`, `write_packing`).
 ### No arguments
 
 ```julia
-pack()
+pack(
+
+)
 ```
 
 - `pack()` — [runs the packing](#every-default-pack) with every setting at its default. The full explicit call that `pack()` stands for is on the [§0 page](Every-default-at-a-glance#the-default-packing-in-one-call).
@@ -53,7 +55,11 @@ params = PackParams(
     target = Pressure(1e-4)   # seek a target pressure of 1e-4 unitless
 )
 
-pack(params)                                            # a reusable PackParams value
+pack(
+
+    params
+
+)                                            # a reusable PackParams value
 ```
 
 - `pack(params)` — [runs the packing](#every-default-pack) with settings collected in a `PackParams` value; allows one set of settings to be reused across many runs (for example, many seeds).
@@ -137,14 +143,33 @@ end
 struct Hertzian <: ContactLaw
     stiffness::Float64
 end
-Hookean(; stiffness = 1.0) = Hookean(stiffness)
-Hertzian(; stiffness = 1.0) = Hertzian(stiffness)
+Hookean(
+    ; stiffness = 1.0
+) = Hookean(stiffness)
+Hertzian(
+    ; stiffness = 1.0
+) = Hertzian(stiffness)
 
-normal_force(law::Hookean, overlap) = law.stiffness * overlap          # k δ
-normal_force(law::Hertzian, overlap) = law.stiffness * overlap^(3 / 2) # k δ^{3/2}
+normal_force(
 
-normal_force(Hookean(), 1e-4)   # 1.0e-4
-normal_force(Hertzian(), 1e-4)  # 1.0e-6
+    law::Hookean,
+
+    overlap
+
+) = law.stiffness * overlap          # k δ
+normal_force(
+    law::Hertzian,
+    overlap
+) = law.stiffness * overlap^(3 / 2) # k δ^{3/2}
+
+normal_force(
+
+    Hookean(
+
+), 1e-4)   # 1.0e-4
+normal_force(
+    Hertzian(
+), 1e-4)  # 1.0e-6
 ```
 
 The code runs as shown (checked in Julia 1.12.7). **SoftPack note.**
@@ -154,12 +179,16 @@ The code runs as shown (checked in Julia 1.12.7). **SoftPack note.**
 ### Every default (`pack()`)
 
 ```julia
-pack()                                                  # every default
+pack(
+
+)                                                  # every default
 pack(
     particles_count = 2000,    # create a packing with 2000 particles
     target = Pressure(1e-4)   # seek a target pressure of 1e-4 unitless
 )
-pack(params)                                            # a reusable PackParams value
+pack(
+    params
+)                                            # a reusable PackParams value
 ```
 
 **Decision.** `pack()` runs with no arguments. Settings are keywords or a reusable

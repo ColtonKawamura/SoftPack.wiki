@@ -239,7 +239,9 @@ particle's mass.
 ### Equal masses
 
 ```julia
-pack(mass = EqualMass(1.0))
+pack(
+    mass = EqualMass(1.0
+))
 ```
 
 **Decision.** Equal masses, each 1.
@@ -259,7 +261,9 @@ pack(mass = EqualMass(1.0))
 ### Density masses
 
 ```julia
-pack(mass = Density(1.0; shape = :disc))
+pack(
+    mass = Density(1.0; shape = :disc
+))
 ```
 
 **Decision.** The option: mass from a material density times the particle's area

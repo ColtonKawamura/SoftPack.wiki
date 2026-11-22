@@ -287,7 +287,9 @@ contacts [36]." **SoftPack note** (our example; numbers computed).
 ### FIRE is the default algorithm
 
 ```julia
-pack(algorithm = FIRE())
+pack(
+    algorithm = FIRE(
+))
 ```
 
 **Decision.** Minimize with FIRE ([§2](Default-packing)).
@@ -301,7 +303,9 @@ pack(algorithm = FIRE())
 ### Any combination is allowed
 
 ```julia
-pack(algorithm = DampedDynamics(), contact = Hertzian(), friction = Mindlin(),
+pack(
+    algorithm = DampedDynamics(
+), contact = Hertzian(), friction = Mindlin(),
      convergence = KineticEnergy(), rattlers = TwoContact())
 ```
 
@@ -315,7 +319,9 @@ doc itself: `Mindlin` needs `Hertzian` contacts ([§13](Friction-models)).
 ### FIRE with friction is allowed and labeled non-standard
 
 ```julia
-pack(algorithm = FIRE(), friction = CundallStrack())   # allowed, recorded, non-standard
+pack(
+    algorithm = FIRE(
+), friction = CundallStrack())   # allowed, recorded, non-standard
 ```
 
 **Decision.** FIRE with friction is allowed and recorded, but documented as
@@ -353,8 +359,12 @@ the packing's identity and are recorded in every output ([§11](Outputs)).
 ### DampedDynamics
 
 ```julia
-pack(algorithm = DampedDynamics())
-pack(algorithm = DampedDynamics(damping = ContactDamping(normal = 0.98, tangential = 0.98), drag = nothing))
+pack(
+    algorithm = DampedDynamics(
+))
+pack(
+    algorithm = DampedDynamics(damping = ContactDamping(normal = 0.98, tangential = 0.98
+), drag = nothing))
 ```
 
 **Option.** Newton's equations with contact dashpots
@@ -369,7 +379,9 @@ settling time from the slowest mode, $\beta_\text{min} = b\,\omega_\text{min}^2/
 ### FIRE with damping or drag
 
 ```julia
-pack(algorithm = FIRE(damping = ContactDamping(), drag = StokesDrag(velocity = 0.1)))
+pack(
+    algorithm = FIRE(damping = ContactDamping(
+), drag = StokesDrag(velocity = 0.1)))
 ```
 
 **Option.** FIRE accepts the same `damping` and `drag` settings

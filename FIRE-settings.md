@@ -544,7 +544,9 @@ different time integration schemes and default parameters."
 ### Starting step
 
 ```julia
-pack(timestep = CollisionTime(fraction = 1/50))
+pack(
+    timestep = CollisionTime(fraction = 1/50
+))
 ```
 
 **Decision** ([§12](Time-step)). FIRE starts at the dynamics time step,
@@ -558,7 +560,9 @@ $\Delta t_\text{start} = t_\text{col}/50$, and adapts from there.
 ### Largest step (`timestep_max`)
 
 ```julia
-pack(algorithm = FIRE(timestep_max = 10))
+pack(
+    algorithm = FIRE(timestep_max = 10
+))
 ```
 
 **Decision.** $\Delta t_\text{max} = 10\,\Delta t_\text{start}$.
@@ -575,7 +579,9 @@ pack(algorithm = FIRE(timestep_max = 10))
 ### Smallest step (`timestep_min`)
 
 ```julia
-pack(algorithm = FIRE(timestep_min = 0.02))
+pack(
+    algorithm = FIRE(timestep_min = 0.02
+))
 ```
 
 **Decision.** $\Delta t_\text{min} = 0.02\,\Delta t_\text{start}$, a floor that a shrink
@@ -586,7 +592,9 @@ may not cross ([derivation](#the-smallest-step-is-a-floor-not-a-clamp)).
 ### Delay (`delay`)
 
 ```julia
-pack(algorithm = FIRE(delay = 20))
+pack(
+    algorithm = FIRE(delay = 20
+))
 ```
 
 **Decision.** After an uphill step, wait until more than 20 consecutive downhill steps
@@ -602,8 +610,12 @@ have passed before the step grows and the mixing coefficient shrinks.
 ### Growth and shrink factors
 
 ```julia
-pack(algorithm = FIRE(timestep_grow = 1.1))
-pack(algorithm = FIRE(timestep_shrink = 0.5))
+pack(
+    algorithm = FIRE(timestep_grow = 1.1
+))
+pack(
+    algorithm = FIRE(timestep_shrink = 0.5
+))
 ```
 
 **Decision.** The step grows by $f_\text{inc} = 1.1$ per downhill step after the delay
@@ -619,8 +631,12 @@ and shrinks by $f_\text{dec} = 0.5$ at each uphill step.
 ### Mixing coefficient and its shrink factor
 
 ```julia
-pack(algorithm = FIRE(mixing_coefficient = 0.25))
-pack(algorithm = FIRE(mixing_shrink = 0.99))
+pack(
+    algorithm = FIRE(mixing_coefficient = 0.25
+))
+pack(
+    algorithm = FIRE(mixing_shrink = 0.99
+))
 ```
 
 **Decision.** $\alpha$ starts at $\alpha_\text{start} = 0.25$, is reset to it at every
@@ -638,7 +654,9 @@ delay.
 ### Uphill limit (`uphill_max`)
 
 ```julia
-pack(algorithm = FIRE(uphill_max = 2000))
+pack(
+    algorithm = FIRE(uphill_max = 2000
+))
 ```
 
 **Decision.** Stop when the count of consecutive uphill steps exceeds 2000, and return
@@ -657,7 +675,9 @@ the packing with `converged = false` ([§6](A-packing-that-does-not-converge)).
 ### Half step back (`inertia_correction`)
 
 ```julia
-pack(algorithm = FIRE(inertia_correction = true))
+pack(
+    algorithm = FIRE(inertia_correction = true
+))
 ```
 
 **Decision.** At every uphill step, move back by $\tfrac12\Delta t\,\mathbf v$ before
@@ -670,7 +690,9 @@ zeroing the velocities.
 ### Initial delay (`delay_initial`)
 
 ```julia
-pack(algorithm = FIRE(delay_initial = true))
+pack(
+    algorithm = FIRE(delay_initial = true
+))
 ```
 
 **Decision.** During the first `delay` steps of the run, an uphill step still zeroes
@@ -687,7 +709,9 @@ the velocities (and steps back), but does not shrink $\Delta t$ or reset $\alpha
 ### Integrator (`integrator`)
 
 ```julia
-pack(algorithm = FIRE(integrator = :semi_implicit_euler))
+pack(
+    algorithm = FIRE(integrator = :semi_implicit_euler
+))
 ```
 
 **Decision.** Semi-implicit (symplectic) Euler: kick, then drift with the new velocity,
@@ -707,7 +731,9 @@ with the mixing between the two. `:velocity_verlet` is the option.
 ### No damping or drag
 
 ```julia
-pack(algorithm = FIRE(damping = nothing, drag = nothing))
+pack(
+    algorithm = FIRE(damping = nothing, drag = nothing
+))
 ```
 
 **Decision** ([§8](Damping)). FIRE runs without contact damping or Stokes drag.
@@ -723,7 +749,9 @@ pack(algorithm = FIRE(damping = nothing, drag = nothing))
 ### Velocity Verlet
 
 ```julia
-pack(algorithm = FIRE(integrator = :velocity_verlet))
+pack(
+    algorithm = FIRE(integrator = :velocity_verlet
+))
 ```
 
 The half-kick form in [One FIRE 2.0 step](#one-fire-20-step). One extra half kick per
@@ -743,7 +771,9 @@ tmax will benefit from lower values of alpha0, around 0.10 – 0.15." Lowering
 ### Switching off the FIRE 2.0 additions
 
 ```julia
-pack(algorithm = FIRE(inertia_correction = false, delay_initial = false))
+pack(
+    algorithm = FIRE(inertia_correction = false, delay_initial = false
+))
 ```
 
 Removes the half step back and the initial delay. LAMMPS lists the settings that make
@@ -758,7 +788,9 @@ except the explicit Euler integrator, which SoftPack does not offer. **SoftPack 
 ### Damping or drag with FIRE
 
 ```julia
-pack(algorithm = FIRE(damping = ContactDamping(normal = 0.98), drag = nothing))
+pack(
+    algorithm = FIRE(damping = ContactDamping(normal = 0.98
+), drag = nothing))
 ```
 
 Allowed ([§7](Algorithms-and-combinations), [§8](Damping)); the dashpot and

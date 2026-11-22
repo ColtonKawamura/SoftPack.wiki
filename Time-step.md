@@ -348,7 +348,9 @@ The first three rows are the design doc's §8 estimates. **SoftPack note.**
 ### CollisionTime (default)
 
 ```julia
-pack(timestep = CollisionTime(fraction = 1/50))
+pack(
+    timestep = CollisionTime(fraction = 1/50
+))
 ```
 
 **Decision.** The time step is 1/50 of the shortest binary collision time
@@ -389,7 +391,9 @@ starting step.
 ### A different fraction
 
 ```julia
-pack(timestep = CollisionTime(fraction = 1/100))
+pack(
+    timestep = CollisionTime(fraction = 1/100
+))
 ```
 
 **Option.** Any fraction of the same collision time. A smaller fraction follows each
@@ -414,7 +418,9 @@ elastic wave crossing a particle), so it is not converted here.
 ### A fixed number
 
 ```julia
-pack(timestep = 0.02)
+pack(
+    timestep = 0.02
+)
 ```
 
 **Option.** A fixed step in the simulation's time unit ($\tau = \sqrt{m/k}$, which is
@@ -427,7 +433,9 @@ run-time stiffness check still warns if a contact needs a shorter step (design d
 ### FIRE and the time step
 
 ```julia
-pack(algorithm = FIRE(timestep_max = 10, timestep_min = 0.02))
+pack(
+    algorithm = FIRE(timestep_max = 10, timestep_min = 0.02
+))
 ```
 
 FIRE starts at the `timestep` value and changes its step as it runs, between

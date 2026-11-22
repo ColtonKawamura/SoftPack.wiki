@@ -493,7 +493,9 @@ force-balance equations, so that the forces follow from the geometry alone.
 ### Two dimensions
 
 ```julia
-pack(dimension = 2)
+pack(
+    dimension = 2
+)
 ```
 
 **Decision.** Two-dimensional packings (disks).
@@ -505,7 +507,9 @@ pack(dimension = 2)
 ### 256 particles
 
 ```julia
-pack(particles_count = 256)
+pack(
+    particles_count = 256
+)
 ```
 
 **Decision.** 256 particles.
@@ -521,7 +525,9 @@ pack(particles_count = 256)
 ### Bidisperse mixture
 
 ```julia
-pack(particles_size_distribution = Bidisperse(diameter_small = 1.0, diameter_ratio = 1.4, fraction_small = 0.5))
+pack(
+    particles_size_distribution = Bidisperse(diameter_small = 1.0, diameter_ratio = 1.4, fraction_small = 0.5
+))
 ```
 
 **Decision.** A 50:50 mixture (by number) of two diameters with ratio 1.4.
@@ -534,7 +540,9 @@ pack(particles_size_distribution = Bidisperse(diameter_small = 1.0, diameter_rat
 ### Hookean contacts
 
 ```julia
-pack(contact = Hookean())
+pack(
+    contact = Hookean(
+))
 ```
 
 **Decision.** Hookean (harmonic) contacts, $\alpha = 2$: $U = \tfrac12 k\delta^2$,
@@ -562,7 +570,9 @@ $f = k\delta$ ([Contact law](#contact-law)).
 ### Stiffness 1 and the units
 
 ```julia
-pack(contact = Hookean(stiffness = 1.0))
+pack(
+    contact = Hookean(stiffness = 1.0
+))
 ```
 
 **Decision.** $k = 1$ sets the force unit. With the small diameter $d = 1$ as the
@@ -593,7 +603,9 @@ deeply the particles overlap.
 ### Target pressure
 
 ```julia
-pack(target = Pressure(1e-4))
+pack(
+    target = Pressure(1e-4
+))
 ```
 
 **Decision.** Compress to $P = 10^{-4}$ (in units of $k$ in 2D, $k/d$ in 3D, for the
@@ -622,7 +634,9 @@ $$P = \frac{1}{D\,\Omega}\sum_{c} f_n^{c}\,\ell^{c}.$$
 ### FIRE
 
 ```julia
-pack(algorithm = FIRE())
+pack(
+    algorithm = FIRE(
+))
 ```
 
 **Decision.** Minimize with FIRE.
@@ -635,7 +649,9 @@ pack(algorithm = FIRE())
 ### Frictionless contacts
 
 ```julia
-pack(friction = nothing)
+pack(
+    friction = nothing
+)
 ```
 
 **Decision.** Frictionless contacts.
@@ -651,7 +667,9 @@ pack(friction = nothing)
 ### Three dimensions
 
 ```julia
-pack(dimension = 3)
+pack(
+    dimension = 3
+)
 ```
 
 Spheres instead of disks. What changes:
@@ -668,7 +686,9 @@ Spheres instead of disks. What changes:
 ### Hertzian contacts
 
 ```julia
-pack(contact = Hertzian(stiffness = 1.0))
+pack(
+    contact = Hertzian(stiffness = 1.0
+))
 ```
 
 $\alpha = 5/2$: $U = \tfrac25 k\delta^{5/2}$, $f = k\delta^{3/2}$,

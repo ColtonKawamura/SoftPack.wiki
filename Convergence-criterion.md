@@ -440,7 +440,9 @@ derivation and estimate; compression, rearrangements and FIRE are not covered by
 ### Force and torque test (`RelativeForce`)
 
 ```julia
-pack(convergence = RelativeForce(tolerance = 1e-8))
+pack(
+    convergence = RelativeForce(tolerance = 1e-8
+))
 ```
 
 **Decision.** Converged when $\max_i|\mathbf F_i| < \epsilon_F\langle f_n\rangle$ and, with
@@ -481,7 +483,9 @@ pressure test below. One rule for frictionless and frictional packings.
 ### Pressure test (`pressure_tolerance`)
 
 ```julia
-pack(pressure_tolerance = 1e-4)
+pack(
+    pressure_tolerance = 1e-4
+)
 ```
 
 **Decision.** $|P - P_\text{target}| \le \epsilon_P\,P_\text{target}$, with $P$ the elastic
@@ -498,7 +502,9 @@ contact pressure of §2.
 ### Step cap (`steps_max`)
 
 ```julia
-pack(steps_max = 10^7)
+pack(
+    steps_max = 10^7
+)
 ```
 
 **Decision.** At most $10^7$ steps per call.
@@ -521,7 +527,9 @@ pack(steps_max = 10^7)
 ### `LeidenAcceleration`
 
 ```julia
-pack(convergence = LeidenAcceleration(tolerance = 1e-10))
+pack(
+    convergence = LeidenAcceleration(tolerance = 1e-10
+))
 ```
 
 **Decision.** The option's default: every particle's acceleration below $10^{-10}$, the
@@ -553,7 +561,9 @@ $P = 10^{-4}$ value is $8.5\times10^{-7}$. **SoftPack note** (our conversion).
 ### `KineticEnergy`
 
 ```julia
-pack(convergence = KineticEnergy(tolerance = 1e-8))
+pack(
+    convergence = KineticEnergy(tolerance = 1e-8
+))
 ```
 
 **Decision.** The option's default: the mean kinetic energy per particle below
@@ -575,7 +585,9 @@ dimension). At the defaults the bound is $10^{-12}$ per particle.
 ### `RestartTest`
 
 ```julia
-pack(convergence = RestartTest())
+pack(
+    convergence = RestartTest(
+))
 ```
 
 **Decision.** The option: zero all velocities, then check that the kinetic energy and
@@ -593,7 +605,9 @@ the unbalanced forces do not grow back. It has no settings.
 ### Any function
 
 ```julia
-pack(convergence = my_test)   # my_test(state) returns true when the run is done
+pack(
+    convergence = my_test
+)   # my_test(state) returns true when the run is done
 ```
 
 **Option.** Any function of the packing state that returns true when done
