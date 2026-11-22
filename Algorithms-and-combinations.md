@@ -19,12 +19,37 @@ are recorded in every output as part of the packing's identity.
 
 ## Settings
 
-| Setting | Default | Options | Details |
-|---|---|---|---|
-| `algorithm` | `FIRE()` | `DampedDynamics()` | [Algorithms](#the-two-algorithms), [§14](FIRE-settings) (FIRE parameters), [§8](Damping) (damping) |
-| `DampedDynamics` `damping`, `drag` | `ContactDamping(normal = 0.98, tangential = 0.98)`, `nothing` | see [§8](Damping) | [Equation of motion](#damped-dynamics-equation-of-motion) |
-| `FIRE` `damping`, `drag` | `nothing`, `nothing` | same as `DampedDynamics` | [§8](Damping) |
-| combinations | every combination of algorithm, `contact`, `friction`, `target`, `convergence`, `rattlers` | – | [Any combination](#any-combination-is-allowed) |
+---
+
+### `algorithm = FIRE()`
+
+```julia
+pack(
+    algorithm = FIRE()    # (default)
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
+- `algorithm = FIRE()` **(default)** — [Fast Inertial Relaxation Engine](FIRE-settings); steers velocities toward the net force and zeroes them when motion turns uphill. FIRE's own parameters are in [§14](FIRE-settings); `damping` and `drag` settings are in [§8](Damping). **SoftPack choice**: the default packing is frictionless ([§2](Default-packing)), where FIRE has a well-defined end state (a local minimum of $U$) and is fast — 1,332 steps on the frictionless probe against `DampedDynamics`'s 22,761 ([Worked numbers](#worked-numbers)).
+
+---
+
+### `algorithm = DampedDynamics(...)`
+
+```julia
+pack(
+    algorithm = DampedDynamics()
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
+- `algorithm = DampedDynamics(...)` — Newton's equations with contact dashpots ([equation of motion](#damped-dynamics-equation-of-motion)):
+
+$$\mathbf{M}\ddot{\mathbf{q}} = \mathbf{F} - \boldsymbol\Gamma\dot{\mathbf{q}}$$
+
+Use for frictional packings (the literature's method: [Xiong2019], [Santos2024], [Somfai2007], [Agnolin2007]) and whenever the packing should come from physical damped motion. `damping` and `drag` settings are in [§8](Damping); the time step is in [§12](Time-step). Slower than FIRE: 22,761 steps frictionless on the probe against FIRE's 1,332 ([Worked numbers](#worked-numbers)).
+
+---
 
 ## Model
 

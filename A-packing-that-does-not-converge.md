@@ -21,17 +21,89 @@ matters.
 
 ## Settings
 
-| Setting | Default | Options | Details |
-|---|---|---|---|
-| `failure_action` | `:warn` | `:error` | [Warn and return](#warn-and-return-failure_action), [Throw an error](#throw-an-error-failure_action--error) |
-| `restart_packing` | `nothing` | path to a file written by `write_packing` (or by `restart_file`) | [Off by default](#no-restart-by-default-restart_packing), [Continue a run](#continue-a-run-restart_packing--path) |
-| `restart_file` | `nothing` | `RestartFile(path; every = interval)` | [Off by default](#no-saves-by-default-restart_file), [Save during the run](#save-during-the-run-restart_file--restartfile) |
-| `RestartFile` `every` | no default (must be given) | a number of steps (`every = 10^5`) or a wall-clock time (`every = Hour(1)`) | [Interval](#save-during-the-run-restart_file--restartfile) |
-| `steps_max` | `10^7` ([§5](Convergence-criterion)) | any value; on a restart, a new budget counted from the restart | [Run control](#settings-that-may-change-on-a-restart) |
+---
 
-On a restart only the run-control settings may change: `steps_max`, `failure_action`,
-`convergence`, `restart_file`, `snapshots` and `movie`. Any other keyword raises an
-error.
+### `failure_action = :warn`
+
+```julia
+pack(
+    failure_action = :warn    # (default)
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
+- `failure_action = :warn` **(default)** — print a warning and return the packing with `converged = false`. **SoftPack choice**: the caller sees and counts failures; silently replacing failed seeds conditions the ensemble on convergence and biases any property correlated with slow convergence — low pressure, soft modes, large systems ([§5](Convergence-criterion)). The packing is returned, not discarded, so it can be written and continued.
+
+---
+
+### `failure_action = :error`
+
+```julia
+pack(
+    failure_action = :error
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
+- `failure_action = :error` — throw an error instead of returning, for batch scripts that must stop on the first failure. With `restart_file` set, the full state is written to disk when the run stops, so the unfinished packing is not lost even though nothing is returned. **SoftPack choice.**
+
+---
+
+### `restart_packing = nothing`
+
+```julia
+pack(
+    restart_packing = nothing    # (default)
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
+- `restart_packing = nothing` **(default)** — start a fresh run; ignore any previously written packing. Off by default; most runs do not need a restart.
+
+---
+
+### `restart_packing = path`
+
+```julia
+pack(
+    restart_packing = "packing.h5"
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
+- `restart_packing = "packing.h5"` — load the full state saved by `write_packing` (converged or not) and continue from the step where the run stopped. On the same machine and versions the continuation is bit-for-bit exact ([Exact continuation](#exact-continuation-is-a-property-of-the-map)). **SoftPack choice**: SoftPack stores everything needed for an exact restart ([§11](Outputs)); LAMMPS does not. On a restart only run-control settings may change (`steps_max`, `failure_action`, `convergence`, `restart_file`, `snapshots`, `movie`); any other keyword raises an error.
+
+---
+
+### `restart_file = nothing`
+
+```julia
+pack(
+    restart_file = nothing    # (default)
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
+- `restart_file = nothing` **(default)** — no periodic saves during the run. Off by default; short runs do not need it, and each save costs time and disk. Precedent: LAMMPS `restart N` with `N = 0` (the default) writes no restart files [LAMMPSrestart].
+
+---
+
+### `restart_file = RestartFile(...)`
+
+```julia
+pack(
+    restart_file = RestartFile(
+        "restart.h5";
+        every = 10^5,    # required; no default
+    )
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
+- `restart_file = RestartFile(...)` — save the full run state to `path` while the run is under way, in the same format that `restart_packing` reads. The file is rewritten atomically on each save and also written when the run stops, converged or not. Saving does not change the trajectory ([derivation](#summation-order)).
+- `every = 10^5` — **required; no default.** Number of steps or a wall-clock duration (`every = Hour(1)`). **SoftPack choice**: the right interval depends on the run length and the job time limit. A wall-clock interval bounds the work lost to a job kill at most one `every` for any system size ([derivation](#work-lost-when-a-job-is-killed)).
+
+---
 
 ## Model
 
