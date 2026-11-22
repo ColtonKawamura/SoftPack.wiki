@@ -15,11 +15,20 @@ code that made it.
 
 ## Settings
 
-| Setting | Default | Options | Details |
-|---|---|---|---|
-| `seed` | `1` | any integer (design doc); `StableRNG` accepts $0 \le$ `seed` $\le 2^{64}-1$ | [Seed](#seed-seed) |
-| random number generator | `StableRNG` (StableRNGs.jl) | none (not a setting) | [Generator](#generator-stablerng) |
-| recorded in every output | SoftPack version, git commit, Julia version, seed, RNG | – | [Provenance](#provenance-record) |
+---
+
+### `seed`
+
+```julia
+pack(
+    seed = 1,    # (default)
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `seed = 1` **(default)** — seed for the `StableRNG` pseudorandom number generator (StableRNGs.jl); all random draws in `pack()` come from one generator seeded with this value. **SoftPack choice**, so `pack()` with no arguments always gives the same packing. `StableRNG` requires explicit seeding [StableRNGs]; the allowed range is $0 \le \texttt{seed} \le 2^{64}-1$.
+
+---
 
 ## Model
 

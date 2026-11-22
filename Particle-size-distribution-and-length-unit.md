@@ -18,16 +18,88 @@ values for the defaults.
 
 ## Settings
 
-| Setting | Default | Options | Details |
-|---|---|---|---|
-| `particles_size_distribution` | `Bidisperse(diameter_small = 1.0, diameter_ratio = 1.4, fraction_small = 0.5)` | `UniformPolydisperse(diameter_mean = 1.0, spread = 0.2)`, `Monodisperse(diameter = 1.0)` | [Bidisperse](#bidisperse-default), [UniformPolydisperse](#uniformpolydisperse), [Monodisperse](#monodisperse) |
-| `Bidisperse` `diameter_small` | `1.0` | any diameter | the length unit |
-| `Bidisperse` `diameter_ratio` | `1.4` | any ratio | large over small diameter |
-| `Bidisperse` `fraction_small` | `0.5` | a number fraction | fraction of particles that are small |
-| `UniformPolydisperse` `diameter_mean` | `1.0` | any diameter | the length unit |
-| `UniformPolydisperse` `spread` | `0.2` | any spread | half-width over mean |
-| `Monodisperse` `diameter` | `1.0` | any diameter | the length unit |
-| `particles_diameters` | `nothing` (drawn from the distribution) | a vector with one diameter per particle | [Given diameters](#given-diameters) |
+---
+
+### `Bidisperse(diameter_small = …, diameter_ratio = …, fraction_small = …)`
+
+```julia
+pack(
+    particles_size_distribution = Bidisperse(    # (default)
+        diameter_small = 1.0,    # (default)
+        diameter_ratio = 1.4,    # (default)
+        fraction_small = 0.5,    # (default)
+    )
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `particles_size_distribution = Bidisperse(...)` **(default)** — 50:50 mixture of two diameters in a fixed ratio; each particle is independently small with probability `fraction_small`. The two-size mixture prevents crystallization in 2D [OHern2003].
+- `diameter_small = 1.0` **(default)** — the small diameter, which also sets the length unit:
+
+$$d_i \in \{d_s,\; r\,d_s\}, \qquad d_s = \texttt{diameter\_small}.$$
+
+[OHern2003] "The diameter of the smaller particle is denoted by σ" … "lengths are measured in units of σ."
+
+- `diameter_ratio = 1.4` **(default)** — the ratio $r = d_l/d_s$ of the large to the small diameter. [OHern2003] 50-50 mixtures "with a size ratio of 1.4 in order to prevent crystallization."
+- `fraction_small = 0.5` **(default)** — the number fraction of small particles:
+
+$$N_s = f\,N \text{ small}, \qquad N_l = (1-f)\,N \text{ large}, \qquad f = \texttt{fraction\_small}.$$
+
+Polydispersity (standard deviation over mean) for the default: $\sqrt{f(1-f)}\,(r-1)/(f+(1-f)r) = 1/6 = 0.167$. [OHern2003] "50-50 mixtures."
+
+---
+
+### `UniformPolydisperse(diameter_mean = …, spread = …)`
+
+```julia
+pack(
+    particles_size_distribution = UniformPolydisperse(
+        diameter_mean = 1.0,    # (default)
+        spread        = 0.2,    # (default)
+    )
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `particles_size_distribution = UniformPolydisperse(...)` — diameters drawn uniformly between $d_\text{mean}(1-s)$ and $d_\text{mean}(1+s)$:
+
+$$p(d) = \frac{1}{2s\,d_\text{mean}} \quad \text{for } d_\text{mean}(1-s) \le d \le d_\text{mean}(1+s).$$
+
+Use it to match Leiden frictional packings [Somfai2005], [Shundyak2007].
+
+- `diameter_mean = 1.0` **(default)** — the mean diameter, which also sets the length unit: $\langle d\rangle = d_\text{mean}$. [Somfai2005] "Our unit of length is the average grain diameter." [Shundyak2007] "our units are such that the mass density, the average particle diameter, and the Young's modulus of the grains are 1."
+- `spread = 0.2` **(default)** — half-width over mean, $s = \texttt{spread}$; polydispersity (standard deviation over mean) is $s/\sqrt{3}$. [Somfai2005] "diameters are uniformly distributed between 0.8 and 1.2 times their average."
+
+---
+
+### `Monodisperse(diameter = …)`
+
+```julia
+pack(
+    particles_size_distribution = Monodisperse(
+        diameter = 1.0,    # (default)
+    )
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `particles_size_distribution = Monodisperse(...)` — every particle has the same diameter. An option, not the default: equal disks crystallize in 2D, which the bidisperse default avoids. [OHern2003] studied "the same bidisperse mixture as well as monodisperse systems" in 3D.
+- `diameter = 1.0` **(default)** — the one diameter, which also sets the length unit. **SoftPack choice.**
+
+---
+
+### `particles_diameters`
+
+```julia
+pack(
+    particles_diameters = nothing,    # (default)
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `particles_diameters = nothing` **(default)** — diameters are drawn from `particles_size_distribution`. Set to a vector `[d₁, …, dₙ]` to supply exact diameters instead, one per particle; `particles_count` is then the length of the vector. **SoftPack choice**: an exact list is how a packing is matched to an experiment or to another code's particles.
+
+---
 
 ## Model
 

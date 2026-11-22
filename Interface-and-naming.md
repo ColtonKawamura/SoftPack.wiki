@@ -18,12 +18,60 @@ Functions start with a verb (`find_rattlers`, `write_packing`).
 
 ## Settings
 
-| Form | Example | Details |
-|---|---|---|
-| No arguments | `pack()` | [Every default](#every-default-pack) |
-| Keywords | `pack(particles_count = 2000, target = Pressure(1e-4))` | [Keywords](#keywords) |
-| A reusable value | `pack(params)`, with `params` a `PackParams` | [PackParams](#a-reusable-packparams-value) |
-| Typed sub-settings | `pack(algorithm = FIRE(timestep_max = 10))` | [Types and dispatch](#types-and-dispatch) |
+---
+
+### No arguments
+
+```julia
+pack()
+```
+
+- `pack()` — [runs the packing](#every-default-pack) with every setting at its default. The full explicit call that `pack()` stands for is on the [§0 page](Every-default-at-a-glance#the-default-packing-in-one-call).
+
+---
+
+### Keywords
+
+```julia
+pack(
+    particles_count = 2000,
+    target          = Pressure(1e-4),
+)
+```
+
+- `pack(...)` — [runs the packing](#every-default-pack); any keyword left out keeps its default.
+- `particles_count = 2000` — example: number of particles.
+- `target = Pressure(1e-4)` — example: target pressure ([§2](Default-packing)).
+
+---
+
+### A reusable `PackParams` value
+
+```julia
+params = PackParams(particles_count = 2000, target = Pressure(1e-4))
+pack(params)
+```
+
+- `pack(params)` — [runs the packing](#every-default-pack) with settings collected in a `PackParams` value; allows one set of settings to be reused across many runs (for example, many seeds).
+- `params` — a `PackParams` value. How it is constructed and whether `pack(params)` can override single settings are open questions ([Open questions](#open-questions)).
+
+---
+
+### Typed sub-settings
+
+```julia
+pack(
+    algorithm = FIRE(
+        timestep_max = 10,
+    )
+)
+```
+
+- `pack(...)` — [runs the packing](#every-default-pack); typed sub-settings let Julia's dispatch select the right code for each type.
+- `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings); sub-settings belong to their type, so a FIRE keyword cannot be given under `DampedDynamics` and vice versa ([Types and dispatch](#types-and-dispatch)).
+- `timestep_max = 10` — example sub-setting; each type carries only its own keywords.
+
+---
 
 ## Model
 
