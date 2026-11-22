@@ -25,26 +25,26 @@ Every default written out:
 
 ```julia
 pack(
-    dimension                   = 2,
-    particles_count             = 256,
-    particles_size_distribution = Bidisperse(diameter_small = 1.0, diameter_ratio = 1.4, fraction_small = 0.5),
-    particles_diameters         = nothing,
-    contact                     = Hookean(stiffness = 1.0),
-    friction                    = nothing,
-    mass                        = EqualMass(1.0),
-    target                      = Pressure(1e-4),
-    convergence                 = RelativeForce(tolerance = 1e-8),
-    pressure_tolerance          = 1e-4,
-    steps_max                   = 10^7,
-    failure_action              = :warn,
-    restart_packing             = nothing,
-    restart_file                = nothing,
-    algorithm                   = FIRE(),          # LAMMPS FIRE 2.0 defaults, no damping, no drag
-    timestep                    = CollisionTime(fraction = 1/50),
-    rattlers                    = ContactCount(cone_test = true),
-    seed                        = 1,
-    snapshots                   = nothing,
-    movie                       = nothing,
+    dimension                   = 2,                     # 2D disks (use 3 for spheres)
+    particles_count             = 256,                   # number of particles
+    particles_size_distribution = Bidisperse(diameter_small = 1.0, diameter_ratio = 1.4, fraction_small = 0.5), # 50% small (d=1), 50% large (d=1.4)
+    particles_diameters         = nothing,               # use distribution rather than explicit diameters
+    contact                     = Hookean(stiffness = 1.0), # Hookean contact law (k=1)
+    friction                    = nothing,               # frictionless contacts
+    mass                        = EqualMass(1.0),        # all particles mass = 1
+    target                      = Pressure(1e-4),        # target pressure = 1e-4
+    convergence                 = RelativeForce(tolerance = 1e-8), # stop when forces below 1e-8
+    pressure_tolerance          = 1e-4,                  # pressure tolerance = 1e-4
+    steps_max                   = 10^7,                  # maximum number of steps
+    failure_action              = :warn,                 # warn if not converged
+    restart_packing             = nothing,               # no restart file
+    restart_file                = nothing,               # no saved state
+    algorithm                   = FIRE(),                # LAMMPS FIRE 2.0 defaults, no damping, no drag
+    timestep                    = CollisionTime(fraction = 1/50), # Δt = collision time / 50
+    rattlers                    = ContactCount(cone_test = true), # remove particles with < D+1 contacts, cone test
+    seed                        = 1,                     # RNG seed
+    snapshots                   = nothing,               # no snapshots recorded
+    movie                       = nothing,               # no movie recorded
 )
 ```
 
