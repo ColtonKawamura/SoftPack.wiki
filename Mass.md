@@ -18,12 +18,47 @@ spectra computed later use the same masses.
 
 ## Settings
 
-| Setting | Default | Options | Details |
-|---|---|---|---|
-| `mass` | `EqualMass(1.0)` | `Density(1.0; shape = :disc)` (`:sphere` in 3D) | [Equal masses](#equal-masses), [Density masses](#density-masses) |
-| `EqualMass` value | `1.0` | any mass | the mass unit |
-| `Density` value | `1.0` | any density | mass per area (`:disc`) or per volume (`:sphere`) |
-| `Density` `shape` | `:disc` in 2D, `:sphere` in 3D | `:sphere` in 2D | [Density masses](#density-masses) |
+---
+
+### `EqualMass(…)`
+
+```julia
+pack(
+    mass = EqualMass(1.0),    # (default)
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `mass = EqualMass(1.0)` **(default)** — assign the same mass $m$ to every particle,
+
+$$m_i = m \quad \forall\, i$$
+
+The jamming convention: [OHern2003] "... where all particles have equal mass m." Equal masses give every contact the same effective mass, collision time, and dashpot coefficient, making contact damping exactly stiffness-proportional. The value 1.0 sets the mass unit; scaling all masses by the same factor only rescales time. SoftPack choice.
+
+---
+
+### `Density(shape = …)`
+
+```julia
+pack(
+    mass = Density(
+        1.0;
+        shape = :disc,    # (default)
+    )
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `mass = Density(...)` — set each particle's mass from a material density times its area or volume.
+- `1.0` — material density $\rho$ (mass per area for `:disc`, mass per volume for `:sphere`),
+
+$$m_i = \rho\,\frac{\pi d_i^{2}}{4}\ (\mathrm{disc}), \qquad m_i = \rho\,\frac{\pi d_i^{3}}{6}\ (\mathrm{sphere})$$
+
+[Somfai2005] "The unit of mass is set by asserting that the material of the grains has unit density." The value 1.0 matches Leiden units.
+
+- `shape = :disc` **(default)** — geometry used to compute mass from $\rho$: `:disc` uses the 2D disk area; `:sphere` uses the 3D sphere volume. SoftPack's 2D particles are disks, so `:disc` is the default in 2D and `:sphere` in 3D. Use `shape = :sphere` in 2D for the Leiden convention [Somfai2005].
+
+---
 
 ## Model
 

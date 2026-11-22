@@ -19,13 +19,74 @@ damping and the Coulomb limit interact is in [§8](Damping).
 
 ## Settings
 
-| Setting | Default | Options | Details |
-|---|---|---|---|
-| `friction` | `nothing` (frictionless) | `CundallStrack(...)`, `Mindlin(...)` | [§2](Default-packing), [Options](#options) |
-| `CundallStrack` `friction_coefficient` | `0.5` | any value $\ge 0$ | [Friction coefficient](#friction-coefficient) |
-| `CundallStrack` `stiffness_ratio` | `:matched` | any number | [Stiffness ratio](#stiffness-ratio) |
-| `Mindlin` `friction_coefficient` | `0.5` | any value $\ge 0$ | [Friction coefficient](#friction-coefficient) |
-| `Mindlin` `poisson_ratio` | `0.0` | another Poisson ratio | [Poisson ratio](#poisson-ratio) |
+---
+
+### `friction = nothing`
+
+```julia
+pack(
+    friction = nothing,    # (default)
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `friction = nothing` **(default)** — frictionless: no tangential spring, no Coulomb slip, no contact history. Particles still rotate freely but no force can spin them. This is the `pack()` default ([Default-packing]).
+
+---
+
+### `CundallStrack(friction_coefficient = …)`
+
+```julia
+pack(
+    friction = CundallStrack(
+        friction_coefficient = 0.5,       # (default)
+        stiffness_ratio      = :matched,  # (default)
+    )
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `friction = CundallStrack(...)` — linear tangential spring at each contact with Coulomb slip. Works with `Hookean` or `Hertzian` normal contacts.
+- `friction_coefficient = 0.5` **(default)** — Coulomb friction coefficient $\mu$; the elastic tangential force is capped at
+
+$$\lvert k_t\,\xi_t\rvert \le \mu\,f_n$$
+
+[Somfai2005] "prepared with friction coefficient µ = 0.5"; [Silbert2001] "friction coefficient µ = 0.50". A common value, not a material constant; production runs should set this.
+
+- `stiffness_ratio = :matched` **(default)** — ratio of tangential to normal contact stiffness $k_t/k_n$,
+
+$$\frac{k_t}{k_n} = \frac{1}{1 + mR^2/I}$$
+
+which is $1/3$ for disks and $2/7$ for spheres, making the tangential contact vibration exactly as fast as the normal one. [Silbert2001]: "we use a value kt/kn=2/7, which makes the period of normal and shear contact oscillations equal to each other." Applying the same rule to disks is a SoftPack choice. Any number can be passed instead.
+
+---
+
+### `Mindlin(friction_coefficient = …)`
+
+```julia
+pack(
+    friction = Mindlin(
+        friction_coefficient = 0.5,  # (default)
+        poisson_ratio        = 0.0,  # (default)
+    )
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `friction = Mindlin(...)` — Hertz-Mindlin tangential force whose stiffness grows with the overlap. Requires `Hertzian` contacts.
+- `friction_coefficient = 0.5` **(default)** — Coulomb friction coefficient $\mu$; the elastic tangential force is capped at
+
+$$\lvert k_t\,\xi_t\rvert \le \mu\,f_n$$
+
+[Somfai2005] "prepared with friction coefficient µ = 0.5 and Poisson ratio ν = 0". A common value; production runs should set this.
+
+- `poisson_ratio = 0.0` **(default)** — material Poisson ratio $\nu$ of the particles, controlling the tangential-to-normal stiffness ratio,
+
+$$\eta = \frac{2(1-\nu)}{2-\nu}, \qquad k_t(\delta) = \eta\,k_n(\delta)$$
+
+The Leiden choice: [Shundyak2007] "The Poisson ratio of the grains is taken to be zero"; [Somfai2005] same, so "the two effective stiffnesses dFt/dt and dFn/dn are equal." At $\nu = 0$, $\eta = 1$ and $k_t = k_n$ at every overlap, but $M_t < M_n$ makes the tangential vibration $\sqrt{3}$ times faster than the normal one for disks.
+
+---
 
 ## Model
 
