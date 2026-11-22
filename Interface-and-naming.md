@@ -48,7 +48,10 @@ pack(
 ### A reusable `PackParams` value
 
 ```julia
-params = PackParams(particles_count = 2000, target = Pressure(1e-4))
+params = PackParams(
+    particles_count = 2000, target = Pressure(1e-4)
+)
+
 pack(params)
 ```
 
