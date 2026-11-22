@@ -34,8 +34,8 @@ pack()
 
 ```julia
 pack(
-    particles_count = 2000,
-    target          = Pressure(1e-4),
+    particles_count = 2000,    # create a packing with 2000 particles
+    target = Pressure(1e-4)   # seek a target pressure of 1e-4 unitless
 )
 ```
 
