@@ -66,7 +66,7 @@ pack(params)                                            # a reusable PackParams 
 ```julia
 pack(
     algorithm = FIRE(
-        timestep_max = 10,
+        timestep_max = 10   # example sub-setting
     )
 )
 ```
