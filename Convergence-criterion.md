@@ -18,12 +18,114 @@ whether motion comes back (`RestartTest`), or any user function.
 
 ## Settings
 
-| Setting | Default | Options | Details |
-|---|---|---|---|
-| `convergence` | `RelativeForce(tolerance = 1e-8)` | `LeidenAcceleration(tolerance = 1e-10)`, `KineticEnergy(tolerance = 1e-8)`, `RestartTest()`, any function of the packing state that returns true when done | [Force and torque test](#force-and-torque-test-relativeforce), [Options](#options) |
-| `pressure_tolerance` | `1e-4` | any value | [Pressure test](#pressure-test-pressure_tolerance) |
-| `steps_max` | `10^7` | any value | [Step cap](#step-cap-steps_max) |
+---
 
+### `RelativeForce(tolerance = …)`
+
+```julia
+pack(
+    convergence = RelativeForce(    # (default)
+        tolerance = 1e-8,
+    ),
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `convergence = RelativeForce(...)` **(default)** — stop when every particle's net elastic force is below `tolerance` times the mean contact force, and the pressure is within `pressure_tolerance` of the target. With friction, also checks that every net torque is below `tolerance` times $\langle f_n\rangle\langle d\rangle$.
+- `tolerance = 1e-8` **(default)** — force residual threshold relative to $\langle f_n\rangle$,
+
+$$\max_i \left|\mathbf F_i\right| < \epsilon_F\,\langle f_n\rangle$$
+
+Provisional **SoftPack choice**, to be timed on frictional packings. The [Agnolin2007] and [Gilabert2007] papers use $10^{-4}$; the tighter value resolves individual contact forces to about $10^{-6}\langle f_n\rangle$ and energy to about $10^{-13}$ of the per-particle elastic energy. The relative form is scale-free: `tolerance = 1e-8` means the same thing for any `stiffness`, `mass`, length unit, and for Hooke or Hertz contacts (**SoftPack note**, checked numerically on a 64-disk configuration).
+
+---
+
+### `pressure_tolerance`
+
+```julia
+pack(
+    pressure_tolerance = 1e-4,    # (default)
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `pressure_tolerance = 1e-4` **(default)** — accept only when the contact pressure is within a relative band of the target,
+
+$$\left|P - P_\text{target}\right| \le \epsilon_P\,P_\text{target}$$
+
+[Agnolin2007]: stress equals $P$ "with relative error smaller than $10^{-4}$." [Gilabert2007] use the same $10^{-4}$ level: "the difference between imposed and measured pressure is less than $10^{-4}F_1/a$", which equals $10^{-4}P$ for cohesionless particles. At the defaults the window is $|P - 10^{-4}| \le 10^{-8}$.
+
+---
+
+### `steps_max`
+
+```julia
+pack(
+    steps_max = 10^7,    # (default)
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `steps_max = 10^7` **(default)** — maximum number of time steps per call; a run that reaches this limit is returned with `converged = false`.
+
+**SoftPack choice.** A safety cap, not a convergence test; the run can be continued with `restart_packing` ([§6](A-packing-that-does-not-converge)). The value is twice the $5\times10^{6}$ cap of GranEJulia's packer, which SoftPack replaces and which stopped at a looser force tolerance ($10^{-4}$ vs $10^{-8}$ here). With the default step $\Delta t = 0.0444\,\tau$ ([§12](Time-step)) this is $4.4\times10^{5}\,\tau$ of simulated time.
+
+---
+
+### `LeidenAcceleration(tolerance = …)`
+
+```julia
+pack(
+    convergence = LeidenAcceleration(
+        tolerance = 1e-10,
+    ),
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `convergence = LeidenAcceleration(...)` — stop when every particle's translational acceleration is below `tolerance`.
+- `tolerance = 1e-10` — acceleration threshold in Leiden reduced units,
+
+$$\max_i \frac{\left|\mathbf F_i\right|}{m_i} < a_\text{tol}$$
+
+[Somfai2005]: "Our packings are considered to have converged to mechanical equilibrium when all grains have acceleration less than $10^{-10}$ in our reduced units." [Shundyak2007] builds packings "As in [16]", reference 16 being [Somfai2005]. The number $10^{-10}$ reproduces the Leiden rule only in Leiden units (mean diameter = 1, unit density, Young's modulus = 1). In SoftPack's default units this is an absolute bound equivalent to a relative tolerance $\epsilon_\text{eff} = m\,a_\text{tol}/\langle f_n\rangle$, which is $8.7\times10^{-7}$ at $P = 10^{-4}$ — looser than the default at every pressure in the range $10^{-6}$ to $10^{-3}$.
+
+---
+
+### `KineticEnergy(tolerance = …)`
+
+```julia
+pack(
+    convergence = KineticEnergy(
+        tolerance = 1e-8,
+    ),
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `convergence = KineticEnergy(...)` — stop when the mean kinetic energy per particle is below `tolerance` times $P\,d^{D}$.
+- `tolerance = 1e-8` — kinetic-energy threshold relative to $P\,d^{D}$,
+
+$$\frac{1}{N}\sum_i \tfrac12 m_i\left|\mathbf v_i\right|^2 < \epsilon_K\,P\,d^{D}$$
+
+The [Agnolin2007] value; [Xiong2019] stop on a maximum per-disk kinetic energy of $10^{-20}$ (SoftPack's test uses the mean, which is never larger). Used alone this test can pass while forces are far from balanced — in one FIRE probe, unbalanced forces up to $0.22\langle f_n\rangle$ passed the kinetic-energy test 5,000 steps before the force test passed. [Agnolin2007] combine it with the force and stress bounds.
+
+---
+
+### `RestartTest()`
+
+```julia
+pack(
+    convergence = RestartTest(),
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `convergence = RestartTest()` — zero all velocities, then accept only if neither the kinetic energy nor the unbalanced forces grow back. No sub-keywords.
+
+[Agnolin2007]: "On setting all velocities to zero, it is observed that the sample does not regain kinetic energy beyond that value, while the unbalanced force level does not increase. We have thus a stable equilibrium state." The test distinguishes a true energy minimum from a saddle point (no force test alone can do this): a saddle has a direction of negative curvature along which kinetic energy grows exponentially. The natural watch time is a quarter period of the softest mode: $\pi/(2\omega_\text{min}) \approx 92.6\,\tau$ or about 2,100 default steps on the probe packing.
+
+---
 ## Model
 
 ### Symbols
