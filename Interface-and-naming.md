@@ -9,7 +9,7 @@ SoftPack centers around the `pack()` function. Below is a short walk‑through.
 default_packing = pack()
 ```
 - Runs the packing algorithm using every default setting.  
-- See **[Every default at a glance]** for a list of defaults.
+- See **[Every default at a glance](Every-default-at-a-glance)** for a list of defaults.
 
 ### 2. Customise a run with keywords
 ```julia
