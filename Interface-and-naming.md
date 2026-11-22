@@ -11,7 +11,7 @@ default_packing = pack()
 - Runs the packing algorithm using every default setting.  
 - See **[Every default at a glance](Every-default-at-a-glance)** for a list of defaults.
 
-### 2. Customise a run with keywords
+### 2. Customize a run with keywords
 ```julia
 my_packing = pack(
     particles_count = 2000,   # number of particles
