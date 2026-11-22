@@ -194,17 +194,17 @@ pack(
 
 ```julia
 pack(
-    rattlers = ForceFloor(    # (default)
-        floor = 1e-3,
+    rattlers = ContactCount(    # (default)
+        cone_test = true,       # (default)
     ),
 )
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `rattlers = ForceFloor(...)` **(default)** — identify as rattlers those particles whose largest contact force is below `floor` times the mean contact force $\langle f_n\rangle$.
-- `floor = 1e-3` **(default)** — force threshold relative to $\langle f_n\rangle$.
+- `rattlers = ContactCount(...)` **(default)** — repeatedly remove particles with fewer than $D + 1$ contacts when frictionless, or fewer than 2 when frictional ($D$ the dimension).
+- `cone_test = true` **(default)** — also remove any two-contact particle whose friction cones cannot hold it.
 
-**SoftPack choice.** Rattlers float inside the packing with no load-bearing contacts; removing them before computing $z$ recovers the isostatic value $z \to 2D$. For the default 2D packing at $P = 10^{-4}$, about 13 out of 256 particles are rattlers. The full rule and alternatives are on [§9](Rattler-rules).
+**SoftPack choice.** Rattlers float inside the packing with no load-bearing contacts; removing them before computing $z$ recovers the isostatic value $z \to 2D$. In the probe packing of [§5](Convergence-criterion) (2D, $P = 10^{-4}$, 256 particles), 13 particles are rattlers. The full rule and alternatives (`TwoContact`, `ForceFloor`, `Unresolved`, `nothing`) are on [§9](Rattler-rules).
 
 ---
 ## Model
