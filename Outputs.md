@@ -22,13 +22,71 @@ The word is "particles" throughout: in the API, in the files and in the docs.
 
 ## Settings
 
-| Setting | Default | Options | Details |
-|---|---|---|---|
-| file format (`write_packing`) | HDF5 | CSV | [File format](#file-format-hdf5) |
-| `write_packing` `rattlers_file` | `false` | `true` | [Rattlers file](#rattlers-file-rattlers_file) |
-| `write_packing` `compression` | `nothing` | `:gzip` (level 4) | [Compression](#compression-compression) |
-| `pack` `snapshots` | `nothing` | `Snapshots(every = interval)`; `every` has no default | [Snapshots and movie](#snapshots-and-movie) |
-| `pack` `movie` | `nothing` | `Movie(path; every = interval)`; `every` has no default | [Snapshots and movie](#snapshots-and-movie) |
+---
+
+### `write_packing` file format
+
+```julia
+packing = pack()
+write_packing("packing.h5", packing)    # (default)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming); returns a `Packing` in memory. `write_packing` is a separate call.
+- `write_packing("packing.h5", packing)` **(default)** — write the packing to an HDF5 file. One binary file holds the packing, contacts, all settings, the provenance record ([§10](Reproducibility)), and the full state for `restart_packing` ([§6](A-packing-that-does-not-converge)). MATLAB, Python, and Julia all read HDF5 without extra software. Alternative: a `.csv` path selects CSV output.
+
+---
+
+### `write_packing(rattlers_file = …)`
+
+```julia
+packing = pack()
+write_packing("packing.h5", packing; rattlers_file = false)    # (default)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `write_packing(...)` — write the packing to disk.
+- `rattlers_file = false` **(default)** — write one file containing only the remaining (non-rattler) particles, with their original ids. Setting `rattlers_file = true` also writes a second file with every particle and a rattler flag, in the same layout. Original ids let a reader match a particle across the two files and the restart state. With `rattlers = nothing` there is one file with every particle.
+
+---
+
+### `write_packing(compression = …)`
+
+```julia
+packing = pack()
+write_packing("packing.h5", packing; compression = nothing)    # (default)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `write_packing(...)` — write the packing to disk.
+- `compression = nothing` **(default)** — no compression; uncompressed datasets can be memory-mapped. Option: `compression = :gzip` uses gzip level 4, lossless, readable by every HDF5 installation. Packing files are small by default; compression pays off for large outputs (snapshots, dense matrices, very large packings).
+
+---
+
+### `pack(snapshots = …)`
+
+```julia
+pack(
+    snapshots = nothing,    # (default)
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `snapshots = nothing` **(default)** — no snapshots recorded during the run. Option: `snapshots = Snapshots(every = interval)` where `every` is required (no default; a useful interval depends on run length). The snapshot array (frames × particles) is a multi-dimensional output; `pack()` warns at the start of the run and each such dataset carries the attribute `array_order = "column-major"`.
+
+---
+
+### `pack(movie = …)`
+
+```julia
+pack(
+    movie = nothing,    # (default)
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `movie = nothing` **(default)** — no movie rendered. Option: `movie = Movie(path; every = interval)` where `every` is required (no default). `path` sets the output file; GIF or video format is chosen by the file extension.
+
+---
 
 ## Model
 

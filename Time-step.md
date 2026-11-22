@@ -21,10 +21,46 @@ near-critical contact damping lowers that margin to about 2.6 to 3.8
 
 ## Settings
 
-| Setting | Default | Options | Details |
-|---|---|---|---|
-| `timestep` | `CollisionTime(fraction = 1/50)` | any fraction, or a fixed number | [Default](#collisiontime-default), [Options](#options) |
-| `FIRE` `timestep_max`, `timestep_min` | 10, 0.02 (times the starting step) | any value | [§14](FIRE-settings), [FIRE below](#fire-and-the-time-step) |
+---
+
+### `timestep = CollisionTime(fraction = …)`
+
+```julia
+pack(
+    timestep = CollisionTime(    # (default)
+        fraction = 1/50,         # (default)
+    )
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
+- `timestep = CollisionTime(...)` **(default)** — set the time step as a fraction of the shortest binary collision time, computed for the lightest pair of particles and the stiffest contact (normal, or tangential with rotation when friction is on; for Hertzian contacts, the stiffness at the largest expected overlap). For FIRE this is the starting step.
+- `fraction = 1/50` **(default)** — use one-fiftieth of the collision time per step,
+
+$$\Delta t = \text{fraction} \times t_\text{col}, \qquad t_\text{col} = \frac{\pi}{\omega_\text{max}}, \qquad \omega_\text{max} = \max\!\left(\omega_n,\, \omega_t\right).$$
+
+[Silbert2001] "an accurate simulation typically requires δt ∼ t_col/50." The factor is an accuracy rule, not a stability limit: without damping the step could be 31.8 times longer for one contact; with near-critical contact damping ([§8](Damping)) the margin falls to about 2.6 in the worst case (3D, $z = 6$). The undamped collision time is used even when contact damping is on.
+
+---
+
+### `timestep = fixed_value`
+
+```julia
+pack(
+    timestep = 0.02,
+)
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `timestep = 0.02` — a fixed step in the simulation's time unit ($\tau = \sqrt{m/k}$, equal to 1 in the default units). Use to reproduce another code's step exactly or to keep the same step across runs whose collision times differ. The run-time stiffness check still warns if a contact needs a shorter step.
+
+---
+
+### FIRE `timestep_max`, `timestep_min`
+
+`FIRE` starts from the `timestep` value and adapts it between `timestep_min` and `timestep_max` times that value as it runs. See [§14 FIRE settings](FIRE-settings) for the full documentation.
+
+---
 
 ## Model
 
