@@ -49,10 +49,11 @@ pack(
 
 ```julia
 params = PackParams(
-    particles_count = 2000, target = Pressure(1e-4)
+    particles_count = 2000,    # create a packing with 2000 particles
+    target = Pressure(1e-4)   # seek a target pressure of 1e-4 unitless
 )
 
-pack(params)
+pack(params)                                            # a reusable PackParams value
 ```
 
 - `pack(params)` — [runs the packing](#every-default-pack) with settings collected in a `PackParams` value; allows one set of settings to be reused across many runs (for example, many seeds).
