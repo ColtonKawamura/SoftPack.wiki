@@ -1122,7 +1122,7 @@ pack(                               # run the packing with the normal ratio
 
 $$\gamma_n = \zeta_n \cdot 2\sqrt{k_n M_n}, \qquad \frac{1}{M_n} = \frac{1}{m_i} + \frac{1}{m_j}$$
 
-Using a ratio rather than a raw coefficient gives the same $\zeta_n$ for Hooke and Hertz contacts alike. [Gilabert2007] "We choose its value as a constant fraction ζ of the critical damping coefficient." [Agnolin2007] "we generally use a strong dissipation, ζ = 0.98, to approach equilibrium faster" and "the initial motivation for choosing ζ < 1 is the computational inefficiency of overdamped contacts with ζ > 1." Packing is insensitive: "changes of ζ in the range between 0.7 and 1 have virtually no detectable effect." With `attractive = false`, $\zeta = 0.98$ gives restitution $e = 0.139$ (Derivation 1); collective modes stay underdamped at $\zeta_\ell = 0.98\,\omega_\ell/\omega_c$ (Derivation 4).
+Using a ratio rather than a raw coefficient gives the same $\zeta_n$ for Hooke and Hertz contacts alike. [Gilabert2007] "We choose its value as a constant fraction ζ of the critical damping coefficient." [Agnolin2007] "we generally use a strong dissipation, ζ = 0.98, to approach equilibrium faster" and "the initial motivation for choosing ζ < 1 is the computational inefficiency of overdamped contacts with ζ > 1." Packing is insensitive: "changes of ζ in the range between 0.7 and 1 have virtually no detectable effect." With `attractive = false`, $\zeta = 0.98$ gives restitution $e = 0.139$ (Derivation 1); collective modes below $1.02\,\omega_c$ stay underdamped at $\zeta_\ell = 0.98\,\omega_\ell/\omega_c$ (Derivation 4).
 
 ---
 
@@ -1278,7 +1278,8 @@ pack(                               # run the packing with moderate contact damp
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
 - `damping = ContactDamping(...)` — contact dashpots.
-- `normal = 0.2`, `tangential = 0.2` — $\zeta \approx 0.18$ gives restitution $e = 0.57$ with the default `attractive = false` (Derivation 1). The design doc converts [Santos2024]'s `ViscousRate` defaults to $\zeta \approx 0.18$ for equal-mass Hookean contacts.
+- `normal = 0.2`, `tangential = 0.2` — $\zeta \approx 0.18$ gives restitution $e = 0.57$ with the default `attractive = false` (Derivation 1).
+  - The design doc converts [Santos2024]'s `ViscousRate` defaults to $\zeta \approx 0.18$ for equal-mass Hookean contacts.
 
 ---
 
@@ -1341,7 +1342,9 @@ pack(                             # run the packing with no contact dashpots
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
-- `damping = nothing` — remove all contact dashpots. The packing relies solely on FIRE's velocity rules or Stokes drag to remove energy. This is FIRE's own default.
+- `damping = nothing` — remove all contact dashpots.
+  - With the default `drag = nothing`, nothing removes energy, so pair it with a drag setting ([`DampedDynamics(drag = …)`](#dampeddynamicsdrag--)).
+  - `FIRE(damping = nothing)` is FIRE's own default, where FIRE's velocity rules remove the energy ([FIRE: no damping](#fire-no-damping)).
 
 ---
 

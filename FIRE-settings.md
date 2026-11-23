@@ -838,7 +838,7 @@ pack(                                                         # run the packing
 ```
 
 Allowed ([§7](Algorithms-and-combinations), [§8](Damping)); the dashpot and
-drag forces are added to the elastic forces. Not needed for FIRE to stop.
+drag forces are added to the elastic forces. Not needed for FIRE to stop. How FIRE's power test treats them is not designed ([Open questions](#open-questions)).
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
