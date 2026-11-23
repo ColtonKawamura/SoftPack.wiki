@@ -48,16 +48,17 @@ $\Delta t_\text{start}$ is the starting step, set by `pack(timestep = ...)`
 ### `FIRE(timestep_max = …)`
 
 ```julia
-pack(
-    algorithm = FIRE(
-        timestep_max = 10,    # (default)
-    )
-)
+pack(                        # run the packing with the setting below
+    algorithm = FIRE(        # FIRE minimizer with the setting below
+        timestep_max = 10,   # largest step, 10 times the starting step (default)
+    )                        # end of FIRE call
+)                            # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
 - `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings); steers velocities toward the force and zeroes them when motion turns uphill.
-- `timestep_max = 10` **(default)** — maximum step size as a multiple of $\Delta t_\text{start}$; the step is capped at $\Delta t_\text{max} = 10\,\Delta t_\text{start}$ each time it would grow beyond this limit.
+- `timestep_max = 10` **(default)** — maximum step size as a multiple of $\Delta t_\text{start}$.
+  - The step is capped at $\Delta t_\text{max} = 10\,\Delta t_\text{start}$ each time it would grow beyond this limit.
 
 $$\Delta t \leftarrow \min\!\left(f_\text{inc}\,\Delta t,\ \Delta t_\text{max}\right)$$
 
@@ -68,16 +69,17 @@ $$\Delta t \leftarrow \min\!\left(f_\text{inc}\,\Delta t,\ \Delta t_\text{max}\r
 ### `FIRE(timestep_min = …)`
 
 ```julia
-pack(
-    algorithm = FIRE(
-        timestep_min = 0.02,    # (default)
-    )
-)
+pack(                          # run the packing with the setting below
+    algorithm = FIRE(          # FIRE minimizer with the setting below
+        timestep_min = 0.02,   # smallest step, 0.02 times the starting step (default)
+    )                          # end of FIRE call
+)                              # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
 - `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
-- `timestep_min = 0.02` **(default)** — floor below which the step is not shrunk further, as a multiple of $\Delta t_\text{start}$; a shrink is skipped rather than clamped when the result would go below this floor ([derivation](#the-smallest-step-is-a-floor-not-a-clamp)).
+- `timestep_min = 0.02` **(default)** — floor below which the step is not shrunk further, as a multiple of $\Delta t_\text{start}$.
+  - A shrink is skipped rather than clamped when the result would go below this floor ([derivation](#the-smallest-step-is-a-floor-not-a-clamp)).
 
 $$\Delta t \leftarrow f_\text{dec}\,\Delta t \quad \text{only if} \quad f_\text{dec}\,\Delta t \ge \Delta t_\text{min}$$
 
@@ -88,16 +90,18 @@ $$\Delta t \leftarrow f_\text{dec}\,\Delta t \quad \text{only if} \quad f_\text{
 ### `FIRE(delay = …)`
 
 ```julia
-pack(
-    algorithm = FIRE(
-        delay = 20,    # (default)
-    )
-)
+pack(                   # run the packing with the setting below
+    algorithm = FIRE(   # FIRE minimizer with the setting below
+        delay = 20,     # downhill steps to wait before the step may grow (default)
+    )                   # end of FIRE call
+)                       # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
 - `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
-- `delay = 20` **(default)** — number of consecutive downhill steps that must pass after the last uphill event before $\Delta t$ may grow and $\alpha$ may shrink; $N_\text{delay}$ in Algorithm 2 of [Guenole2020].
+- `delay = 20` **(default)** — number of consecutive downhill steps that must pass after the last uphill event before $\Delta t$ may grow and $\alpha$ may shrink.
+  - Its symbol in Algorithm 2 of [Guenole2020] is $N_\text{delay}$.
+  - For details, see [Delay](#delay-delay).
 
 [Guenole2020] Table 1, `delaystep` (20): "Number of steps to wait after P < 0 before increasing ∆t." Why a delay at all: [Bitzek2006] "A short 'latency' time of N_min MD steps before accelerating the dynamics is important for the stability of the algorithm." The original 2006 value was $N_\text{min} = 5$.
 
@@ -106,16 +110,17 @@ pack(
 ### `FIRE(timestep_grow = …)`
 
 ```julia
-pack(
-    algorithm = FIRE(
-        timestep_grow = 1.1,    # (default)
-    )
-)
+pack(                          # run the packing with the setting below
+    algorithm = FIRE(          # FIRE minimizer with the setting below
+        timestep_grow = 1.1,   # factor by which the step grows on each downhill step (default)
+    )                          # end of FIRE call
+)                              # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
 - `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
-- `timestep_grow = 1.1` **(default)** — multiplicative growth factor applied to $\Delta t$ on each downhill step after the delay ($f_\text{inc}$); the step grows geometrically until it reaches $\Delta t_\text{max}$.
+- `timestep_grow = 1.1` **(default)** — multiplicative growth factor applied to $\Delta t$ on each downhill step after the delay ($f_\text{inc}$).
+  - The step grows geometrically until it reaches $\Delta t_\text{max}$.
 
 $$\Delta t \leftarrow \min\!\left(f_\text{inc}\,\Delta t,\ \Delta t_\text{max}\right), \qquad f_\text{inc} = 1.1$$
 
@@ -126,16 +131,17 @@ $$\Delta t \leftarrow \min\!\left(f_\text{inc}\,\Delta t,\ \Delta t_\text{max}\r
 ### `FIRE(timestep_shrink = …)`
 
 ```julia
-pack(
-    algorithm = FIRE(
-        timestep_shrink = 0.5,    # (default)
-    )
-)
+pack(                            # run the packing with the setting below
+    algorithm = FIRE(            # FIRE minimizer with the setting below
+        timestep_shrink = 0.5,   # factor by which the step shrinks at each uphill step (default)
+    )                            # end of FIRE call
+)                                # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
 - `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
-- `timestep_shrink = 0.5` **(default)** — multiplicative shrink factor applied to $\Delta t$ at each uphill step ($f_\text{dec}$); the step halves unless the result would fall below $\Delta t_\text{min}$, in which case the shrink is skipped.
+- `timestep_shrink = 0.5` **(default)** — multiplicative shrink factor applied to $\Delta t$ at each uphill step ($f_\text{dec}$).
+  - The step halves unless the result would fall below $\Delta t_\text{min}$, in which case the shrink is skipped.
 
 $$\Delta t \leftarrow f_\text{dec}\,\Delta t \quad \text{only if} \quad f_\text{dec}\,\Delta t \ge \Delta t_\text{min}, \qquad f_\text{dec} = 0.5$$
 
@@ -146,16 +152,17 @@ $$\Delta t \leftarrow f_\text{dec}\,\Delta t \quad \text{only if} \quad f_\text{
 ### `FIRE(mixing_coefficient = …)`
 
 ```julia
-pack(
-    algorithm = FIRE(
-        mixing_coefficient = 0.25,    # (default)
-    )
-)
+pack(                                # run the packing with the setting below
+    algorithm = FIRE(                # FIRE minimizer with the setting below
+        mixing_coefficient = 0.25,   # starting value of the mixing coefficient alpha (default)
+    )                                # end of FIRE call
+)                                    # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
 - `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
-- `mixing_coefficient = 0.25` **(default)** — initial mixing weight $\alpha_\text{start}$; at each downhill step the velocity is blended toward the force direction by
+- `mixing_coefficient = 0.25` **(default)** — initial mixing weight $\alpha_\text{start}$.
+  - At each downhill step the velocity is blended toward the force direction by:
 
 $$\mathbf v \leftarrow (1 - \alpha)\,\mathbf v + \alpha\,|\mathbf v|\,\hat{\mathbf F}$$
 
@@ -166,11 +173,11 @@ $\alpha$ is reset to $\alpha_\text{start}$ after every uphill step, and is multi
 ### `FIRE(mixing_shrink = …)`
 
 ```julia
-pack(
-    algorithm = FIRE(
-        mixing_shrink = 0.99,    # (default)
-    )
-)
+pack(                           # run the packing with the setting below
+    algorithm = FIRE(           # FIRE minimizer with the setting below
+        mixing_shrink = 0.99,   # factor by which alpha shrinks on each downhill step (default)
+    )                           # end of FIRE call
+)                               # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
@@ -186,16 +193,18 @@ $\alpha$ halves every $\ln 2/(-\ln 0.99) \approx 69$ downhill steps after the de
 ### `FIRE(uphill_max = …)`
 
 ```julia
-pack(
-    algorithm = FIRE(
-        uphill_max = 2000,    # (default)
-    )
-)
+pack(                        # run the packing with the setting below
+    algorithm = FIRE(        # FIRE minimizer with the setting below
+        uphill_max = 2000,   # uphill steps allowed before FIRE stops unconverged (default)
+    )                        # end of FIRE call
+)                            # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
 - `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
-- `uphill_max = 2000` **(default)** — maximum number of consecutive uphill steps ($N_\text{uphill}$); when this count is exceeded, FIRE stops and returns the packing with `converged = false` ([§6](A-packing-that-does-not-converge)).
+- `uphill_max = 2000` **(default)** — maximum number of consecutive uphill steps ($N_\text{uphill}$).
+  - When this count is exceeded, FIRE stops and returns the packing with `converged = false` ([§6](A-packing-that-does-not-converge)).
+  - For details, see [Uphill limit](#uphill-limit-uphill_max).
 
 [Guenole2020] Table 1, `vdfmax` (2000): "Exit after vdfmax consecutive iterations with P(t) < 0." What it catches: [Guenole2020] "This could happen when the system is stuck in a narrow valley, bouncing back and forth from the walls but never reaching the bottom." LAMMPS warns [LAMMPSminmodify]: "Note that in this case the system will NOT have reached your minimization criteria." Returning the packing flagged is a **SoftPack choice**, consistent with [§6](A-packing-that-does-not-converge).
 
@@ -204,11 +213,11 @@ pack(
 ### `FIRE(inertia_correction = …)`
 
 ```julia
-pack(
-    algorithm = FIRE(
-        inertia_correction = true,    # (default)
-    )
-)
+pack(                                # run the packing with the setting below
+    algorithm = FIRE(                # FIRE minimizer with the setting below
+        inertia_correction = true,   # half step back at each uphill step, before zeroing velocities (default)
+    )                                # end of FIRE call
+)                                    # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
@@ -224,16 +233,17 @@ The step back uses $\Delta t$ after any shrink; with $f_\text{dec} = 0.5$ this m
 ### `FIRE(delay_initial = …)`
 
 ```julia
-pack(
-    algorithm = FIRE(
-        delay_initial = true,    # (default)
-    )
-)
+pack(                           # run the packing with the setting below
+    algorithm = FIRE(           # FIRE minimizer with the setting below
+        delay_initial = true,   # initial delay on: no shrink or alpha reset early (default)
+    )                           # end of FIRE call
+)                               # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
 - `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
 - `delay_initial = true` **(default)** — during the first `delay` steps of the run, an uphill event still zeroes the velocities and may step back, but does not shrink $\Delta t$ or reset $\alpha$.
+  - For details, see [Initial delay](#initial-delay-delay_initial).
 
 [Guenole2020] Table 1, `initialdelay`: "yes activates the initial delay in modifying ∆t and α." Why it matters: the first step always has $P = 0$ because all velocities start at zero; without the initial delay FIRE would halve $\Delta t$ and reset $\alpha$ at once ([One FIRE 2.0 step](#one-fire-20-step)). The delay before step growth needs no switch: $N_+$ starts at zero, so growth waits `delay` steps regardless.
 
@@ -242,11 +252,11 @@ pack(
 ### `FIRE(integrator = …)`
 
 ```julia
-pack(
-    algorithm = FIRE(
-        integrator = :semi_implicit_euler,    # (default)
-    )
-)
+pack(                                        # run the packing with the setting below
+    algorithm = FIRE(                        # FIRE minimizer with the setting below
+        integrator = :semi_implicit_euler,   # semi-implicit (symplectic) Euler integrator (default)
+    )                                        # end of FIRE call
+)                                            # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
@@ -262,18 +272,22 @@ $$\mathbf v_{n+1} = \mathbf v_n + \Delta t\,\mathbf M^{-1}\mathbf F(\mathbf x_n)
 ### `FIRE(damping = …, drag = …)`
 
 ```julia
-pack(
-    algorithm = FIRE(
-        damping = nothing,    # (default)
-        drag    = nothing,    # (default)
-    )
-)
+pack(                        # run the packing with the setting below
+    algorithm = FIRE(        # FIRE minimizer with the settings below
+        damping = nothing,   # no contact dashpots; FIRE removes energy itself (default)
+        drag    = nothing,   # no Stokes drag on velocities or spins (default)
+    )                        # end of FIRE call
+)                            # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
 - `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings); steers velocities toward the net force and zeroes them when motion turns uphill.
-- `damping = nothing` **(default)** — no contact dashpots added to the elastic forces. FIRE removes energy through its own velocity-steering and velocity-zeroing rules; additional dashpots are unnecessary. **SoftPack choice.**
-- `drag = nothing` **(default)** — no Stokes drag on particle velocities or spins. Both `damping` and `drag` accept the same values as for `DampedDynamics` ([§8](Damping)).
+- `damping = nothing` **(default)** — no contact dashpots added to the elastic forces.
+  - FIRE removes energy through its own velocity-steering and velocity-zeroing rules.
+  - Additional dashpots are unnecessary. **SoftPack choice.**
+  - For details, see [No damping or drag](#no-damping-or-drag).
+- `drag = nothing` **(default)** — no Stokes drag on particle velocities or spins.
+  - Both `damping` and `drag` accept the same values as for `DampedDynamics` ([§8](Damping)).
 
 [Guenole2020] "the velocities are reset to zero at the beginning of the pseudo-dynamic run and also periodically during the run in FIRE 2.0."
 
@@ -403,14 +417,13 @@ Three details of the step come from the LAMMPS implementation [LAMMPSminfire] ra
 than from the paper's printed algorithms; SoftPack has not yet decided them (see
 [Open questions](#open-questions)):
 
-- The mixing acts on the kicked velocity $\mathbf v'$. Algorithm 4 of [Guenole2020]
-  prints the first term as $(1-\alpha)\,\mathbf v(t)$, which would discard the kick;
-  their Algorithms 5 and 6 and the LAMMPS code apply it to the updated velocity.
-- The mixing magnitude is $\lvert\mathbf v\rvert$ from the start of the step, before the
-  kick (LAMMPS). Algorithms 5 and 6 of [Guenole2020] use the norm of the updated
-  velocity.
-- After a half step back, the forces are evaluated again at the moved positions before
-  the kick (LAMMPS). This costs one extra force evaluation per uphill step.
+- The mixing acts on the kicked velocity $\mathbf v'$.
+  - Algorithm 4 of [Guenole2020] prints the first term as $(1-\alpha)\,\mathbf v(t)$, which would discard the kick.
+  - Their Algorithms 5 and 6 and the LAMMPS code apply it to the updated velocity.
+- The mixing magnitude is $\lvert\mathbf v\rvert$ from the start of the step, before the kick (LAMMPS).
+  - Algorithms 5 and 6 of [Guenole2020] use the norm of the updated velocity.
+- After a half step back, the forces are evaluated again at the moved positions before the kick (LAMMPS).
+  - This costs one extra force evaluation per uphill step.
 
 ### FIRE 2.0 compared with the 2006 algorithm
 
@@ -544,14 +557,16 @@ different time integration schemes and default parameters."
 ### Starting step
 
 ```julia
-pack(
-    timestep = CollisionTime(fraction = 1/50
-))
+pack(                                          # run the packing
+    timestep = CollisionTime(fraction = 1/50   # timestep of 1/50 of the collision time, the starting step
+))                                             # end of CollisionTime and pack calls
 ```
 
 **Decision** ([§12](Time-step)). FIRE starts at the dynamics time step,
 $\Delta t_\text{start} = t_\text{col}/50$, and adapts from there.
 
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `timestep = CollisionTime(fraction = 1/50)` — the default: 1/50 of the shortest binary collision time, the starting step ([§12](Time-step#collisiontime-default)).
 - [Guenole2020] "In any case, we recommend to set the simulation timestep (command
   timestep in LAMMPS) to the same value as in MD at low temperature."
 - [LAMMPSminstyle] "For fire, the default timestep is recommended to be equal to the
@@ -560,13 +575,16 @@ $\Delta t_\text{start} = t_\text{col}/50$, and adapts from there.
 ### Largest step (`timestep_max`)
 
 ```julia
-pack(
-    algorithm = FIRE(timestep_max = 10
-))
+pack(                                    # run the packing
+    algorithm = FIRE(timestep_max = 10   # FIRE minimizer; largest step is 10 starting steps
+))                                       # end of FIRE and pack calls
 ```
 
 **Decision.** $\Delta t_\text{max} = 10\,\Delta t_\text{start}$.
 
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
+- `timestep_max = 10` — the default: largest step, 10 times the starting step ([FIRE(timestep_max = …)](#firetimestep_max--)).
 - Table 1 of [Guenole2020], `tmax` (10.0): "The maximum timestep is tmax × ∆t_start".
 - The same factor as the 2006 rule of thumb, [Bitzek2006] "From a typical MD
   simulation time step ∆t_MD one can obtain an initial rough estimate of ∆t_max ∼ 10·
@@ -579,51 +597,58 @@ pack(
 ### Smallest step (`timestep_min`)
 
 ```julia
-pack(
-    algorithm = FIRE(timestep_min = 0.02
-))
+pack(                                      # run the packing
+    algorithm = FIRE(timestep_min = 0.02   # FIRE minimizer; smallest step is 0.02 starting steps
+))                                         # end of FIRE and pack calls
 ```
 
 **Decision.** $\Delta t_\text{min} = 0.02\,\Delta t_\text{start}$, a floor that a shrink
 may not cross ([derivation](#the-smallest-step-is-a-floor-not-a-clamp)).
 
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
+- `timestep_min = 0.02` — the default: smallest step, 0.02 times the starting step ([FIRE(timestep_min = …)](#firetimestep_min--)).
 - Table 1 of [Guenole2020], `tmin` (0.02): "The minimum timestep is tmin × ∆t_start".
 
 ### Delay (`delay`)
 
 ```julia
-pack(
-    algorithm = FIRE(delay = 20
-))
+pack(                             # run the packing
+    algorithm = FIRE(delay = 20   # FIRE minimizer; wait 20 downhill steps before growth
+))                                # end of FIRE and pack calls
 ```
 
 **Decision.** After an uphill step, wait until more than 20 consecutive downhill steps
 have passed before the step grows and the mixing coefficient shrinks.
 
-- Table 1 of [Guenole2020], `delaystep` (20): "Number of steps to wait after P < 0
-  before increasing ∆t". In Algorithm 2 the same test also delays the shrink of
-  $\alpha$.
-- Why a delay at all: [Bitzek2006] "A short ‘latency’ time of N_min MD steps before
-  accelerating the dynamics is important for the stability of the algorithm." The
-  2006 value was $N_\text{min} = 5$.
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
+- `delay = 20` — the default: number of downhill steps to wait after an uphill step ([FIRE(delay = …)](#firedelay--)).
+- Table 1 of [Guenole2020], `delaystep` (20): "Number of steps to wait after P < 0 before increasing ∆t".
+  - In Algorithm 2 the same test also delays the shrink of $\alpha$.
+- Why a delay at all: [Bitzek2006] "A short ‘latency’ time of N_min MD steps before accelerating the dynamics is important for the stability of the algorithm."
+  - The 2006 value was $N_\text{min} = 5$.
 
 ### Growth and shrink factors
 
 ```julia
-pack(
-    algorithm = FIRE(timestep_grow = 1.1
-))
-pack(
-    algorithm = FIRE(timestep_shrink = 0.5
-))
+pack(                                        # run the packing
+    algorithm = FIRE(timestep_grow = 1.1     # FIRE minimizer; step grows by factor 1.1
+))                                           # end of FIRE and pack calls
+pack(                                        # run the packing
+    algorithm = FIRE(timestep_shrink = 0.5   # FIRE minimizer; step shrinks by factor 0.5
+))                                           # end of FIRE and pack calls
 ```
 
 **Decision.** The step grows by $f_\text{inc} = 1.1$ per downhill step after the delay
 and shrinks by $f_\text{dec} = 0.5$ at each uphill step.
 
-- Table 1 of [Guenole2020]: `dtgrow` (1.1) "Factor by which ∆t is increased",
-  `dtshrink` (0.5) "Factor by which ∆t is decreased". The same values as in 2006,
-  [Bitzek2006] "N_min = 5, f_inc = 1.1, f_dec = 0.5, α_start = 0.1 and f_α = 0.99".
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
+- `timestep_grow = 1.1` — the default: growth factor per downhill step after the delay ([FIRE(timestep_grow = …)](#firetimestep_grow--)).
+- `timestep_shrink = 0.5` — the default: shrink factor per uphill step ([FIRE(timestep_shrink = …)](#firetimestep_shrink--)).
+- Table 1 of [Guenole2020]: `dtgrow` (1.1) "Factor by which ∆t is increased", `dtshrink` (0.5) "Factor by which ∆t is decreased".
+  - The same values as in 2006, [Bitzek2006] "N_min = 5, f_inc = 1.1, f_dec = 0.5, α_start = 0.1 and f_α = 0.99".
 - What they should satisfy, [Bitzek2006] (footnote 20): "f_inc larger than but near to
   one (avoid too fast acceleration); f_dec smaller than one but much larger than zero
   (avoid too heavy slowing down)".
@@ -631,18 +656,22 @@ and shrinks by $f_\text{dec} = 0.5$ at each uphill step.
 ### Mixing coefficient and its shrink factor
 
 ```julia
-pack(
-    algorithm = FIRE(mixing_coefficient = 0.25
-))
-pack(
-    algorithm = FIRE(mixing_shrink = 0.99
-))
+pack(                                            # run the packing
+    algorithm = FIRE(mixing_coefficient = 0.25   # FIRE minimizer; mixing starts at alpha 0.25
+))                                               # end of FIRE and pack calls
+pack(                                            # run the packing
+    algorithm = FIRE(mixing_shrink = 0.99        # FIRE minimizer; alpha shrinks by factor 0.99
+))                                               # end of FIRE and pack calls
 ```
 
 **Decision.** $\alpha$ starts at $\alpha_\text{start} = 0.25$, is reset to it at every
 uphill step, and is multiplied by $f_\alpha = 0.99$ at each downhill step after the
 delay.
 
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
+- `mixing_coefficient = 0.25` — the default: initial mixing weight $\alpha_\text{start}$ ([FIRE(mixing_coefficient = …)](#firemixing_coefficient--)).
+- `mixing_shrink = 0.99` — the default: factor by which $\alpha$ shrinks on each downhill step after the delay ([FIRE(mixing_shrink = …)](#firemixing_shrink--)).
 - Table 1 of [Guenole2020]: `alpha0` (0.25) "Coefficient for mixing velocity and force
   vectors", `alphashrink` (0.99) "Factor by which α is decreased".
 - The measured range, [Guenole2020] (their parameter study): "best values lie in a
@@ -654,52 +683,57 @@ delay.
 ### Uphill limit (`uphill_max`)
 
 ```julia
-pack(
-    algorithm = FIRE(uphill_max = 2000
-))
+pack(                                    # run the packing
+    algorithm = FIRE(uphill_max = 2000   # FIRE minimizer; uphill limit of 2000 consecutive steps
+))                                       # end of FIRE and pack calls
 ```
 
 **Decision.** Stop when the count of consecutive uphill steps exceeds 2000, and return
 the packing with `converged = false` ([§6](A-packing-that-does-not-converge)).
 
-- Table 1 of [Guenole2020], `vdfmax` (2000): "Exit after vdfmax consecutive iterations
-  with P(t) < 0". Algorithm 2 tests $N_- > N_\text{uphill}$, so the run stops at the
-  2001st consecutive uphill step.
-- What it catches, [Guenole2020]: "This could happen when the system is stuck in a
-  narrow valley, bouncing back and forth from the walls but never reaching the
-  bottom." LAMMPS warns [LAMMPSminmodify]: "Note that in this case the system will NOT
-  have reached your minimization criteria."
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
+- `uphill_max = 2000` — the default: consecutive uphill steps before FIRE stops unconverged ([FIRE(uphill_max = …)](#fireuphill_max--)).
+- Table 1 of [Guenole2020], `vdfmax` (2000): "Exit after vdfmax consecutive iterations with P(t) < 0".
+  - Algorithm 2 tests $N_- > N_\text{uphill}$, so the run stops at the 2001st consecutive uphill step.
+- What it catches, [Guenole2020]: "This could happen when the system is stuck in a narrow valley, bouncing back and forth from the walls but never reaching the bottom."
+  - LAMMPS warns [LAMMPSminmodify]: "Note that in this case the system will NOT have reached your minimization criteria."
 - Returning the packing flagged, where LAMMPS ends the minimization: **SoftPack
   choice**, to match [§6](A-packing-that-does-not-converge).
 
 ### Half step back (`inertia_correction`)
 
 ```julia
-pack(
-    algorithm = FIRE(inertia_correction = true
-))
+pack(                                            # run the packing
+    algorithm = FIRE(inertia_correction = true   # FIRE minimizer; half step back at each uphill step
+))                                               # end of FIRE and pack calls
 ```
 
 **Decision.** At every uphill step, move back by $\tfrac12\Delta t\,\mathbf v$ before
 zeroing the velocities.
 
-- `inertia_correction` is the name [Guenole2020] give it: LAMMPS `halfstepback`, "yes
-  activates the inertia correction" (Table 1). The reason is the overshoot quoted
-  under [Why half a step back](#why-half-a-step-back).
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
+- `inertia_correction = true` — the default: a half step back at each uphill step ([FIRE(inertia_correction = …)](#fireinertia_correction--)).
+- `inertia_correction` is the name [Guenole2020] give it: LAMMPS `halfstepback`, "yes activates the inertia correction" (Table 1).
+  - The reason is the overshoot quoted under [Why half a step back](#why-half-a-step-back).
 
 ### Initial delay (`delay_initial`)
 
 ```julia
-pack(
-    algorithm = FIRE(delay_initial = true
-))
+pack(                                       # run the packing
+    algorithm = FIRE(delay_initial = true   # FIRE minimizer; initial delay also applies at run start
+))                                          # end of FIRE and pack calls
 ```
 
 **Decision.** During the first `delay` steps of the run, an uphill step still zeroes
 the velocities (and steps back), but does not shrink $\Delta t$ or reset $\alpha$.
 
-- Table 1 of [Guenole2020], `initialdelay`: "yes activates the initial delay in
-  modifying ∆t and α". Algorithm 2, line 22: "if not (initialdelay and i < N_delay)".
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
+- `delay_initial = true` — the default: the initial delay also applies at the start of the run ([FIRE(delay_initial = …)](#firedelay_initial--)).
+- Table 1 of [Guenole2020], `initialdelay`: "yes activates the initial delay in modifying ∆t and α".
+  - Algorithm 2, line 22: "if not (initialdelay and i < N_delay)".
 - Why it matters: the first step always has $P = 0$ (the velocities start at zero), so
   without the initial delay FIRE would halve $\Delta t$ and reset $\alpha$ at once
   ([One FIRE 2.0 step](#one-fire-20-step)). **SoftPack note.**
@@ -709,9 +743,9 @@ the velocities (and steps back), but does not shrink $\Delta t$ or reset $\alpha
 ### Integrator (`integrator`)
 
 ```julia
-pack(
-    algorithm = FIRE(integrator = :semi_implicit_euler
-))
+pack(                                                    # run the packing
+    algorithm = FIRE(integrator = :semi_implicit_euler   # FIRE minimizer; semi-implicit Euler integrator
+))                                                       # end of FIRE and pack calls
 ```
 
 **Decision.** Semi-implicit (symplectic) Euler: kick, then drift with the new velocity,
@@ -720,38 +754,39 @@ $$\mathbf v_{n+1} = \mathbf v_n + \Delta t\,\mathbf M^{-1}\mathbf F(\mathbf x_n)
 
 with the mixing between the two. `:velocity_verlet` is the option.
 
-- [Guenole2020] "Hence we recommend the usage of FIRE 2.0 with an Euler Implicit
-  integrator." Their "Euler Implicit" is the semi-implicit, or symplectic, Euler
-  scheme: LAMMPS calls `eulerimplicit` "symplectic Euler" [LAMMPSminmodify].
-- Why a symplectic scheme: [Guenole2020] "Symplectic schemes like Euler semi-implicit
-  (also called symplectic Euler), Leapfrog or Velocity Verlet are more robust against
-  varying timesteps", and in their summary "A non-symplectic scheme like Euler explicit
-  should not be used."
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
+- `integrator = :semi_implicit_euler` — the default: symplectic (kick-then-drift) Euler ([FIRE(integrator = …)](#fireintegrator--)).
+- [Guenole2020] "Hence we recommend the usage of FIRE 2.0 with an Euler Implicit integrator."
+  - Their "Euler Implicit" is the semi-implicit, or symplectic, Euler scheme: LAMMPS calls `eulerimplicit` "symplectic Euler" [LAMMPSminmodify].
+- Why a symplectic scheme: [Guenole2020] "Symplectic schemes like Euler semi-implicit (also called symplectic Euler), Leapfrog or Velocity Verlet are more robust against varying timesteps".
+  - In their summary, "A non-symplectic scheme like Euler explicit should not be used."
 
 ### No damping or drag
 
 ```julia
-pack(
-    algorithm = FIRE(damping = nothing, drag = nothing
-))
+pack(                                                    # run the packing
+    algorithm = FIRE(damping = nothing, drag = nothing   # FIRE minimizer with no damping and no drag
+))                                                       # end of FIRE and pack calls
 ```
 
 **Decision** ([§8](Damping)). FIRE runs without contact damping or Stokes drag.
 
-- FIRE removes energy by steering and by zeroing the velocities: [Guenole2020] "the
-  velocities are reset to zero at the beginning of the pseudo-dynamic run and also
-  periodically during the run in FIRE 2.0". **SoftPack choice**; both settings accept
-  the same values as for `DampedDynamics` ([§7](Algorithms-and-combinations):
-  every combination is allowed).
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
+- `damping = nothing` — the default: no contact dashpots ([FIRE(damping = …, drag = …)](#firedamping---drag--)).
+- `drag = nothing` — the default: no Stokes drag ([FIRE(damping = …, drag = …)](#firedamping---drag--)).
+- FIRE removes energy by steering and by zeroing the velocities: [Guenole2020] "the velocities are reset to zero at the beginning of the pseudo-dynamic run and also periodically during the run in FIRE 2.0".
+  - **SoftPack choice.** Both settings accept the same values as for `DampedDynamics` ([§7](Algorithms-and-combinations): every combination is allowed).
 
 ## Options
 
 ### Velocity Verlet
 
 ```julia
-pack(
-    algorithm = FIRE(integrator = :velocity_verlet
-))
+pack(                                                # run the packing
+    algorithm = FIRE(integrator = :velocity_verlet   # FIRE minimizer; velocity Verlet integrator instead
+))                                                   # end of FIRE and pack calls
 ```
 
 The half-kick form in [One FIRE 2.0 step](#one-fire-20-step). One extra half kick per
@@ -760,6 +795,10 @@ step, same stability limit $\omega\,\Delta t < 2$. In the tests of [Guenole2020]
 2 and 4", with stability problems in some cases; that is why it is not the default.
 LAMMPS also offers `leapfrog` and `eulerexplicit` [LAMMPSminmodify]; SoftPack offers
 neither.
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
+- `integrator = :velocity_verlet` — the alternative to the default integrator ([FIRE(integrator = …)](#fireintegrator--)).
 
 ### Other parameter values
 
@@ -771,9 +810,9 @@ tmax will benefit from lower values of alpha0, around 0.10 – 0.15." Lowering
 ### Switching off the FIRE 2.0 additions
 
 ```julia
-pack(
-    algorithm = FIRE(inertia_correction = false, delay_initial = false
-))
+pack(                                                                    # run the packing
+    algorithm = FIRE(inertia_correction = false, delay_initial = false   # FIRE minimizer without the half step back and initial delay
+))                                                                       # end of FIRE and pack calls
 ```
 
 Removes the half step back and the initial delay. LAMMPS lists the settings that make
@@ -785,16 +824,27 @@ keywords this is
 except the explicit Euler integrator, which SoftPack does not offer. **SoftPack note**
 (a keyword mapping, not a decision).
 
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
+- `inertia_correction = false` — switches off the half step back ([FIRE(inertia_correction = …)](#fireinertia_correction--)).
+- `delay_initial = false` — switches off the initial delay ([FIRE(delay_initial = …)](#firedelay_initial--)).
+
 ### Damping or drag with FIRE
 
 ```julia
-pack(
-    algorithm = FIRE(damping = ContactDamping(normal = 0.98
-), drag = nothing))
+pack(                                                         # run the packing
+    algorithm = FIRE(damping = ContactDamping(normal = 0.98   # FIRE minimizer with contact dashpots, normal ratio 0.98
+), drag = nothing))                                           # closes ContactDamping; no drag; end of FIRE and pack calls
 ```
 
 Allowed ([§7](Algorithms-and-combinations), [§8](Damping)); the dashpot and
 drag forces are added to the elastic forces. Not needed for FIRE to stop.
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
+- `damping = ContactDamping(normal = 0.98)` — contact dashpots with the normal ratio at 0.98 ([ContactDamping(normal = …)](Damping#contactdampingnormal--)).
+- `normal = 0.98` — set the normal dashpot to 98% of the contact's critical value ([§8](Damping)).
+- `drag = nothing` — no Stokes drag ([FIRE(damping = …, drag = …)](#firedamping---drag--)).
 
 ## Worked numbers
 
@@ -830,35 +880,26 @@ back. This checks the pseudocode, not FIRE's speed on packings. **SoftPack note.
 
 ## Open questions
 
-- **Mixing details.** Which velocity the mixing magnitude uses ($\lvert\mathbf v\rvert$
-  before the kick, as in LAMMPS, or after it, as in Algorithms 5 and 6 of
-  [Guenole2020]) is not in the design doc. Neither is what happens when
-  $\mathbf F = 0$ ($\hat{\mathbf F}$ undefined; LAMMPS drops the force term when
-  $\lvert\mathbf F\rvert^2 \le 10^{-20}$ [LAMMPSminfire]).
-- **Friction and rotation.** With friction on, FIRE must also move rotations. Whether
-  the power includes the torques ($P = \sum_i \mathbf F_i\cdot\mathbf v_i + \sum_i \mathbf T_i\cdot\boldsymbol\omega_i$)
-  and how spins enter the global norm $\lvert\mathbf v\rvert$ is not designed. FIRE +
-  friction is non-standard ([§7](Algorithms-and-combinations)). [Bitzek2006]
-  warn that the algorithm "assumes that all degrees of freedom are comparable. All the
-  velocities should be on the same scale, which for hetero-nuclear systems can be
-  roughly achieved by setting all the atom masses equal." SoftPack's default
-  `EqualMass` does this; `Density` masses and spins do not.
-- **Displacement cap.** LAMMPS also limits how far any particle moves in one FIRE step
-  [LAMMPSminmodify]: "For the quickmin and fire minimization styles, the dmax setting
-  is how far any atom can move in a single iteration (timestep)" (default `dmax` = 0.1
-  distance units). The design doc has no such cap.
+- **Mixing details.** Which velocity the mixing magnitude uses ($\lvert\mathbf v\rvert$ before the kick, as in LAMMPS, or after it, as in Algorithms 5 and 6 of [Guenole2020]) is not in the design doc.
+  - Neither is what happens when $\mathbf F = 0$ ($\hat{\mathbf F}$ undefined; LAMMPS drops the force term when $\lvert\mathbf F\rvert^2 \le 10^{-20}$ [LAMMPSminfire]).
+- **Friction and rotation.** With friction on, FIRE must also move rotations.
+  - Whether the power includes the torques ($P = \sum_i \mathbf F_i\cdot\mathbf v_i + \sum_i \mathbf T_i\cdot\boldsymbol\omega_i$) and how spins enter the global norm $\lvert\mathbf v\rvert$ is not designed.
+  - FIRE + friction is non-standard ([§7](Algorithms-and-combinations)).
+  - [Bitzek2006] warn that the algorithm:
+    - "assumes that all degrees of freedom are comparable. All the velocities should be on the same scale, which for hetero-nuclear systems can be roughly achieved by setting all the atom masses equal."
+  - SoftPack's default `EqualMass` does this.
+  - `Density` masses and spins do not.
+- **Displacement cap.** LAMMPS also limits how far any particle moves in one FIRE step [LAMMPSminmodify]: "For the quickmin and fire minimization styles, the dmax setting is how far any atom can move in a single iteration (timestep)" (default `dmax` = 0.1 distance units).
+  - The design doc has no such cap.
 - **Damping and drag inside FIRE.** Whether $P$ uses the total force (elastic plus
   dashpot plus drag) or the elastic force only, when `damping` or `drag` is set.
 - **Reaching the target pressure.** How FIRE is combined with the box or the
   compression protocol is not designed (design doc, status line).
-- **Exact restarts.** [§6](A-packing-that-does-not-converge) requires a stopped and
-  restarted run to end with the same packing. For FIRE the file must then hold
-  $\mathbf v$, $\Delta t$, $\alpha$, $N_+$, $N_-$ and the step index $i$ (which
-  `delay_initial` uses), and a restart must not start a new initial delay or reset
-  $\Delta t$ to $\Delta t_\text{start}$. **SoftPack note**, derived from §6 and
-  Algorithm 2.
-- **Parameter checks.** LAMMPS rejects `tmax < tmin`, `dtgrow < 1` and `dtshrink > 1`
-  [LAMMPSminfire]. The design doc says "any value".
+- **Exact restarts.** [§6](A-packing-that-does-not-converge) requires a stopped and restarted run to end with the same packing.
+  - For FIRE the file must then hold $\mathbf v$, $\Delta t$, $\alpha$, $N_+$, $N_-$ and the step index $i$ (which `delay_initial` uses).
+  - A restart must not start a new initial delay or reset $\Delta t$ to $\Delta t_\text{start}$ (**SoftPack note**, derived from §6 and Algorithm 2).
+- **Parameter checks.** LAMMPS rejects `tmax < tmin`, `dtgrow < 1` and `dtshrink > 1` [LAMMPSminfire].
+  - The design doc says "any value".
 
 ## Related pages
 
