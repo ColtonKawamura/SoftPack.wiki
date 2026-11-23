@@ -471,6 +471,10 @@ pressure test below. One rule for frictionless and frictional packings.
   - Using the mean diameter for polydisperse packings is a **SoftPack choice**.
 - `tolerance = 1e-8`, tighter than the $10^{-4}$ above: provisional **SoftPack choice**, to be timed on frictional packings.
   - The worked numbers below show what it buys (contact forces to about $10^{-6}\langle f_n\rangle$) and where `Float64` limits it.
+- During the compression ([§2](Default-packing#isotropic-compression)) the same test ends the minimization after every step, with a floor on the scale $\langle f_n\rangle$.
+  - With no contact, $\langle f_n\rangle = 0$ and the test could never hold, and with a few contacts it asks for forces below round-off ([Floating-point floor](#floating-point-floor-of-the-force-residual)).
+  - The floor is $f_\text{floor} = P_\text{target}\,d^{D-1}/10$, and for torques the same floor times $\langle d\rangle$, so the test reads $\max_i\lvert\mathbf F_i\rvert < \epsilon_F\max(\langle f_n\rangle, f_\text{floor})$.
+  - At the target pressure the floor does not act: $\langle f_n\rangle \approx 1.1\times10^{-4}$ against $f_\text{floor} = 10^{-5}$.
 
 ### Pressure test (`pressure_tolerance`)
 
@@ -639,8 +643,7 @@ adjusting the packing fraction.
 - `RestartTest`: how long to watch, and what "does not grow back" means numerically.
 - How often the test is evaluated (every step or every few steps), and whether it is
   evaluated before or after a FIRE velocity reset.
-- How `pack()` reaches the target pressure (initial state and compression protocol)
-  is not designed yet; the pressure test depends on it.
+- How `LeidenAcceleration`, `KineticEnergy` and `RestartTest` behave as the stop rule after every compression step ([§2](Default-packing#isotropic-compression)) has not been run; only `RelativeForce` was probed.
 
 ## Related pages
 

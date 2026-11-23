@@ -221,8 +221,8 @@ same start relaxed with `EqualMass(1.0)` and with `Density(1.0; shape = :disc)` 
 | `Density(1.0; shape = :disc)` | $5.95\times10^{-5}$ | 131 |
 
 with particles up to 1.3 diameters apart between the two end states (**SoftPack
-note**; a quench at fixed $\varphi$, not SoftPack's compression protocol, which is not
-designed yet). Each seed can thus give a different packing under the two conventions.
+note**; a quench at fixed $\varphi$, not SoftPack's compression protocol of
+[§2](Default-packing#isotropic-compression)). Each seed can thus give a different packing under the two conventions.
 Whether ensemble averages differ was not checked. The mass convention is part of the
 protocol and is recorded in every output.
 

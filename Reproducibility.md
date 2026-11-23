@@ -40,11 +40,13 @@ pack(           # run the packing
 
 - The diameters, when they are drawn from `particles_size_distribution` ([§3](Particle-size-distribution-and-length-unit)).
   - With `particles_diameters` given, or `Monodisperse`, no diameter is random.
-- The initial state from which `pack()` compresses to the target pressure.
-  - It is not designed yet (design doc, status line), so its random draws are not specified.
+- The positions of the initial state, drawn by random sequential addition ([§2](Default-packing#dilute-start)).
+  - A trial position takes one number per axis, in the order $x$, $y$, $z$, drawn with `rand(rng)`.
 
-All of them come from one generator created from `seed`. Retrying a failed run with
-other seeds is the caller's job ([§6](A-packing-that-does-not-converge)).
+All of them come from one generator created from `seed`. The draws come in this order:
+the diameters, then the position trials, and nothing after the initial state is random.
+Retrying a failed run with other seeds is the caller's job
+([§6](A-packing-that-does-not-converge)).
 
 ### A pseudorandom generator
 
@@ -201,8 +203,6 @@ must not change when Julia is upgraded.
   - Options include drawing per-run seeds from one master `StableRNG`, or scrambling the seed before use.
   - Not designed; to be checked against ensemble statistics.
 - **What "RNG" records.** Whether the record includes the StableRNGs package version, which changes when the stream changes (new major version).
-- **Order of draws.** Which quantities are drawn first (diameters, then the initial state) is part of SoftPack's own stream; changing it changes every packing for a given seed.
-  - It depends on the initial state, which is not designed.
 - **Threads.** Whether a run gives the same packing with a different number of threads
   (summation order) is not specified.
 

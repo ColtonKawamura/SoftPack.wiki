@@ -154,9 +154,9 @@ and group layout are not designed yet. Units are SoftPack's reduced units
 | Rattler flag | particle | true/false | §11 (`rattlers_file`) | – |
 | Contacts (the pair $i$, $j$) | contact | – | §11 | – |
 | Contact history (tangential springs) | contact | not specified | §6 | – |
-| Box | packing | $d$ | §6 | – |
+| Box and boundary (`Periodic()` or `Walls(...)`) | packing | $d$ | §6 | – |
 | Algorithm state (FIRE $\Delta t$, $\alpha$, counters) | packing | $\tau$, –, – | §6, [§14](FIRE-settings) | – |
-| State of the compression protocol | packing | – | §6 (protocol not designed) | – |
+| State of the compression protocol (accepted state, strain step, counts of accepted and rejected steps, whether drag is on) | packing | –, $d$ | §6, [§2](Default-packing#isotropic-compression) | – |
 | Step count, `converged` flag, restart records (file and step) | packing | – | §6 | `converged` (a result field) |
 | Every setting | packing | – | §6, §7, §11 | – |
 | SoftPack version, git commit, Julia version, seed, RNG | packing | – | [§10](Reproducibility) | – |

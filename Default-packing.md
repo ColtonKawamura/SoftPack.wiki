@@ -8,7 +8,9 @@ Status: design stage (no engine code yet).
 `pack()` with no arguments makes a two-dimensional packing of 256 frictionless disks:
 a 50:50 mixture of two diameters in the ratio 1.4, with Hookean (linear spring)
 contacts of stiffness 1, compressed until the contact pressure is $10^{-4}$, and
-relaxed with the FIRE minimizer. The small diameter, the contact stiffness and the
+relaxed with the FIRE minimizer. It starts from random, non-touching particles at packing
+fraction 0.25 in a periodic box and shrinks the box isotropically, minimizing after every
+step, until the pressure reaches the target. The small diameter, the contact stiffness and the
 particle mass are the units of length, force and mass. The target pressure is then a
 pure number, and it says how deeply the particles overlap: about $10^{-4}$ of a
 diameter. This page defines the contact law, the packing fraction, the contact number
@@ -128,6 +130,62 @@ $$P = \frac{1}{D\,\Omega}\sum_{c} f_n^{c}\,\ell^{c}$$
 
 ---
 
+### `pack(boundary = …)`
+
+```julia
+pack(                       # run the packing
+    boundary = Periodic(),  # periodic square (2D) or cube (3D) box (default)
+)                           # end of pack call
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `boundary = Periodic()` **(default)** — the box is a square (2D) or a cube (3D) with periodic boundaries.
+  - For details, see [Periodic boundaries](#periodic-boundaries) and, for the non-periodic option, [Walls](#walls).
+
+**SoftPack choice.** The box is always a square or a cube, and every compression step scales every side by the same factor, so the compression is isotropic: no change of aspect and no shear. Periodic boundaries leave no surface layer: [Agnolin2007] "enclosed in a cubic or parallelipipedic cell with periodic boundary conditions".
+
+---
+
+### `pack(initial_state = …)`
+
+```julia
+pack(                             # run the packing
+    initial_state = Dilute(       # random start in which no particles touch (default)
+        packing_fraction = 0.25,  # starting packing fraction (default)
+    ),                            # end of Dilute call
+)                                 # end of pack call
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `initial_state = Dilute(...)` **(default)** — start from random particles at rest, none of them touching.
+- `packing_fraction = 0.25` **(default)** — the starting packing fraction $\varphi_0$, which sets the box side $L_0$,
+
+$$L_0 = \left(\frac{1}{\varphi_0}\sum_{i=1}^{N} v(d_i)\right)^{1/D}.$$
+
+**SoftPack choice.** Low enough that every particle is placed quickly without an overlap: at 0.25 the 256 default particles needed about 2 trials each ([Dilute start](#dilute-start)). A loose start is the usual one: [Agnolin2007] "Numerical samples are most often produced by compression of an initially loose configuration (a granular gas) in which the grains do not touch."
+
+---
+
+### `pack(protocol = …)`
+
+```julia
+pack(                                 # run the packing
+    protocol = IsotropicCompression(  # shrink the box in isotropic steps (default)
+        strain_step = 1e-2,           # the box side shrinks by 1% per step (default)
+    ),                                # end of IsotropicCompression call
+)                                     # end of pack call
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `protocol = IsotropicCompression(...)` **(default)** — shrink the box and every position by the same factor, minimize, and repeat until the pressure is within `pressure_tolerance` of the target.
+- `strain_step = 1e-2` **(default)** — the relative shrink $\epsilon$ of the box side in the first step, halved after every overshoot of the pressure,
+
+$$L = (1 - \epsilon)\,L_a, \qquad \mathbf r_i = (1 - \epsilon)\,\mathbf r_{a,i}.$$
+
+**SoftPack choice.** The rule needs only the target and the tolerance ([Isotropic compression](#isotropic-compression)).
+
+---
+
 ### `pack(mass = …)`
 
 ```julia
@@ -220,7 +278,7 @@ pack(                          # run the packing
 
 ### Particles, box and overlap
 
-- $N$ particles (`particles_count`) in a periodic box of area (2D) or volume (3D) $\Omega$; the design doc writes this $V$.
+- $N$ particles (`particles_count`) in a box of area (2D) or volume (3D) $\Omega$, periodic by default ([Boundary, start and compression](#boundary-start-and-compression)); the design doc writes this $V$.
 - $D$ is the dimension (`dimension`).
 - Particle $i$ has center $\mathbf r_i$, diameter $d_i$ and radius $R_i = d_i/2$.
 - The small diameter of the default mixture is $d$, the length unit.
@@ -256,6 +314,18 @@ $$k_n(\delta) = \frac{df}{d\delta} = (\alpha - 1)\,k\,\delta^{\alpha-2}.$$
 |---|---|---|---|---|---|
 | Hooke | `Hookean(stiffness = 1.0)` (default) | 2 | $\tfrac12 k\delta^2$ | $k\delta$ | $k$ |
 | Hertz | `Hertzian(stiffness = 1.0)` | 5/2 | $\tfrac25 k\delta^{5/2}$ | $k\delta^{3/2}$ | $\tfrac32 k\delta^{1/2}$ |
+
+### Boundary, start and compression
+
+- The box has side $L$ and area or volume $\Omega = L^{D}$.
+- With `Periodic()`, a particle that leaves one side comes back in on the opposite side, and distances use the nearest periodic image.
+- With `Walls()`, each of the $2D$ sides of the box is a flat, rigid wall.
+- A particle with its center a distance $h$ from a wall overlaps the wall by $\delta = d_i/2 - h$.
+  - It is in contact with the wall when $\delta > 0$.
+  - The wall force is the contact law of [Contact law](#contact-law) with this $\delta$, along the wall normal.
+- The **accepted state** of the compression is the box side $L_a$ and the positions $\mathbf r_{a,i}$ of the last trial whose pressure was below the band.
+- The **band** is $\lvert P - P_\text{target}\rvert \le \epsilon_P\,P_\text{target}$, with $\epsilon_P$ = `pressure_tolerance`.
+- One **step** of strain $\epsilon$ sets $L = (1 - \epsilon)\,L_a$ and $\mathbf r_i = (1 - \epsilon)\,\mathbf r_{a,i}$ and then minimizes at that $L$.
 
 ### Packing fraction
 
@@ -348,6 +418,26 @@ for larger pairs. For the default mixture (**SoftPack note**, checked numericall
 SoftPack gives every pair the same $k$ (**SoftPack choice**, see
 [Hookean contacts](#hookean-contacts)), so its large–large contacts are about twice as
 stiff as O'Hern's.
+
+### Pressure with walls
+
+With `Walls()` and a converged minimization every particle is in force balance, so $\sum_i \mathbf r_i\cdot\mathbf F_i = 0$, with the origin in a corner of the box.
+
+- A pair contact contributes $(\mathbf r_i - \mathbf r_j)\cdot\mathbf f_{ij} = f_n^{c}\,\ell^{c}$, since $\mathbf f_{ji} = -\mathbf f_{ij}$.
+- A contact with a lower wall contributes $f_n^{c}\,h^{c}$, and one with an upper wall contributes $-f_n^{c}\,(L - h^{c})$.
+- Writing $F_a$ for the total force of the upper wall on axis $a$, the sum gives
+
+$$\sum_{\text{pairs}} f_n^{c}\,\ell^{c} + \sum_{\text{walls}} f_n^{c}\,h^{c} = L\sum_{a=1}^{D} F_a.$$
+
+- The internal forces cancel in the total, so the lower wall on each axis carries the same $F_a$, and $\sum_a F_a = \tfrac12\sum_{\text{walls}} f_n^{c}$.
+- With $\Omega = L^{D}$ the pressure is therefore the same from the contact sum and from the mean wall force,
+
+$$P = \frac{1}{D\,\Omega}\left(\sum_{\text{pairs}} f_n^{c}\,\ell^{c} + \sum_{\text{walls}} f_n^{c}\,h^{c}\right) = \frac{1}{2D\,L^{D-1}}\sum_{\text{walls}} f_n^{c}.$$
+
+- The equality holds only to the accuracy of the force balance, and a run on the default packing with walls agreed to $4\times10^{-10}$ relative ([Worked numbers](#compression-of-the-default-packing)).
+- The pair sum alone is 6.4% too low there, because 50 of the 492 contacts are wall contacts.
+
+**SoftPack note.**
 
 ### Pressure as the volume derivative of the energy
 
@@ -613,6 +703,90 @@ $$P = \frac{1}{D\,\Omega}\sum_{c} f_n^{c}\,\ell^{c}.$$
 - The pressure must end within `pressure_tolerance` ($10^{-4}$ relative) of the
   target: $|P - 10^{-4}| \le 10^{-8}$ ([§5](Convergence-criterion)).
 
+### Periodic boundaries
+
+```julia
+pack(                       # run the packing
+    boundary = Periodic()   # periodic square (2D) or cube (3D) box
+)                           # end of pack call
+```
+
+**Decision.** The box is a square (2D) or a cube (3D) with periodic boundaries.
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `boundary = Periodic()` — periodic boundaries in every direction ([boundary](#packboundary--)).
+- Periodic boundaries leave no surface layer: [Agnolin2007] "enclosed in a cubic or parallelipipedic cell with periodic boundary conditions".
+- The square or cube is a **SoftPack choice**: [Agnolin2007] let the cell lengths $L_\alpha$ vary separately, and SoftPack scales every side by the same factor.
+  - The compression is then isotropic by construction, with no change of aspect and no shear.
+- The packing fraction at the target is higher than with walls, $0.840$ against $0.811$ for seed 1, because there is no wall layer ([Worked numbers](#compression-of-the-default-packing)).
+
+### Dilute start
+
+```julia
+pack(                                 # run the packing
+    initial_state = Dilute(           # random start in which no particles touch
+        packing_fraction = 0.25       # starting packing fraction
+))                                    # end of the Dilute and pack calls
+```
+
+**Decision.** Start from random, non-touching particles at packing fraction $\varphi_0 = 0.25$, all at rest, so that every force and the pressure are zero at the start.
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `initial_state = Dilute(...)` — random particles at rest, none touching ([initial_state](#packinitial_state--)).
+- `packing_fraction = 0.25` — the starting packing fraction $\varphi_0$.
+- A loose start is the usual one: [Agnolin2007] "Numerical samples are most often produced by compression of an initially loose configuration (a granular gas) in which the grains do not touch."
+- The box side is $L_0 = \left(\sum_i v(d_i)/\varphi_0\right)^{1/D}$, with $v(d)$ from [Packing fraction](#packing-fraction).
+- The positions come from random sequential addition, placing particles in order of decreasing diameter, equal diameters in index order.
+  - A trial position is drawn uniformly and kept only if the gap $r_{ij} - (d_i + d_j)/2$ to every placed particle is positive; otherwise it is drawn again.
+  - A trial draws one number $u_a \in [0, 1)$ per axis, in the order $x$, $y$, $z$, with `rand(rng)`.
+  - The center is at $u_a L_0$ along axis $a$ with `Periodic()`, and at $d_i/2 + u_a\,(L_0 - d_i)$ with `Walls()`.
+  - After $10^4$ failed trials for one particle, `pack()` throws an `ArgumentError` that asks for a lower `packing_fraction`.
+- The draws of a run, in order, are the diameters ([§3](Particle-size-distribution-and-length-unit)) and then these trials ([§10](Reproducibility)), and nothing after them is random.
+- Largest first is a **SoftPack choice**, so the particles that need the most room are placed while there is room.
+- All at rest is a **SoftPack choice**, because nothing moves until the first compression step makes a force.
+- $\varphi_0 = 0.25$ is a **SoftPack choice**, low enough that every start is quick and non-touching.
+  - In a Python test (256 particles, 50:50 mixture of 1.0 and 1.4, seeds 1 to 5, NumPy's generator) no particle needed more than 14 trials in 2D, with periodic boundaries or walls, and the average was about 2 per particle.
+  - In 3D, no particle needed more than 169 trials at 0.25.
+  - Placement still finished up to $\varphi_0 = 0.55$ in 2D and 0.30 in 3D under the $10^4$ cap.
+  - The smallest gap at the start was $1.8\times10^{-3}$ (periodic, `StableRNG(1)`), so the start has no overlap, and a gap that small is not a contact.
+
+### Isotropic compression
+
+```julia
+pack(                                   # run the packing
+    protocol = IsotropicCompression(    # shrink the box in isotropic steps
+        strain_step = 1e-2              # the box side shrinks by 1% in the first step
+))                                      # end of the IsotropicCompression and pack calls
+```
+
+**Decision.** Shrink the box and every position by the same factor in steps, minimize after every step, and stop when the pressure is within `pressure_tolerance` of the target.
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `protocol = IsotropicCompression(...)` — isotropic steps ([protocol](#packprotocol--)).
+- `strain_step = 1e-2` — the first step's relative shrink $\epsilon$ of the box side.
+- Start with the accepted state equal to the initial state, and repeat the following.
+  1. **Trial.** Set $L = (1 - \epsilon)\,L_a$ and $\mathbf r_i = (1 - \epsilon)\,\mathbf r_{a,i}$, with every velocity zero and the walls moving with the box.
+  2. **Minimize** at this $L$ with `algorithm`, from rest with its counters reset, until `convergence` holds ([§5](Convergence-criterion)).
+  3. **Read $P$** ([Stress and pressure](#stress-and-pressure)).
+     - Within the band, the trial is the returned packing.
+     - Below the band, the trial becomes the accepted state.
+     - Above the band, the trial is rejected, $\epsilon \to \epsilon/2$, and the step starts again from the same accepted state.
+- The rule is a **SoftPack choice** that needs only the target and `pressure_tolerance`, gives the same steps for the same inputs, and approaches the target from below.
+  - $\epsilon$ is never enlarged again.
+- Every minimization counts toward `steps_max`, and a run that reaches it, or whose $\epsilon$ falls below $10^{-14}$, is returned with `converged = false` ([§6](A-packing-that-does-not-converge)).
+- With no contact, $\langle f_n\rangle = 0$, so the `RelativeForce` test ([§5](Convergence-criterion)) could never hold, and with a few contacts it asks for forces below round-off.
+  - So the scale $\langle f_n\rangle$ has a floor $f_\text{floor} = P_\text{target}\,d^{D-1}/10$, and the torque scale has the same floor times $\langle d\rangle$.
+  - Without the floor the probe's minimization used its whole $2\times10^{6}$-step cap at the first contacts, with $P$ below $2\times10^{-17}$ and 5 to 12 contacts.
+  - At the target the floor does not act: $\langle f_n\rangle \approx 1.1\times10^{-4}$ against $f_\text{floor} = 10^{-5}$.
+- The other `convergence` options are applied as written in [§5](Convergence-criterion) at the end of every step.
+- $\epsilon = 10^{-2}$ is a **SoftPack choice**, because the cost has no clear trend in $\epsilon$ and 1% steps keep each minimization close to the last.
+  - Periodic, seed 1: 222 compression steps and 72 561 FIRE steps at $\epsilon = 0.003$, 88 and 67 242 at 0.01, 47 and 105 379 at 0.03, and 37 and 48 735 at 0.1.
+  - The end packing changes with $\epsilon$ (packing fraction 0.8358 to 0.8417, no trend), so `strain_step` is recorded in every output ([§11](Outputs)).
+- `StokesDrag(during = :compression)` ([§8](Damping)) is on in every minimization of this protocol, for velocity and spin together, and goes off when the pressure first lies within the band.
+  - The run then minimizes once more with drag off until `convergence` holds.
+  - If the pressure has left the band by then, the packing is returned with `converged = false`.
+- A restart needs the accepted state, $\epsilon$, the counts of accepted and rejected steps, and whether drag is on ([§6](A-packing-that-does-not-converge)).
+
 ### FIRE
 
 ```julia
@@ -688,6 +862,29 @@ $k_n = \tfrac32 k\delta^{1/2}$.
 - Like the Hookean law, it is the pure power law with one $k$ for every pair (no
   reduced-radius factor).
 
+### Walls
+
+```julia
+pack(                          # run the packing
+    boundary = Walls(          # rigid flat walls instead of periodic boundaries
+        friction = true,       # wall contacts use the particle friction model (default of Walls)
+    ),                         # end of Walls call
+)                              # end of pack call
+```
+
+A non-periodic box: a flat, rigid wall on each of the $2D$ sides.
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `boundary = Walls(...)` — walls instead of periodic boundaries ([boundary](#packboundary--)).
+- Each wall contact uses the `contact` law and stiffness of the particle contacts, with the wall a flat surface of infinite mass.
+  - **SoftPack choice**; a separate wall law may be added later.
+  - The effective mass of a wall contact is $m_i$, where a pair has the reduced mass $m_i m_j/(m_i + m_j)$.
+- `friction = true` — with `friction` set ([§13](Friction-models)), a wall contact has the same friction model and coefficients as a particle contact, and its own tangential spring.
+  - **SoftPack choice**; `Walls(friction = false)` makes wall contacts carry the normal force only.
+  - With `friction = nothing` the walls are frictionless either way.
+- Start positions are drawn so that each particle lies inside the walls, and the compression moves the walls with the box ([Dilute start](#dilute-start), [Isotropic compression](#isotropic-compression)).
+- The pressure counts a wall contact like a pair contact, with $\ell^{c} = h$ the distance from the center to the wall ([Pressure with walls](#pressure-with-walls)).
+
 ### Other particle counts, algorithm and friction
 
 - `particles_count`: any number ≥ 2.
@@ -727,10 +924,36 @@ The affine estimate of the overlap ($1.9\times10^{-4}$) and the force-balance es
 ($1.15\times10^{-4}$) differ by less than a factor 2: the response near jamming is not
 affine, and O'Hern's larger pairs are softer than SoftPack's.
 
+### Compression of the default packing
+
+The initial state is from `StableRNG(1)` in Julia (diameters 128 of 1.0 and 128 of 1.4, indices 1 to 128 the small ones, then the trials of [Dilute start](#dilute-start)). The compression is a Python probe with FIRE 2.0 and the force floor, not SoftPack code (**SoftPack note**).
+
+| Quantity | `Periodic()` | `Walls()` |
+|---|---|---|
+| total particle area | 297.57 | 297.57 |
+| box side $L_0$ at $\varphi_0 = 0.25$ | 34.50 | 34.50 |
+| trial positions drawn for 256 particles | 493 | 514 |
+| most trials for one particle | 19 | 24 |
+| smallest gap at the start | $1.8\times10^{-3}$ | $7.5\times10^{-4}$ |
+| first compression step with a contact | 45 ($\varphi = 0.618$) | 48 ($\varphi = 0.656$) |
+| compression steps to the band (accepted + rejected) | 88 (70 + 18) | 82 (64 + 18) |
+| FIRE steps in all | 67 242 | 62 411 |
+| final box side $L$ | 18.825 | 19.158 |
+| final packing fraction $\varphi$ | 0.8397 | 0.8108 |
+| final pressure $P$ | $1.0001\times10^{-4}$ | $0.99994\times10^{-4}$ |
+| pair + wall contacts | 501 + 0 | 442 + 50 |
+| mean contact force $\langle f_n\rangle$ | $1.149\times10^{-4}$ | $1.286\times10^{-4}$ |
+| largest net force on a particle | $1.1\times10^{-12}$ | $1.3\times10^{-12}$ |
+| pressure from the pair sum alone | $1.0001\times10^{-4}$ | $0.9362\times10^{-4}$ |
+| pressure from the mean wall force | – | $0.99994\times10^{-4}$ |
+
+The largest net force is below $\epsilon_F\langle f_n\rangle$ in both columns ($1.15\times10^{-12}$ and $1.29\times10^{-12}$), and $\lvert P - 10^{-4}\rvert/10^{-4}$ is $9.7\times10^{-5}$ and $6.0\times10^{-5}$, inside the band of $10^{-4}$. The contact number before any rattler is removed is $z = 2\cdot 501/256 = 3.91$ for periodic boundaries.
+
 ## Open questions
 
-- **How `pack()` reaches the target pressure** (initial state and compression
-  protocol) is not designed yet (design doc, status line).
+- **Walls and the rattler rules.** Whether a wall contact counts toward the contact number in [§9](Rattler-rules) is not designed.
+- **Walls and tangential mass.** The tangential effective mass of a wall contact in [§8](Damping) is not designed.
+- **Not probed.** The compression was run only for frictionless 2D packings with FIRE and the default `convergence`; friction, drag, 3D, `DampedDynamics` and the other `convergence` options follow the same rules but have not been run.
 - The values $z\varphi/\pi \approx 1.1$ and 1.2 near jamming are the design doc's conversions from monodisperse formulas; for the bidisperse default the prefactor is about 0.87 under the random-pairing estimate above.
   - Measuring $P/\langle\delta\rangle$ on real SoftPack packings would settle it.
 - `target` has no alternative listed in the design doc (§0 leaves the *Other choices*

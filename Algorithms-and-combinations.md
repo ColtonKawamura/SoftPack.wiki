@@ -451,8 +451,7 @@ statistical study.
 - How "non-standard" is recorded: the algorithm and settings are in every output (§7,
   §11), but whether `pack()` also warns or sets a flag for FIRE + friction is not stated.
 - §7 allows every combination, but `Mindlin` needs `Hertzian` contacts (§13).
-- The compression protocol (how `pack()` reaches the target pressure) is not designed;
-  it is part of the preparation path.
+- The compression protocol is part of the preparation path; it is isotropic steps with a minimization after each ([§2](Default-packing#isotropic-compression)).
 
 ## Related pages
 

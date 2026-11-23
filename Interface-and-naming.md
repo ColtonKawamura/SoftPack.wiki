@@ -26,7 +26,7 @@ my_packing = pack(              # run the packing with the settings below
 
 - `pack(...)` — runs the packing with the settings you pass, and any keyword you leave out keeps its default.
   - [Every default at a glance](Every-default-at-a-glance) lists the defaults.
-- `particles_count = 2000` — number of particles $N$ in the periodic box.
+- `particles_count = 2000` — number of particles $N$ in the box, which is periodic by default ([Periodic boundaries](Default-packing#periodic-boundaries)).
   - The default is 256 ([why 256](Default-packing#256-particles)).
   - The particle sizes come from the size distribution ([§3 Particle size distribution and length unit](Particle-size-distribution-and-length-unit)).
 - `target = Pressure(1e-4)` — compress until the contact (virial) pressure reaches $10^{-4}$.

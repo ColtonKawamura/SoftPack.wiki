@@ -1483,7 +1483,7 @@ pack(                                  # run the packing with drag only while co
 - `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
 - `drag = StokesDrag(...)` — global Stokes drag.
 - `velocity = rate` — the drag rate on velocity, required with no default ([`StokesDrag(velocity, spin, during)`](#stokesdragvelocity-spin-during)).
-- `during = :compression` — drag on only until the pressure reaches the target, then switched off.
+- `during = :compression` — drag on, for velocity and spin together, in every minimization of the compression protocol until the pressure is first within `pressure_tolerance` of the target, then switched off ([§2](Default-packing#isotropic-compression)).
   - [Somfai2007] "The packings are constructed by cooling while slowly inflating the particle radii in the presence of a linear damping force" and "Once a packing is made, the additional damping force is switched off."
   - Where to switch it off during preparation is a **SoftPack choice**.
 

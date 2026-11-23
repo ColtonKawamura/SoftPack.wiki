@@ -893,8 +893,8 @@ back. This checks the pseudocode, not FIRE's speed on packings. **SoftPack note.
   - The design doc has no such cap.
 - **Damping and drag inside FIRE.** Whether $P$ uses the total force (elastic plus
   dashpot plus drag) or the elastic force only, when `damping` or `drag` is set.
-- **Reaching the target pressure.** How FIRE is combined with the box or the
-  compression protocol is not designed (design doc, status line).
+- **Reaching the target pressure.** FIRE minimizes at a fixed box after every compression step, starting from rest with its counters reset ([§2](Default-packing#isotropic-compression)).
+  - Whether the counters should instead carry over from one step to the next has not been tried.
 - **Exact restarts.** [§6](A-packing-that-does-not-converge) requires a stopped and restarted run to end with the same packing.
   - For FIRE the file must then hold $\mathbf v$, $\Delta t$, $\alpha$, $N_+$, $N_-$ and the step index $i$ (which `delay_initial` uses).
   - A restart must not start a new initial delay or reset $\Delta t$ to $\Delta t_\text{start}$ (**SoftPack note**, derived from §6 and Algorithm 2).

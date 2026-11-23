@@ -200,7 +200,7 @@ read by $\Phi$ is:
 | which contacts are sliding | if a dashpot is switched by it | with friction and tangential dashpots | the tangential dashpot is off while sliding ([§8](Damping)) |
 | $\Delta t$, $\alpha$, $N_+$, $N_-$ | yes | – ($\Delta t$ fixed, from settings) | FIRE's next step depends on them ([derivation](#fires-internal-state)) |
 | step count $n$ | yes (`delay_initial` tests $n < N_\text{delay}$) | yes (records, output intervals) | [derivation](#fires-internal-state) |
-| box; compression-protocol state | yes | yes | the protocol is not designed yet |
+| box and boundary; compression-protocol state: accepted state, strain step $\epsilon$, counts of accepted and rejected steps, whether drag is on | yes | yes | the next compression step starts from the accepted state ([§2](Default-packing#isotropic-compression)) |
 | RNG state | if random numbers are drawn after the start | same | [derivation](#random-numbers) |
 | order of the force sums (contact or neighbor list) | yes | yes | floating-point sums depend on order ([derivation](#summation-order)) |
 
@@ -332,10 +332,10 @@ change the trajectory" therefore requires a save that only reads the state.
 ### Random numbers
 
 Initial positions are drawn from the seeded StableRNG ([§10](Reproducibility)). If
-anything draws random numbers after step 0 (the compression protocol, not designed
-yet), the generator's internal state is part of $\mathbf s_n$: re-seeding at a restart
-would replay the stream from its start. If nothing random happens after step 0, the
-seed alone is enough. **SoftPack note.**
+anything drew random numbers after step 0, the generator's internal state would be part
+of $\mathbf s_n$: re-seeding at a restart would replay the stream from its start. The
+compression protocol draws none ([§2](Default-packing#isotropic-compression)), so
+nothing random happens after step 0 and the seed alone is enough. **SoftPack note.**
 
 ### Work lost when a job is killed
 
@@ -599,7 +599,7 @@ $\gamma_t = 0.98\times2\sqrt{k_t\,M_t} = 0.462$ ($M_t = 1/6$) ([§8](Damping)).
 - How the convergence test is ordered within a step, and whether it is evaluated at
   step 0 of a restart (a converged packing restarted with the same tolerance would then
   stop at once).
-- The compression protocol, whose state the file must hold, is not designed yet.
+- How the file lists wall contacts in the contact history is not designed; with `Walls(friction = true)` each carries a tangential spring ([§2](Default-packing#walls)).
 
 ## Related pages
 
