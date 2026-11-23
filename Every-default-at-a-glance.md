@@ -24,36 +24,48 @@ and times in $\tau = \sqrt{m/k}$ ([§2](Default-packing#units),
 Every default written out:
 
 ```julia
-pack(
-    dimension                   = 2,  # 2D disks (use 3 for spheres)
-    particles_count             = 256,  # number of particles
-    particles_size_distribution = Bidisperse(
-        diameter_small = 1.0,                     # 50% small (d=1)
-        diameter_ratio = 1.4,                     # large/small ratio = 1.4
-        fraction_small = 0.5                     # 50% large (d=1.4)
-    ),  # 50% small (d=1), 50% large (d=1.4)
-    particles_diameters         = nothing,  # use distribution rather than explicit diameters
-    contact                     = Hookean(stiffness = 1.0),  # Hookean contact law (k=1)
-    friction                    = nothing,  # frictionless contacts
-    mass                        = EqualMass(1.0),  # all particles mass = 1
-    target                      = Pressure(1e-4),  # target pressure = 1e-4
-    convergence                 = RelativeForce(tolerance = 1e-8),  # stop when forces below 1e-8
-    pressure_tolerance          = 1e-4,  # pressure tolerance = 1e-4
-    steps_max                   = 10^7,  # maximum number of steps
-    failure_action              = :warn,  # warn if not converged
-    restart_packing             = nothing,  # no restart file
-    restart_file                = nothing,  # no saved state
-    algorithm                   = FIRE(),  # LAMMPS FIRE 2.0 defaults, no damping, no drag
-    timestep                    = CollisionTime(fraction = 1/50),  # Δt = collision time / 50
-    rattlers                    = ContactCount(cone_test = true),  # remove particles with < D+1 contacts, cone test
-    seed                        = 1,  # RNG seed
-    snapshots                   = nothing,  # no snapshots recorded
-    movie                       = nothing,  # no movie recorded
-)
+pack(                                                                # run the packing with every default written out
+    dimension                   = 2,                                 # 2D packing of disks (use 3 for spheres)
+    particles_count             = 256,                               # number of particles
+    particles_size_distribution = Bidisperse(                        # two-diameter mixture
+        diameter_small = 1.0,                                        # small diameter; the length unit
+        diameter_ratio = 1.4,                                        # large diameter divided by small diameter
+        fraction_small = 0.5                                         # number fraction of small particles (50:50)
+    ),                                                               # end of Bidisperse call
+    particles_diameters         = nothing,                           # draw diameters from the distribution, not an explicit list
+    contact                     = Hookean(stiffness = 1.0),          # Hookean contact law, stiffness k = 1
+    friction                    = nothing,                           # frictionless contacts
+    mass                        = EqualMass(1.0),                    # every particle has mass 1
+    target                      = Pressure(1e-4),                    # compress until the contact pressure reaches 1e-4
+    convergence                 = RelativeForce(tolerance = 1e-8),   # stop when net forces are below 1e-8 of the mean contact force
+    pressure_tolerance          = 1e-4,                              # relative pressure tolerance
+    steps_max                   = 10^7,                              # maximum number of steps per call
+    failure_action              = :warn,                             # warn and return the packing if not converged
+    restart_packing             = nothing,                           # start a fresh run, no restart
+    restart_file                = nothing,                           # no periodic saves during the run
+    algorithm                   = FIRE(),                            # FIRE with LAMMPS FIRE 2.0 defaults, no damping, no drag
+    timestep                    = CollisionTime(fraction = 1/50),    # time step is 1/50 of the collision time
+    rattlers                    = ContactCount(cone_test = true),    # remove particles with too few contacts, cone test on
+    seed                        = 1,                                 # random seed
+    snapshots                   = nothing,                           # no snapshots recorded
+    movie                       = nothing,                           # no movie rendered
+)                                                                    # end of pack call
 ```
 
 and, for files, `write_packing(path, packing; rattlers_file = false, compression = nothing)`,
 which writes HDF5 ([§11](Outputs#file-format-hdf5)).
+
+- `pack(...)` — [runs the packing](Interface-and-naming) with every default written out.
+- Each keyword is explained in the tables below: its default, meaning, other choices, main source and a link to the section with the reasons.
+  - Particles, contacts, mass and target: [Particles and contacts](#particles-and-contacts).
+  - Convergence, failure and restarts: [Stopping, failure and restarts](#stopping-failure-and-restarts).
+  - Algorithm and time step: [Algorithm and time step](#algorithm-and-time-step).
+  - Damped dynamics: [Damping (damped dynamics)](#damping-damped-dynamics).
+  - Rattlers: [Rattlers](#rattlers).
+  - Seed and outputs: [Reproducibility and outputs](#reproducibility-and-outputs).
+- `write_packing(path, packing; rattlers_file = false, compression = nothing)` — the file call, written with its defaults ([§11](Outputs#file-format-hdf5)).
+  - `rattlers_file = false` — write only the remaining particles ([Rattlers file](Outputs#rattlers-file-rattlers_file)).
+  - `compression = nothing` — leave the datasets uncompressed ([Compression](Outputs#compression-compression)).
 
 ## Particles and contacts
 
