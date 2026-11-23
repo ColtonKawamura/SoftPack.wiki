@@ -23,13 +23,13 @@ values for the defaults.
 ### `Bidisperse(diameter_small = …, diameter_ratio = …, fraction_small = …)`
 
 ```julia
-pack(
-    particles_size_distribution = Bidisperse(    # (default)
-        diameter_small = 1.0,    # (default)
-        diameter_ratio = 1.4,    # (default)
-        fraction_small = 0.5,    # (default)
-    )
-)
+pack(                                           # run the packing
+    particles_size_distribution = Bidisperse(   # two-diameter mixture (default)
+        diameter_small = 1.0,                   # small diameter; sets the length unit (default)
+        diameter_ratio = 1.4,                   # large diameter divided by small diameter (default)
+        fraction_small = 0.5,                   # number fraction of small particles (default)
+    )                                           # end of Bidisperse call
+)                                               # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
@@ -40,7 +40,8 @@ $$d_i \in \{d_s,\; r\,d_s\}, \qquad d_s = \texttt{diameter\_small}.$$
 
 [OHern2003] "The diameter of the smaller particle is denoted by σ" … "lengths are measured in units of σ."
 
-- `diameter_ratio = 1.4` **(default)** — the ratio $r = d_l/d_s$ of the large to the small diameter. [OHern2003] 50-50 mixtures "with a size ratio of 1.4 in order to prevent crystallization."
+- `diameter_ratio = 1.4` **(default)** — the ratio $r = d_l/d_s$ of the large to the small diameter.
+  - [OHern2003] 50-50 mixtures "with a size ratio of 1.4 in order to prevent crystallization."
 - `fraction_small = 0.5` **(default)** — the number fraction of small particles:
 
 $$N_s = f\,N \text{ small}, \qquad N_l = (1-f)\,N \text{ large}, \qquad f = \texttt{fraction\_small}.$$
@@ -52,12 +53,12 @@ Polydispersity (standard deviation over mean) for the default: $\sqrt{f(1-f)}\,(
 ### `UniformPolydisperse(diameter_mean = …, spread = …)`
 
 ```julia
-pack(
-    particles_size_distribution = UniformPolydisperse(
-        diameter_mean = 1.0,    # (default)
-        spread        = 0.2,    # (default)
-    )
-)
+pack(                                                    # run the packing
+    particles_size_distribution = UniformPolydisperse(   # diameters uniform around a mean
+        diameter_mean = 1.0,                             # mean diameter; sets the length unit (default)
+        spread        = 0.2,                             # half-width over the mean (default)
+    )                                                    # end of UniformPolydisperse call
+)                                                        # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
@@ -67,23 +68,28 @@ $$p(d) = \frac{1}{2s\,d_\text{mean}} \quad \text{for } d_\text{mean}(1-s) \le d 
 
 Use it to match Leiden frictional packings [Somfai2005], [Shundyak2007].
 
-- `diameter_mean = 1.0` **(default)** — the mean diameter, which also sets the length unit: $\langle d\rangle = d_\text{mean}$. [Somfai2005] "Our unit of length is the average grain diameter." [Shundyak2007] "our units are such that the mass density, the average particle diameter, and the Young's modulus of the grains are 1."
-- `spread = 0.2` **(default)** — half-width over mean, $s = \texttt{spread}$; polydispersity (standard deviation over mean) is $s/\sqrt{3}$. [Somfai2005] "diameters are uniformly distributed between 0.8 and 1.2 times their average."
+- `diameter_mean = 1.0` **(default)** — the mean diameter, which also sets the length unit: $\langle d\rangle = d_\text{mean}$.
+  - [Somfai2005] "Our unit of length is the average grain diameter."
+  - [Shundyak2007] "our units are such that the mass density, the average particle diameter, and the Young's modulus of the grains are 1."
+- `spread = 0.2` **(default)** — half-width over mean, $s = \texttt{spread}$; polydispersity (standard deviation over mean) is $s/\sqrt{3}$.
+  - [Somfai2005] "diameters are uniformly distributed between 0.8 and 1.2 times their average."
 
 ---
 
 ### `Monodisperse(diameter = …)`
 
 ```julia
-pack(
-    particles_size_distribution = Monodisperse(
-        diameter = 1.0,    # (default)
-    )
-)
+pack(                                             # run the packing
+    particles_size_distribution = Monodisperse(   # every particle has the same diameter
+        diameter = 1.0,                           # the one diameter; sets the length unit (default)
+    )                                             # end of Monodisperse call
+)                                                 # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `particles_size_distribution = Monodisperse(...)` — every particle has the same diameter. An option, not the default: equal disks crystallize in 2D, which the bidisperse default avoids. [OHern2003] studied "the same bidisperse mixture as well as monodisperse systems" in 3D.
+- `particles_size_distribution = Monodisperse(...)` — every particle has the same diameter.
+  - An option, not the default: equal disks crystallize in 2D, which the bidisperse default avoids.
+  - [OHern2003] studied "the same bidisperse mixture as well as monodisperse systems" in 3D.
 - `diameter = 1.0` **(default)** — the one diameter, which also sets the length unit. **SoftPack choice.**
 
 ---
@@ -91,13 +97,15 @@ pack(
 ### `particles_diameters`
 
 ```julia
-pack(
-    particles_diameters = nothing,    # (default)
-)
+pack(                                # run the packing
+    particles_diameters = nothing,   # draw diameters from the size distribution (default)
+)                                    # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `particles_diameters = nothing` **(default)** — diameters are drawn from `particles_size_distribution`. Set to a vector `[d₁, …, dₙ]` to supply exact diameters instead, one per particle; `particles_count` is then the length of the vector. **SoftPack choice**: an exact list is how a packing is matched to an experiment or to another code's particles.
+- `particles_diameters = nothing` **(default)** — diameters are drawn from `particles_size_distribution`.
+  - Set to a vector `[d₁, …, dₙ]` to supply exact diameters instead, one per particle; `particles_count` is then the length of the vector.
+  - **SoftPack choice**: an exact list is how a packing is matched to an experiment or to another code's particles.
 
 ---
 
@@ -219,37 +227,39 @@ notes that the value $10^{-10}$ reproduces the Leiden rule only in Leiden units
 ### Bidisperse default
 
 ```julia
-pack(
-    particles_size_distribution = Bidisperse(diameter_small = 1.0, diameter_ratio = 1.4, fraction_small = 0.5
-))
+pack(                                                                                                           # run the packing
+    particles_size_distribution = Bidisperse(diameter_small = 1.0, diameter_ratio = 1.4, fraction_small = 0.5   # default 50-50 mixture of diameters 1.0 and 1.4, closing the Bidisperse call
+))                                                                                                              # end of the Bidisperse and pack calls
 ```
 
 **Decision.** The default ([§2](Default-packing#bidisperse-mixture)).
 `fraction_small` is the number fraction of small particles.
 
-- `diameter_small = 1.0`, the small diameter as the length unit: [OHern2003] "The
-  diameter of the smaller particle is denoted by σ." ... "lengths are measured in
-  units of σ"
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `particles_size_distribution = Bidisperse(...)` — the default 50-50 mixture of two diameters ([Bidisperse](#bidispersediameter_small---diameter_ratio---fraction_small--)).
+- `diameter_small = 1.0`, the small diameter as the length unit.
+  - [OHern2003] "The diameter of the smaller particle is denoted by σ." ... "lengths are measured in units of σ"
 - `diameter_ratio = 1.4`, `fraction_small = 0.5`: the [OHern2003] mixture,
   "In our two-dimensional (2D) simulations, we have used 50-50 mixtures of particles
   with a size ratio of 1.4 in order to prevent crystallization".
-- Why a mixture at all: equal disks crystallize in 2D, and a crystal is not the
-  disordered packing jamming studies need. A second size frustrates the hexagonal
-  order (**SoftPack note**).
+- Why a mixture at all: equal disks crystallize in 2D, and a crystal is not the disordered packing jamming studies need.
+  - A second size frustrates the hexagonal order (**SoftPack note**).
 
 ## Options
 
 ### UniformPolydisperse
 
 ```julia
-pack(
-    particles_size_distribution = UniformPolydisperse(diameter_mean = 1.0, spread = 0.2
-))
+pack(                                                                                     # run the packing
+    particles_size_distribution = UniformPolydisperse(diameter_mean = 1.0, spread = 0.2   # diameters uniform between 0.8 and 1.2, closing the UniformPolydisperse call
+))                                                                                        # end of the UniformPolydisperse and pack calls
 ```
 
 **Decision.** Diameters uniform between $d_\text{mean}(1 - s)$ and
 $d_\text{mean}(1 + s)$, with $d_\text{mean}$ = `diameter_mean` and $s$ = `spread`.
 
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `particles_size_distribution = UniformPolydisperse(...)` — diameters uniform around a mean ([UniformPolydisperse](#uniformpolydispersediameter_mean---spread--)).
 - `diameter_mean = 1.0`, the mean diameter as the length unit: [Somfai2005] "Our unit
   of length is the average grain diameter." [Shundyak2007] "our units are such that
   the mass density, the average particle diameter, and the Young's modulus of the
@@ -257,36 +267,37 @@ $d_\text{mean}(1 + s)$, with $d_\text{mean}$ = `diameter_mean` and $s$ = `spread
 - `spread = 0.2`: [Somfai2005] "For the 2D simulations the spheres have
   polydispersity to avoid crystallization: the diameters are uniformly distributed
   between 0.8 and 1.2 times their average."
-- Use it to match the Leiden frictional packings ([Somfai2005], [Shundyak2007]). Their
-  2D particles are spheres for the mass ([§4](Mass)).
+- Use it to match the Leiden frictional packings ([Somfai2005], [Shundyak2007]).
+  - Their 2D particles are spheres for the mass ([§4](Mass)).
 
 ### Monodisperse
 
 ```julia
-pack(
-    particles_size_distribution = Monodisperse(diameter = 1.0
-))
+pack(                                                           # run the packing
+    particles_size_distribution = Monodisperse(diameter = 1.0   # every particle has diameter 1.0, closing the Monodisperse call
+))                                                              # end of the Monodisperse and pack calls
 ```
 
 **Decision.** One diameter for every particle; an option, not the default.
 
-- Equal disks crystallize in 2D (the reason for the bidisperse default). In 3D,
-  [OHern2003] "we have studied the same bidisperse mixture as well as monodisperse
-  systems".
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `particles_size_distribution = Monodisperse(...)` — every particle has the same diameter ([Monodisperse](#monodispersediameter--)).
+- Equal disks crystallize in 2D (the reason for the bidisperse default).
+  - In 3D, [OHern2003] "we have studied the same bidisperse mixture as well as monodisperse systems".
 - `diameter = 1.0`: **SoftPack choice**, the one diameter is the length unit.
 
 ### Given diameters
 
 ```julia
-pack(
-    particles_diameters = nothing
-)               # default: draw from particles_size_distribution
-pack(
-    particles_diameters = [1.0,
-    1.4,
-    1.0,
-    1.4]
-)  # exactly these diameters
+pack(                               # run the packing, drawing diameters from the distribution
+    particles_diameters = nothing   # default: draw from particles_size_distribution
+)                                   # end of pack call
+pack(                               # run the packing with given diameters
+    particles_diameters = [1.0,     # exactly these diameters, one per particle; first diameter
+    1.4,                            # second diameter
+    1.0,                            # third diameter
+    1.4]                            # fourth diameter; particles_count is then 4
+)                                   # end of pack call
 ```
 
 **Decision.** By default the diameters are drawn from `particles_size_distribution`.
@@ -294,6 +305,10 @@ Giving `particles_diameters` uses exactly those diameters instead, one per parti
 and `particles_count` is then their number. Give a distribution or the diameters, not
 both.
 
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `particles_diameters = nothing` — the default: diameters are drawn from `particles_size_distribution` ([particles_diameters](#particles_diameters)).
+- `particles_diameters = [1.0, 1.4, 1.0, 1.4]` — exactly these diameters, one per particle.
+  - `particles_count` is then the number of diameters, here 4.
 - **SoftPack choice**: an exact list is how a packing is matched to an experiment or
   to another code's particles.
 - The length unit is then whatever unit the given diameters are in; with $k = 1$ the
@@ -330,11 +345,8 @@ deviation $0.1155/\sqrt{256} = 0.0072$.
 - **Sample mean or distribution mean.** For `UniformPolydisperse` the length unit is
   the distribution's mean; the doc does not say whether drawn diameters are rescaled so
   that their sample mean is exactly 1.
-- **The small diameter without a bidisperse mixture.** Other sections define scales
-  from the small particle: the `KineticEnergy` tolerance uses the small diameter
-  ([§5](Convergence-criterion)) and the time unit $\tau$ uses the small-particle
-  mass ([§8](Damping)). For `UniformPolydisperse` and given diameters the doc
-  does not say which diameter or mass these mean.
+- **The small diameter without a bidisperse mixture.** Other sections define scales from the small particle: the `KineticEnergy` tolerance uses the small diameter ([§5](Convergence-criterion)) and the time unit $\tau$ uses the small-particle mass ([§8](Damping)).
+  - For `UniformPolydisperse` and given diameters the doc does not say which diameter or mass these mean.
 - Checks on `particles_diameters` (positive values, length at least 2) are not
   specified.
 
