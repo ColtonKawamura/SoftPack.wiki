@@ -26,15 +26,16 @@ near-critical contact damping lowers that margin to about 2.6 to 3.8
 ### `timestep = CollisionTime(fraction = …)`
 
 ```julia
-pack(
-    timestep = CollisionTime(    # (default)
-        fraction = 1/50,         # (default)
-    )
-)
+pack(                           # run the packing
+    timestep = CollisionTime(   # time step from the collision time (default)
+        fraction = 1/50,        # step is 1/50 of the collision time (default)
+    )                           # end of CollisionTime call
+)                               # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
-- `timestep = CollisionTime(...)` **(default)** — set the time step as a fraction of the shortest binary collision time, computed for the lightest pair of particles and the stiffest contact (normal, or tangential with rotation when friction is on; for Hertzian contacts, the stiffness at the largest expected overlap). For FIRE this is the starting step.
+- `timestep = CollisionTime(...)` **(default)** — set the time step as a fraction of the shortest binary collision time, computed for the lightest pair of particles and the stiffest contact (normal, or tangential with rotation when friction is on; for Hertzian contacts, the stiffness at the largest expected overlap).
+  - For FIRE this is the starting step.
 - `fraction = 1/50` **(default)** — use one-fiftieth of the collision time per step,
 
 $$\Delta t = \text{fraction} \times t_\text{col}, \qquad t_\text{col} = \frac{\pi}{\omega_\text{max}}, \qquad \omega_\text{max} = \max\!\left(\omega_n,\, \omega_t\right).$$
@@ -46,13 +47,15 @@ $$\Delta t = \text{fraction} \times t_\text{col}, \qquad t_\text{col} = \frac{\p
 ### `timestep = fixed_value`
 
 ```julia
-pack(
-    timestep = 0.02,
-)
+pack(                  # run the packing
+    timestep = 0.02,   # fixed step of 0.02 time units
+)                      # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `timestep = 0.02` — a fixed step in the simulation's time unit ($\tau = \sqrt{m/k}$, equal to 1 in the default units). Use to reproduce another code's step exactly or to keep the same step across runs whose collision times differ. The run-time stiffness check still warns if a contact needs a shorter step.
+- `timestep = 0.02` — a fixed step in the simulation's time unit ($\tau = \sqrt{m/k}$, equal to 1 in the default units).
+  - Use to reproduce another code's step exactly or to keep the same step across runs whose collision times differ.
+  - The run-time stiffness check still warns if a contact needs a shorter step.
 
 ---
 
@@ -66,27 +69,24 @@ pack(
 
 Symbols used on this page:
 
-- Particles $i$ and $j$ have masses $m_i$, $m_j$, radii $R_i$, $R_j$ and moments of
-  inertia $I_i$, $I_j$. $m$ is the small-particle mass; $k$ is the `stiffness` of the
-  contact law ([§2](Default-packing)); $\tau = \sqrt{m/k}$ is the time unit
-  (1 in the default units).
+- Particles $i$ and $j$ have masses $m_i$, $m_j$, radii $R_i$, $R_j$ and moments of inertia $I_i$, $I_j$.
+- $m$ is the small-particle mass.
+- $k$ is the `stiffness` of the contact law ([§2](Default-packing)).
+- $\tau = \sqrt{m/k}$ is the time unit (1 in the default units).
 - $M_n$ and $M_t$ are the normal and tangential effective masses of a contact
   ([§8](Damping), [§13](Friction-models)):
 
 $$\frac{1}{M_n} = \frac{1}{m_i} + \frac{1}{m_j}, \qquad \frac{1}{M_t} = \frac{1}{m_i} + \frac{1}{m_j} + \frac{R_i^2}{I_i} + \frac{R_j^2}{I_j}.$$
 
   The design doc writes $m_\text{eff}$ for $M_n$ in $t_\text{col}$.
-- $\delta$ is the overlap of the pair. $k_n$ is the normal contact stiffness, the slope
-  of the force law: $k_n = k$ for `Hookean` ($f = k\delta$), and
-  $k_n(\delta) = \tfrac32 k\,\delta^{1/2}$ for `Hertzian` ($f = k\delta^{3/2}$).
-  $k_t$ is the tangential stiffness ([§13](Friction-models)).
+- $\delta$ is the overlap of the pair.
+- $k_n$ is the normal contact stiffness, the slope of the force law: $k_n = k$ for `Hookean` ($f = k\delta$), and $k_n(\delta) = \tfrac32 k\,\delta^{1/2}$ for `Hertzian` ($f = k\delta^{3/2}$).
+- $k_t$ is the tangential stiffness ([§13](Friction-models)).
 - $\gamma_n$ is a normal dashpot coefficient (force per velocity), $r_n = \gamma_n/M_n$
   the same dashpot as a rate, and $\zeta = \gamma_n/(2\sqrt{k_n M_n})$ its damping
   ratio.
-- $\omega_n = \sqrt{k_n/M_n}$ and $\omega_t = \sqrt{k_t/M_t}$ are the normal and
-  tangential contact frequencies (angular). $\omega_c$ is the frequency of one contact
-  in the default setting ($\omega_c = \omega_n$; with matched friction also
-  $\omega_t = \omega_c$).
+- $\omega_n = \sqrt{k_n/M_n}$ and $\omega_t = \sqrt{k_t/M_t}$ are the normal and tangential contact frequencies (angular).
+- $\omega_c$ is the frequency of one contact in the default setting ($\omega_c = \omega_n$; with matched friction also $\omega_t = \omega_c$).
 - $z$ is the contact number (contacts per particle), $z_i$ that of particle $i$.
 
 While two particles touch, the overlap of a Hookean pair obeys a damped oscillator
@@ -139,11 +139,9 @@ relative $2\times10^{-4}$ and the restitution coefficients to 0.3%.
 
 SoftPack's rule uses the undamped time, $\gamma_n = 0$. Two reasons (**SoftPack note**):
 
-- The stability of an explicit integrator is set by the undamped frequency, and
-  damping only lowers the stable step ([below](#stability-with-damping)). The damped
-  collision time does the opposite: it grows with $\zeta$ (5.0 times longer at the
-  default $\zeta = 0.98$) and does not exist for $\zeta \ge 1$. Using it would lengthen
-  the step exactly when the stable step shrinks.
+- The stability of an explicit integrator is set by the undamped frequency, and damping only lowers the stable step ([below](#stability-with-damping)).
+  - The damped collision time does the opposite: it grows with $\zeta$ (5.0 times longer at the default $\zeta = 0.98$) and does not exist for $\zeta \ge 1$.
+  - Using it would lengthen the step exactly when the stable step shrinks.
 - For [Silbert2001]'s own parameters ($k_n = 2\times10^5$, $r_n = 33.5$ and 50, so
   $\zeta = 0.026$ and 0.040) the two forms differ by 0.04% and 0.08% (our
   conversion), so the rule they state is the same rule.
@@ -348,9 +346,9 @@ The first three rows are the design doc's §8 estimates. **SoftPack note.**
 ### CollisionTime (default)
 
 ```julia
-pack(
-    timestep = CollisionTime(fraction = 1/50
-))
+pack(                                          # run the packing
+    timestep = CollisionTime(fraction = 1/50   # step is 1/50 of the collision time
+))                                             # end of the CollisionTime and pack calls
 ```
 
 **Decision.** The time step is 1/50 of the shortest binary collision time
@@ -360,40 +358,33 @@ Hertzian contacts the stiffness at the largest overlap expected. A run-time chec
 if a contact becomes stiffer than the chosen `timestep` resolves. For FIRE this is the
 starting step.
 
-- 1/50 of the collision time: [Silbert2001] "an accurate simulation typically requires
-  δt ∼ t_col/50", with $t_\text{col} = \pi\left(2k_n/m - r_n^2/4\right)^{-1/2}$ (their
-  $\gamma_n$ is a rate, our $r_n$; [derivation](#collision-time-of-a-hookean-contact)).
-  Their own runs follow it: they integrate "with a time-step δt = 10^-4 for kn = 2 × 10^5"
-  [Silbert2001], and their $t_\text{col}$ is $4.97\times10^{-3}$, so
-  $t_\text{col}/\delta t = 49.7$ (our conversion).
-- 1/50 is an accuracy rule, not a stability limit. Without damping the step could be
-  31.8 times longer for one contact and about 13 to 16 times longer in a packing
-  ([derivation](#stability-without-damping)).
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `timestep = CollisionTime(fraction = 1/50)` — the default: 1/50 of the shortest binary collision time ([timestep = CollisionTime(fraction = …)](#timestep--collisiontimefraction--)).
+- 1/50 of the collision time: [Silbert2001] "an accurate simulation typically requires δt ∼ t_col/50", with $t_\text{col} = \pi\left(2k_n/m - r_n^2/4\right)^{-1/2}$ (their $\gamma_n$ is a rate, our $r_n$; [derivation](#collision-time-of-a-hookean-contact)).
+  - Their own runs follow it: they integrate "with a time-step δt = 10^-4 for kn = 2 × 10^5" [Silbert2001], and their $t_\text{col}$ is $4.97\times10^{-3}$, so $t_\text{col}/\delta t = 49.7$ (our conversion).
+- 1/50 is an accuracy rule, not a stability limit.
+  - Without damping the step could be 31.8 times longer for one contact and about 13 to 16 times longer in a packing ([derivation](#stability-without-damping)).
 - Computed from the contact state, not fixed once: [OSullivan2004] "it is shown that
   the critical time increment is a function of the current contact conditions" and
   earlier recommendations "can be unconservative, in that they often overestimate the
   actual critical time step."
-- The lightest pair and the stiffest contact give the shortest collision time
-  ([lightest pair](#the-lightest-pair), [tangential frequency](#the-tangential-contact-frequency)).
-  For Hertzian contacts the stiffness grows with the overlap, so the largest expected
-  overlap sets the step, and the run-time check covers overlaps beyond it
-  ([derivation](#collision-time-of-a-hertzian-contact)). **SoftPack note.**
+- The lightest pair and the stiffest contact give the shortest collision time ([lightest pair](#the-lightest-pair), [tangential frequency](#the-tangential-contact-frequency)).
+  - For Hertzian contacts the stiffness grows with the overlap, so the largest expected overlap sets the step, and the run-time check covers overlaps beyond it ([derivation](#collision-time-of-a-hertzian-contact)). **SoftPack note.**
 - The undamped collision time is used even when contact damping is on
   ([reasons](#collision-time-of-a-hookean-contact)).
 - FIRE step limits: [Guenole2020] list LAMMPS FIRE 2.0 defaults of a maximum step of 10
   times and a minimum step of 0.02 times the starting step.
-- With near-critical contact damping the stable step is smaller. The default keeps a
-  margin of at least about 2.6 (the $\sqrt z$ worst case in 3D;
-  [table](#stability-with-damping)).
+- With near-critical contact damping the stable step is smaller.
+  - The default keeps a margin of at least about 2.6 (the $\sqrt z$ worst case in 3D; [table](#stability-with-damping)).
 
 ## Options
 
 ### A different fraction
 
 ```julia
-pack(
-    timestep = CollisionTime(fraction = 1/100
-))
+pack(                                           # run the packing
+    timestep = CollisionTime(fraction = 1/100   # step is 1/100 of the collision time
+))                                              # end of the CollisionTime and pack calls
 ```
 
 **Option.** Any fraction of the same collision time. A smaller fraction follows each
@@ -415,12 +406,16 @@ uncertainties." [EDEMtimestep] give "the normal range is 10%-40% of the Rayleigh
 Step". The Rayleigh time step of Hertz-Mindlin DEM codes is a different criterion (an
 elastic wave crossing a particle), so it is not converted here.
 
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `timestep = CollisionTime(fraction = 1/100)` — one hundredth of the collision time instead of the default 1/50.
+  - A smaller fraction follows each collision more closely and costs proportionally more steps.
+
 ### A fixed number
 
 ```julia
-pack(
-    timestep = 0.02
-)
+pack(                 # run the packing
+    timestep = 0.02   # fixed step of 0.02 time units
+)                     # end of pack call
 ```
 
 **Option.** A fixed step in the simulation's time unit ($\tau = \sqrt{m/k}$, which is
@@ -430,12 +425,16 @@ step exactly, or to keep the same step across runs whose collision times differ.
 run-time stiffness check still warns if a contact needs a shorter step (design doc
 §12).
 
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `timestep = 0.02` — a fixed step of 0.02 in the simulation's time unit ([timestep = fixed_value](#timestep--fixed_value)).
+  - With equal masses 1 and $k = 1$ this is [Santos2024]'s $\Delta t = 0.02\tau$.
+
 ### FIRE and the time step
 
 ```julia
-pack(
-    algorithm = FIRE(timestep_max = 10, timestep_min = 0.02
-))
+pack(                                                         # run the packing
+    algorithm = FIRE(timestep_max = 10, timestep_min = 0.02   # FIRE step limits: 10 and 0.02 times the starting step
+))                                                            # end of the FIRE and pack calls
 ```
 
 FIRE starts at the `timestep` value and changes its step as it runs, between
@@ -446,6 +445,11 @@ fastest mode: below the undamped limit 2 (our conversion). FIRE's default has no
 contact damping; with `ContactDamping` added (allowed, [§8](Damping)) the largest
 step exceeds the damped limits in the table above (see
 [Open questions](#open-questions)).
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = FIRE(timestep_max = 10, timestep_min = 0.02)` — FIRE's step limits, as multiples of the starting step ([§14](FIRE-settings)).
+  - `timestep_max = 10` — the largest step is 10 times the starting step ([timestep_max](FIRE-settings#firetimestep_max--)).
+  - `timestep_min = 0.02` — the smallest step is 0.02 times the starting step ([timestep_min](FIRE-settings#firetimestep_min--)).
 
 ## Worked numbers
 
@@ -478,13 +482,10 @@ as "the largest expected" is not designed yet.
 - How the largest expected Hertzian overlap is estimated, what exactly the run-time
   check compares, and whether it may shorten the step or only warns (the design doc
   says it warns).
-- The integrator of `DampedDynamics` and how its damping force is discretized are not
-  stated. The §8 stability formula assumes the explicit half-step velocity form
-  ([derivation](#stability-with-damping)); a centered (implicit) damping term would
-  remove the damping penalty.
-- FIRE with contact damping: the largest FIRE step, $t_\text{col}/5 = 0.2\,t_\text{col}$,
-  is above the damped network limits (0.05 to 0.10 $t_\text{col}$). The "margin of at
-  least about 2.6" applies to a fixed step at the default fraction.
+- The integrator of `DampedDynamics` and how its damping force is discretized are not stated.
+  - The §8 stability formula assumes the explicit half-step velocity form ([derivation](#stability-with-damping)); a centered (implicit) damping term would remove the damping penalty.
+- FIRE with contact damping: the largest FIRE step, $t_\text{col}/5 = 0.2\,t_\text{col}$, is above the damped network limits (0.05 to 0.10 $t_\text{col}$).
+  - The "margin of at least about 2.6" applies to a fixed step at the default fraction.
 - The §8 margins are estimates "to be checked once `DampedDynamics` runs" (design doc).
 - The moment-of-inertia convention, which sets $M_t$ and $\omega_t$, is not stated in
   the design doc ([§13](Friction-models)).
