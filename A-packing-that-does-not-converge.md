@@ -536,8 +536,8 @@ design doc's rules).
 ## Worked numbers
 
 Our probe (Python, not SoftPack code): 64 disks, 50:50 mixture of diameters 1 and 1.4,
-packing fraction 0.85 in a periodic box (fixed box: the pressure-control protocol is not
-designed), Hookean $k = 1$, $m = 1$, $I = mR^2/2$, random start. With friction:
+packing fraction 0.85 in a periodic box (a fixed box, not the compression protocol of
+[§2](Default-packing#isotropic-compression)), Hookean $k = 1$, $m = 1$, $I = mR^2/2$, random start. With friction:
 `CundallStrack` with $\mu = 0.5$, $k_t = k/3$. Convergence: the relative force and torque
 test of [§5](Convergence-criterion) with tolerance $10^{-6}$. Each run is stopped
 at a third of its length, restarted from a state with some parts dropped, and run to
