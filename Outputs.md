@@ -27,73 +27,91 @@ The word is "particles" throughout: in the API, in the files and in the docs.
 ### `write_packing` file format
 
 ```julia
-packing = pack()
-write_packing(
-    "packing.h5",
-    packing
-)    # (default)
+packing = pack()    # run the packing; the result stays in memory
+write_packing(      # write the packing to disk
+    "packing.h5",   # output path; HDF5 file (default)
+    packing         # the Packing to write
+)                   # end of write_packing call
 ```
 
-- `pack(...)` — [runs the packing](Interface-and-naming); returns a `Packing` in memory. `write_packing` is a separate call.
-- `write_packing("packing.h5", packing)` **(default)** — write the packing to an HDF5 file. One binary file holds the packing, contacts, all settings, the provenance record ([§10](Reproducibility)), and the full state for `restart_packing` ([§6](A-packing-that-does-not-converge)). MATLAB, Python, and Julia all read HDF5 without extra software. Alternative: a `.csv` path selects CSV output.
+- `pack(...)` — [runs the packing](Interface-and-naming); returns a `Packing` in memory.
+  - `write_packing` is a separate call.
+- `write_packing("packing.h5", packing)` **(default)** — write the packing to an HDF5 file.
+  - One binary file holds the packing, contacts, all settings, the provenance record ([§10](Reproducibility)), and the full state for `restart_packing` ([§6](A-packing-that-does-not-converge)).
+  - MATLAB, Python, and Julia all read HDF5 without extra software.
+  - Alternative: a `.csv` path selects CSV output.
 
 ---
 
 ### `write_packing(rattlers_file = …)`
 
 ```julia
-packing = pack()
-write_packing(
-    "packing.h5",
-    packing; rattlers_file = false
-)    # (default)
+packing = pack()                     # run the packing; the result stays in memory
+write_packing(                       # write the packing to disk
+    "packing.h5",                    # output path; HDF5 file
+    packing; rattlers_file = false   # the Packing to write; main file only, no second file (default)
+)                                    # end of write_packing call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `write_packing(...)` — write the packing to disk.
-- `rattlers_file = false` **(default)** — write one file containing only the remaining (non-rattler) particles, with their original ids. Setting `rattlers_file = true` also writes a second file with every particle and a rattler flag, in the same layout. Original ids let a reader match a particle across the two files and the restart state. With `rattlers = nothing` there is one file with every particle.
+- `rattlers_file = false` **(default)** — write one file containing only the remaining (non-rattler) particles, with their original ids.
+  - Setting `rattlers_file = true` also writes a second file with every particle and a rattler flag, in the same layout.
+  - Original ids let a reader match a particle across the two files and the restart state.
+  - With `rattlers = nothing` there is one file with every particle.
+  - The second file's name and path are not designed yet ([Open questions](#open-questions)).
+  - For details, see [Rattlers file](#rattlers-file-rattlers_file) and [A second file with every particle](#a-second-file-with-every-particle).
 
 ---
 
 ### `write_packing(compression = …)`
 
 ```julia
-packing = pack()
-write_packing(
-    "packing.h5",
-    packing; compression = nothing
-)    # (default)
+packing = pack()                     # run the packing; the result stays in memory
+write_packing(                       # write the packing to disk
+    "packing.h5",                    # output path; HDF5 file
+    packing; compression = nothing   # the Packing to write; datasets uncompressed (default)
+)                                    # end of write_packing call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `write_packing(...)` — write the packing to disk.
-- `compression = nothing` **(default)** — no compression; uncompressed datasets can be memory-mapped. Option: `compression = :gzip` uses gzip level 4, lossless, readable by every HDF5 installation. Packing files are small by default; compression pays off for large outputs (snapshots, dense matrices, very large packings).
+- `compression = nothing` **(default)** — no compression; uncompressed datasets can be memory-mapped.
+  - Option: `compression = :gzip` uses gzip level 4, lossless, readable by every HDF5 installation.
+  - Packing files are small by default; compression pays off for large outputs (snapshots, dense matrices, very large packings).
+  - For details, see [Compression](#compression-compression) and [gzip compression](#gzip-compression).
 
 ---
 
 ### `pack(snapshots = …)`
 
 ```julia
-pack(
-    snapshots = nothing,    # (default)
-)
+pack(                      # run the packing
+    snapshots = nothing,   # no snapshots recorded during the run (default)
+)                          # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `snapshots = nothing` **(default)** — no snapshots recorded during the run. Option: `snapshots = Snapshots(every = interval)` where `every` is required (no default; a useful interval depends on run length). The snapshot array (frames × particles) is a multi-dimensional output; `pack()` warns at the start of the run and each such dataset carries the attribute `array_order = "column-major"`.
+- `snapshots = nothing` **(default)** — no snapshots recorded during the run.
+  - Option: `snapshots = Snapshots(every = interval)` where `every` is required (no default; a useful interval depends on run length).
+  - The snapshot array (frames × particles) is a multi-dimensional output; `pack()` warns at the start of the run and each such dataset carries the attribute `array_order = "column-major"`.
+  - For details, see [Snapshots and movie](#snapshots-and-movie).
 
 ---
 
 ### `pack(movie = …)`
 
 ```julia
-pack(
-    movie = nothing,    # (default)
-)
+pack(                  # run the packing
+    movie = nothing,   # no movie rendered (default)
+)                      # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `movie = nothing` **(default)** — no movie rendered. Option: `movie = Movie(path; every = interval)` where `every` is required (no default). `path` sets the output file; GIF or video format is chosen by the file extension.
+- `movie = nothing` **(default)** — no movie rendered.
+  - Option: `movie = Movie(path; every = interval)` where `every` is required (no default).
+  - `path` sets the output file; GIF or video format is chosen by the file extension.
+  - For details, see [Snapshots and movie](#snapshots-and-movie).
 
 ---
 
@@ -102,11 +120,11 @@ pack(
 ### The returned packing and the file
 
 ```julia
-packing = pack()
-write_packing(
-    "packing.h5",
-    packing
-)
+packing = pack()    # run the packing; the result stays in memory
+write_packing(      # write the packing to disk
+    "packing.h5",   # output path; HDF5 file
+    packing         # the Packing to write
+)                   # end of write_packing call
 ```
 
 `pack()` computes and returns; writing the packing is a separate call. The design doc
@@ -114,6 +132,9 @@ names the optional snapshot and movie recording (this page) as the exceptions; t
 optional `restart_file` of [§6](A-packing-that-does-not-converge) also writes during
 the run. `write_packing` writes one `Packing` to one file (two with
 `rattlers_file = true`).
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `write_packing("packing.h5", packing)` — write one `Packing` to one file ([file format](#file-format-hdf5)).
 
 ### What a file holds
 
@@ -257,11 +278,11 @@ of the dataset is exactly what you put in."
 ### File format: HDF5
 
 ```julia
-packing = pack()
-write_packing(
-    "packing.h5",
-    packing
-)
+packing = pack()    # run the packing; the result stays in memory
+write_packing(      # write the packing to disk
+    "packing.h5",   # output path; HDF5 file
+    packing         # the Packing to write
+)                   # end of write_packing call
 ```
 
 **Decision.** `pack()` returns a `Packing`; `write_packing` writes it, by default as
@@ -270,6 +291,8 @@ extras (time series, snapshots, matrices), with exact floating-point values. Eve
 also holds the full state for `restart_packing`
 ([§6](A-packing-that-does-not-converge)).
 
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `write_packing("packing.h5", packing)` — write the `Packing` as one HDF5 file, the default format.
 - MATLAB, Python and Julia read HDF5 without extra software: [MATLABh5read] `h5read`
   is built into MATLAB ("Introduced in R2011a"); [h5py] "Datasets are very similar to
   NumPy arrays."; [HDF5jl] Julia's JLD/JLD2 files "are still both regular HDF5 files
@@ -311,10 +334,10 @@ and each such dataset carries the attribute `array_order = "column-major"`.
 ### Rattlers file (`rattlers_file`)
 
 ```julia
-write_packing(
-    "packing.h5",
-    packing; rattlers_file = false
-)
+write_packing(                       # write the packing to disk
+    "packing.h5",                    # output path; HDF5 file
+    packing; rattlers_file = false   # the Packing to write; main file only, no second file
+)                                    # end of write_packing call
 ```
 
 **Decision.** When a rattler rule is applied (the default, [§9](Rattler-rules)),
@@ -323,20 +346,24 @@ the main datasets hold only the remaining particles, with their original ids.
 flag, in the same layout. With `rattlers = nothing` there is one file with every
 particle.
 
+- `write_packing(...)` — write the packing to disk.
+- `rattlers_file = false` — the default: the main file holds only the remaining particles ([settings](#write_packingrattlers_file--)).
 - **SoftPack choice.** Original ids let a reader match a particle in the main file to
   the same particle in the rattlers file and in the restart state.
 
 ### Compression (`compression`)
 
 ```julia
-write_packing(
-    "packing.h5",
-    packing; compression = nothing
-)
+write_packing(                       # write the packing to disk
+    "packing.h5",                    # output path; HDF5 file
+    packing; compression = nothing   # the Packing to write; datasets uncompressed
+)                                    # end of write_packing call
 ```
 
 **Decision.** No compression by default.
 
+- `write_packing(...)` — write the packing to disk.
+- `compression = nothing` — the default: datasets stay uncompressed ([settings](#write_packingcompression--)).
 - Packing files are small ([Worked numbers](#worked-numbers)), and uncompressed
   datasets can be memory-mapped: [HDF5jl] "This is possible only under particular
   conditions: when the dataset is an array of standard 'bits' types (e.g., Float64 or
@@ -347,20 +374,23 @@ write_packing(
 ### Snapshots and movie
 
 ```julia
-pack(
-    snapshots = nothing
-)
-pack(
-    movie = nothing
-)
+pack(                     # run the packing
+    snapshots = nothing   # no snapshots recorded during the run
+)                         # end of pack call
+pack(                     # run the packing
+    movie = nothing       # no movie rendered
+)                         # end of pack call
 ```
 
 **Decision.** No snapshots and no movie by default. `snapshots = Snapshots(every =
 interval)` records snapshots during the run; `movie = Movie(path; every = interval)`
 renders a GIF or video from them.
 
-- **SoftPack choice**: both cost time and disk. `every` has no default: a useful
-  interval depends on how long the run is ([Worked numbers](#worked-numbers)).
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `snapshots = nothing` — the default: no snapshots recorded ([settings](#packsnapshots--)).
+- `movie = nothing` — the default: no movie rendered ([settings](#packmovie--)).
+- **SoftPack choice**: both cost time and disk.
+  - `every` has no default: a useful interval depends on how long the run is ([Worked numbers](#worked-numbers)).
 
 ## Options
 
@@ -374,10 +404,10 @@ provenance and the restart state are written in CSV are not designed
 ### A second file with every particle
 
 ```julia
-write_packing(
-    "packing.h5",
-    packing; rattlers_file = true
-)
+write_packing(                      # write the packing to disk
+    "packing.h5",                   # output path; HDF5 file
+    packing; rattlers_file = true   # the Packing to write; also write a second file with every particle
+)                                   # end of write_packing call
 ```
 
 **Option.** Writes the main file (remaining particles) and a second file with every
@@ -385,33 +415,50 @@ particle plus a rattler flag. Use it to look at rattlers or to apply another rul
 `find_rattlers(packing, rule)` ([§9](Rattler-rules)) outside Julia. The second
 file's name is not designed.
 
+- `write_packing(...)` — write the packing to disk.
+- `rattlers_file = true` — also write a second file with every particle and a rattler flag.
+  - The second file's name is not designed yet ([Open questions](#open-questions)).
+  - For details, see [Rattlers file](#rattlers-file-rattlers_file) and [§9 Rattler rules](Rattler-rules).
+
 ### gzip compression
 
 ```julia
-write_packing(
-    "packing.h5",
-    packing; compression = :gzip
-)
+write_packing(                     # write the packing to disk
+    "packing.h5",                  # output path; HDF5 file
+    packing; compression = :gzip   # the Packing to write; lossless gzip, level 4
+)                                  # end of write_packing call
 ```
 
 **Option.** gzip level 4, lossless, readable by every HDF5 installation. Costs memory
 mapping ([derivation](#why-compressed-datasets-cannot-be-memory-mapped)). Worth it for
 large outputs: snapshots, dense matrices, very large packings.
 
+- `write_packing(...)` — write the packing to disk.
+- `compression = :gzip` — gzip level 4, lossless, readable by every HDF5 installation.
+  - It costs memory mapping ([derivation](#why-compressed-datasets-cannot-be-memory-mapped)).
+  - For details, see [Compression](#compression-compression).
+
 ### Snapshots and movie
 
 ```julia
-pack(
-    snapshots = Snapshots(every = 10^4
-))
-pack(
-    movie = Movie("run.gif"; every = 10^4
-))
+pack(                                       # run the packing
+    snapshots = Snapshots(every = 10^4      # record snapshots, one every 10^4
+))                                          # end of the Snapshots and pack calls
+pack(                                       # run the packing
+    movie = Movie("run.gif"; every = 10^4   # render a GIF to run.gif; every is required
+))                                          # end of the Movie and pack calls
 ```
 
 **Option.** `every` is required. The snapshot array (frames × particles) is a
 multi-dimensional output, so it is tagged `array_order = "column-major"` and announced
 at the start of the run.
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `snapshots = Snapshots(every = 10^4)` — record snapshots during the run.
+  - `every` is required.
+- `movie = Movie("run.gif"; every = 10^4)` — render a GIF to `run.gif`.
+  - `every` is required, and `path` sets the output file.
+  - For details, see [Snapshots and movie](#snapshots-and-movie).
 
 ### Formats that may come later
 
