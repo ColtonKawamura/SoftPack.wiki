@@ -166,6 +166,18 @@ Every particle before rattler removal is in the file as part of the restart stat
 ([§6](A-packing-that-does-not-converge)); the main per-particle datasets hold only
 the particles that remain.
 
+### The state a user function receives
+
+`convergence = my_test` ([§5](Convergence-criterion#any-function)) is called with a `RunState`, a read-only view of the run state ([§6](A-packing-that-does-not-converge)).
+
+- The view cannot change the run, and a write throws an error (**SoftPack choice**).
+- Per particle: `positions`, `velocities`, `rotations`, `spins`, `diameters` and `masses`.
+- Per particle, from the contacts: `forces` and `torques`, the net elastic force and torque $\mathbf F_i$, $\mathbf T_i$ of [§5](Convergence-criterion) (dashpot and drag forces are not included).
+- Per contact: the two particle indices (the wall for a wall contact), `overlaps`, `normal_forces` and `tangential_forces`.
+- The box: its side `L` and its `boundary` ([§2](Default-packing#walls)).
+- The run: `pressure` ($P$ of [§2](Default-packing#stress-and-pressure)), `step` (counted from the start of the packing) and `settings`.
+- The type and the field names are my choice and may be renamed in one pass.
+
 ### Units
 
 The defaults set the units: small diameter $d = 1$ (the mean diameter for

@@ -109,7 +109,7 @@ pack(                     # run the packing
 - `friction = nothing` **(default)** — frictionless contacts; only normal elastic forces act between particles.
   - For details, see [Frictionless contacts](#frictionless-contacts) and [§13](Friction-models).
 
-**SoftPack choice.** FIRE on a frictionless packing has a well-defined end state (a local energy minimum) and known geometric checks: the jamming packing fraction and $z \to 4$ in 2D ([Isostatic contact numbers](Default-packing#isostatic-contact-numbers)). Frictional packings depend on the preparation path ([§7](Algorithms-and-combinations)). Friction models are on [§13](Friction-models).
+**SoftPack choice.** FIRE on a frictionless packing has a well-defined end state (a stationary point of the energy, a minimum unless it is a saddle that [`RestartTest`](Convergence-criterion#restarttest) can detect) and known geometric checks: the jamming packing fraction and $z \to 4$ in 2D ([Isostatic contact numbers](Default-packing#isostatic-contact-numbers)). Frictional packings depend on the preparation path ([§7](Algorithms-and-combinations)). Friction models are on [§13](Friction-models).
 
 ---
 
@@ -214,7 +214,8 @@ pack(                              # run the packing
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `convergence = RelativeForce(...)` **(default)** — stop when every particle's net elastic force is small relative to the mean contact force and the pressure is within `pressure_tolerance` of the target.
+- `convergence = RelativeForce(...)` **(default)** — stop when every particle's net elastic force is small relative to the mean contact force.
+  - The pressure within `pressure_tolerance` of the target is checked after it, for every `convergence` option ([protocol](#packprotocol--)).
   - For details, see [§5 Convergence criterion](Convergence-criterion).
 - `tolerance = 1e-8` **(default)** — force residual threshold relative to $\langle f_n\rangle$,
 
@@ -778,12 +779,13 @@ pack(                                   # run the packing
   - So the scale $\langle f_n\rangle$ has a floor $f_\text{floor} = P_\text{target}\,d^{D-1}/10$, and the torque scale has the same floor times $\langle d\rangle$.
   - Without the floor the probe's minimization used its whole $2\times10^{6}$-step cap at the first contacts, with $P$ below $2\times10^{-17}$ and 5 to 12 contacts.
   - At the target the floor does not act: $\langle f_n\rangle \approx 1.1\times10^{-4}$ against $f_\text{floor} = 10^{-5}$.
-- The other `convergence` options are applied as written in [§5](Convergence-criterion) at the end of every step.
+- The other `convergence` options end the minimization as [§5](Convergence-criterion) says, each deciding rest at the trial box, and the band decides the rest.
+  - `RestartTest` runs its watch once, on the trial that lies in the band, before it is returned.
 - $\epsilon = 10^{-2}$ is a **SoftPack choice**, because the cost has no clear trend in $\epsilon$ and 1% steps keep each minimization close to the last.
   - Periodic, seed 1: 222 compression steps and 72 561 FIRE steps at $\epsilon = 0.003$, 88 and 67 242 at 0.01, 47 and 105 379 at 0.03, and 37 and 48 735 at 0.1.
   - The end packing changes with $\epsilon$ (packing fraction 0.8358 to 0.8417, no trend), so `strain_step` is recorded in every output ([§11](Outputs)).
 - `StokesDrag(during = :compression)` ([§8](Damping)) is on in every minimization of this protocol, for velocity and spin together, and goes off when the pressure first lies within the band.
-  - The run then minimizes once more with drag off until `convergence` holds.
+  - The run then minimizes once more with drag off until `convergence` holds, and `RestartTest` ([§5](Convergence-criterion)) then runs its watch.
   - If the pressure has left the band by then, the packing is returned with `converged = false`.
 - A restart needs the accepted state, $\epsilon$, the counts of accepted and rejected steps, and whether drag is on ([§6](A-packing-that-does-not-converge)).
 
@@ -815,7 +817,7 @@ pack(                    # run the packing
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `friction = nothing` — frictionless contacts ([friction](#packfriction--)).
-- **SoftPack choice.** FIRE on a frictionless packing has a well-defined end state (an energy minimum) and known checks: the jamming packing fraction and $z \to 4$ in 2D ([Isostatic contact numbers](#isostatic-contact-numbers)).
+- **SoftPack choice.** FIRE on a frictionless packing has a well-defined end state (a stationary point of the energy, a minimum unless it is a saddle that [`RestartTest`](Convergence-criterion#restarttest) can detect) and known checks: the jamming packing fraction and $z \to 4$ in 2D ([Isostatic contact numbers](#isostatic-contact-numbers)).
   - Frictional packings depend on the preparation path ([§7](Algorithms-and-combinations)).
   - Friction models are on [§13](Friction-models).
 

@@ -148,23 +148,24 @@ pack(                             # run the packing
 | Outcome | When | What `pack()` does | Restart file (if `restart_file` is set) |
 |---|---|---|---|
 | running | every step | integrates; saves the state when `every` is due | rewritten at each save (temporary file, then renamed over `path`) |
-| converged | the convergence test of [§5](Convergence-criterion) passes | returns the packing with `converged = true` | written at the stop |
+| converged | the `convergence` option of [§5](Convergence-criterion) holds and the pressure is in the band | returns the packing with `converged = true` | written at the stop |
 | not converged: step budget | `steps_max` steps done in this call | `:warn`: warning, returns `converged = false`; `:error`: throws | written at the stop |
 | not converged: FIRE uphill limit | more than `uphill_max = 2000` consecutive uphill FIRE steps ([§14](FIRE-settings)) | as for the step budget | written at the stop |
 | stopped from outside | time limit, crash, killed process | nothing is returned | the last complete periodic save |
 
-The same as pseudocode. The order of the checks inside a step is not designed yet; this
-is our reading of the decisions (**SoftPack note**):
+The same as pseudocode. The checks run in this order: the step, then the test of
+[§5](Convergence-criterion) on the state the step returns, and the same test once at
+step 0 of a restart (**SoftPack choice**):
 
 ```text
 state = restart_packing === nothing ? initial_state(settings, seed) : read_state(restart_packing)
 steps_this_call = 0
-status = :running
+status = (restart_packing !== nothing && converged(state)) ? :converged : :running   # step 0 of a restart is tested, §5
 while status == :running
     state, uphill_limit = step(state)               # FIRE or DampedDynamics, §7
     steps_this_call += 1
     if uphill_limit                      status = :uphill_max      # FIRE only, §14
-    elseif converged(state)              status = :converged       # §5
+    elseif converged(state)              status = :converged       # §5: the option holds and the pressure is in the band
     elseif steps_this_call == steps_max  status = :steps_max       # §5
     end
     if restart_file !== nothing && save_due(restart_file, state)   # steps or wall clock
@@ -596,9 +597,6 @@ $\gamma_t = 0.98\times2\sqrt{k_t\,M_t} = 0.462$ ($M_t = 1/6$) ([§8](Damping)).
   killed; the design doc relies on periodic saves only.
 - Whether `every` in steps counts from the start of the packing or of the call, and
   whether a wall-clock `every` restarts its clock in each job.
-- How the convergence test is ordered within a step, and whether it is evaluated at
-  step 0 of a restart (a converged packing restarted with the same tolerance would then
-  stop at once).
 - How the file lists wall contacts in the contact history is not designed; with `Walls(friction = true)` each carries a tangential spring ([§2](Default-packing#walls)).
 
 ## Related pages

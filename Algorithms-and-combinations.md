@@ -33,7 +33,7 @@ pack(                    # run the packing
 - `algorithm = FIRE()` **(default)** — [Fast Inertial Relaxation Engine](FIRE-settings); steers velocities toward the net force and zeroes them when motion turns uphill.
   - FIRE's own parameters are in [§14](FIRE-settings).
   - The `damping` and `drag` settings are in [§8](Damping).
-  - **SoftPack choice**: the default packing is frictionless ([§2](Default-packing)), where FIRE has a well-defined end state (a local minimum of $U$) and is fast — 1,332 steps on the frictionless probe against `DampedDynamics`'s 22,761 ([Worked numbers](#worked-numbers)).
+  - **SoftPack choice**: the default packing is frictionless ([§2](Default-packing)), where FIRE has a well-defined end state (a stationary point of $U$, a minimum unless it is a saddle) and is fast — 1,332 steps on the frictionless probe against `DampedDynamics`'s 22,761 ([Worked numbers](#worked-numbers)).
 
 ---
 
@@ -89,7 +89,7 @@ Use for frictional packings (the literature's method: [Xiong2019], [Santos2024],
 | Time step | starts at $t_\text{col}/50$, adapts between 0.02 and 10 times that | fixed, $t_\text{col}/50$ ([§12](Time-step)) |
 | Integrator | semi-implicit Euler (default) or velocity Verlet | not stated in the design doc |
 | Is the path a physical trajectory? | no | yes, of a damped mechanical system |
-| Frictionless end state | a local minimum of $U$ | a local minimum of $U$ |
+| Frictionless end state | a stationary point of $U$, a minimum unless it is a saddle | a stationary point of $U$, a minimum unless it is a saddle |
 | Frictional end state | a static state reached along FIRE's path: **non-standard** | a static state reached by damped motion: the literature's method |
 | Used for frictional packings by | none found (design doc, searched 2026-11-18) | [Xiong2019], [Santos2024], [Somfai2007], [Agnolin2007] |
 
@@ -203,7 +203,9 @@ $$\frac{dE}{dt} = -\dot{\mathbf q}^\top\boldsymbol\Gamma\,\dot{\mathbf q} - D \l
 
 $E$ can only fall, and motion stops only where the elastic forces and torques balance.
 Without friction $E = \tfrac12\dot{\mathbf q}^\top\mathbf M\dot{\mathbf q} + U$ is a Lyapunov
-function, and the rest state is a local minimum of $U$. With friction the rest state is
+function, and the rest state is a stationary point of $U$: a local minimum unless it is a
+saddle, which is non-generic and which `RestartTest`
+([§5](Convergence-criterion#restarttest)) can detect. With friction the rest state is
 any configuration with balanced forces and every contact inside its Coulomb cone; which
 one is reached depends on the path. **SoftPack note** (standard energy argument; the
 dashpot power is derived in [§8](Damping)).
@@ -261,7 +263,7 @@ contacts [36]." **SoftPack note** (our example; numbers computed).
   on every uphill step, moves positions back by $\tfrac12\Delta t\,\mathbf v$, and changes
   $\Delta t$ by factors 1.1 and 0.5.
 - Without friction this does not matter for the kind of end state: any path that ends
-  at rest ends at a local minimum of $U$ ([above](#power-and-energy-with-friction)).
+  at rest ends at a stationary point of $U$, a minimum unless it is a non-generic saddle ([above](#power-and-energy-with-friction)).
 - With friction it does.
   - The end state is one of a continuum of static states, selected by the slip history of every contact ([above](#the-same-configuration-different-forces)).
   - [Xiong2019]: "the number of contacts for MS packings of frictional disks is below the isostatic value z_iso = 4, and thus there are many solutions for the normal and tangential forces for each fixed network of interparticle contacts."
@@ -292,7 +294,8 @@ pack(                   # run the packing
 - FIRE: introduced in [Bitzek2006]; assessed and implemented in LAMMPS in [Guenole2020].
   - Its settings are in [§14](FIRE-settings).
 - The default packing is frictionless ([§2](Default-packing)), where FIRE has a
-  well-defined end state (an energy minimum) and known checks
+  well-defined end state (a stationary point of the energy, a minimum unless it is a
+  saddle) and known checks
   ([derivation](#power-and-energy-with-friction)).
 
 ### Any combination is allowed

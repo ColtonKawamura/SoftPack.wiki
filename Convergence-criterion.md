@@ -6,15 +6,19 @@ Status: design stage (no engine code yet).
 ## Summary
 
 `pack()` stops when the packing is in mechanical equilibrium at the target pressure.
-The default test, `RelativeForce`, has two parts. First, every particle's net force,
-and with friction its net torque, must be small compared with the typical contact
-force. Second, the contact pressure must be within `pressure_tolerance` of the target.
-The same rule applies to frictionless and frictional packings. The tolerance is
-relative to the mean contact force, so it means the same thing in any units and at
-any pressure. `steps_max` caps every run; a run that reaches it is returned unfinished
-(§6). The options are the Leiden absolute-acceleration rule (`LeidenAcceleration`), a
-kinetic-energy bound (`KineticEnergy`), a check that zeroes the velocities and watches
-whether motion comes back (`RestartTest`), or any user function.
+Two things must hold in the same state. First, the `convergence` option must say the
+packing is at rest at the current box; the default, `RelativeForce`, asks that every
+particle's net force, and with friction its net torque, be small compared with the
+typical contact force. Second, the contact pressure must be within `pressure_tolerance`
+of the target; the compression protocol checks it after every minimization, so it
+applies to every option, a user function included. The same rule applies to
+frictionless and frictional packings. The tolerance is relative to the mean contact
+force, so it means the same thing in any units and at any pressure. `steps_max` caps
+every run; a run that reaches it is returned unfinished (§6). The options are the
+Leiden absolute-acceleration rule (`LeidenAcceleration`) and any user function, which
+replace the force test, and a kinetic-energy bound (`KineticEnergy`) and a check that
+zeroes the velocities and watches whether motion comes back (`RestartTest`), which add
+to it. The option is tested at the end of every step and at step 0 of a restart.
 
 ## Settings
 
@@ -31,7 +35,8 @@ pack(                              # run the packing
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `convergence = RelativeForce(...)` **(default)** — stop when every particle's net elastic force is below `tolerance` times the mean contact force, and the pressure is within `pressure_tolerance` of the target.
+- `convergence = RelativeForce(...)` **(default)** — stop when every particle's net elastic force is below `tolerance` times the mean contact force.
+  - The pressure check is separate and applies to every option ([pressure_tolerance](#pressure_tolerance)).
   - With friction, also checks that every net torque is below `tolerance` times $\langle f_n\rangle\langle d\rangle$.
   - For details, see [Force and torque test](#force-and-torque-test-relativeforce).
 - `tolerance = 1e-8` **(default)** — force residual threshold relative to $\langle f_n\rangle$,
@@ -51,7 +56,7 @@ pack(                            # run the packing
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `pressure_tolerance = 1e-4` **(default)** — accept only when the contact pressure is within a relative band of the target,
+- `pressure_tolerance = 1e-4` **(default)** — accept only when the contact pressure is within a relative band of the target, whatever `convergence` option ended the minimization,
 
 $$\left|P - P_\text{target}\right| \le \epsilon_P\,P_\text{target}$$
 
@@ -86,6 +91,7 @@ pack(                                   # run the packing
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `convergence = LeidenAcceleration(...)` — stop when every particle's translational acceleration is below `tolerance`.
+  - It replaces the force test of `RelativeForce`, and the pressure check still follows.
 - `tolerance = 1e-10` — acceleration threshold in Leiden reduced units,
 
 $$\max_i \frac{\left|\mathbf F_i\right|}{m_i} < a_\text{tol}$$
@@ -99,18 +105,18 @@ $$\max_i \frac{\left|\mathbf F_i\right|}{m_i} < a_\text{tol}$$
 ```julia
 pack(                              # run the packing
     convergence = KineticEnergy(   # stop on a small mean kinetic energy
-        tolerance = 1e-8,          # kinetic-energy threshold relative to P d^D
+        tolerance = 1e-8,          # kinetic-energy threshold relative to P_target d^D
     ),                             # end of KineticEnergy call
 )                                  # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `convergence = KineticEnergy(...)` — stop when the mean kinetic energy per particle is below `tolerance` times $P\,d^{D}$.
-- `tolerance = 1e-8` — kinetic-energy threshold relative to $P\,d^{D}$,
+- `convergence = KineticEnergy(...)` — stop when the `RelativeForce` test holds and the mean kinetic energy per particle is below `tolerance` times $P_\text{target}\,d^{D}$.
+- `tolerance = 1e-8` — kinetic-energy threshold relative to $P_\text{target}\,d^{D}$,
 
-$$\frac{1}{N}\sum_i \tfrac12 m_i\left|\mathbf v_i\right|^2 < \epsilon_K\,P\,d^{D}$$
+$$\frac{1}{N}\sum_i \tfrac12 m_i\left|\mathbf v_i\right|^2 < \epsilon_K\,P_\text{target}\,d^{D}$$
 
-The [Agnolin2007] value; [Xiong2019] stop on a maximum per-disk kinetic energy of $10^{-20}$ (SoftPack's test uses the mean, which is never larger). Used alone this test can pass while forces are far from balanced — in one FIRE probe, unbalanced forces up to $0.22\langle f_n\rangle$ passed the kinetic-energy test 5,000 steps before the force test passed. [Agnolin2007] combine it with the force and stress bounds.
+The [Agnolin2007] value; [Xiong2019] stop on a maximum per-disk kinetic energy of $10^{-20}$ (SoftPack's test uses the mean, which is never larger). Used alone this test can pass while forces are far from balanced — in one FIRE probe, unbalanced forces up to $0.22\langle f_n\rangle$ passed the kinetic-energy test 5,000 steps before the force test passed. That is why this option also requires the `RelativeForce` test, at its default tolerance $10^{-8}$ and with no keyword of its own (another pair of tolerances is a user function), as [Agnolin2007] combine it with the force and stress bounds. $P_\text{target}$ replaces the measured $P$ because $P$ is 0 before the first contact; at the target the two agree to $\epsilon_P$, and [Agnolin2007]'s $P$ is the prescribed value.
 
 ---
 
@@ -123,7 +129,10 @@ pack(                              # run the packing
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `convergence = RestartTest()` — zero all velocities, then accept only if neither the kinetic energy nor the unbalanced forces grow back.
+- `convergence = RestartTest()` — end every minimization with the `RelativeForce` test, then once, on the final packing, zero all velocities and accept only if neither the kinetic energy nor the unbalanced forces grow back.
+  - The watch runs once, after the force test and the pressure band hold, because it needs about 2,100 steps and has no threshold that could end a minimization.
+  - If anything grows back, the packing is not accepted and the run continues from the state where the watch ended.
+  - Every step of the watch counts toward `steps_max`.
   - No sub-keywords.
 
 [Agnolin2007]: "On setting all velocities to zero, it is observed that the sample does not regain kinetic energy beyond that value, while the unbalanced force level does not increase. We have thus a stable equilibrium state." The test distinguishes a true energy minimum from a saddle point (no force test alone can do this): a saddle has a direction of negative curvature along which kinetic energy grows exponentially. The natural watch time is a quarter period of the softest mode: $\pi/(2\omega_\text{min}) \approx 92.6\,\tau$ or about 2,100 default steps on the probe packing.
@@ -168,14 +177,19 @@ out-of-plane component). Without friction every $\mathbf f_t$ is zero, so every
 $\mathbf T_i$ is zero. Dashpot and drag forces are not included: the test is on the
 elastic forces, which are all that remain once the packing is at rest.
 
-### The default test
+### The stop rule
 
-With $\epsilon_F$ = `tolerance` and $\epsilon_P$ = `pressure_tolerance`, `pack()`
-reports `converged = true` when all of these hold:
+`pack()` reports `converged = true` when two things hold in the same state. The first is
+the test of the `convergence` option, which decides rest at the current box. With
+$\epsilon_F$ = `tolerance`, the default `RelativeForce` is
 
 $$\max_i \left|\mathbf F_i\right| < \epsilon_F\,\langle f_n\rangle,$$
 
-$$\max_i \left|\mathbf T_i\right| < \epsilon_F\,\langle f_n\rangle\,\langle d\rangle \quad \text{(with friction)},$$
+$$\max_i \left|\mathbf T_i\right| < \epsilon_F\,\langle f_n\rangle\,\langle d\rangle \quad \text{(with friction)}.$$
+
+The second is the pressure band, with $\epsilon_P$ = `pressure_tolerance`. The
+compression protocol reads $P$ after every minimization, so the band applies to every
+option,
 
 $$\left|P - P_\text{target}\right| \le \epsilon_P\,P_\text{target},$$
 
@@ -187,25 +201,36 @@ If $10^7$ steps (`steps_max`) pass first, the run stops with `converged = false`
 
 ### The options' tests
 
+Each option decides rest only, and the pressure band above applies after it. The option
+is tested at the end of every step, after the position and velocity update, and at step
+0 of a restart, so a converged packing restarted with the same settings stops at once.
+A state whose velocities a FIRE reset has just zeroed is never tested ([what a
+kinetic-energy test measures](#what-a-kinetic-energy-test-measures)).
+
 **`LeidenAcceleration`.** With $a_\text{tol}$ = `tolerance`, every particle's
 acceleration must be below $a_\text{tol}$. For the translational part this is
 
 $$\max_i \frac{\left|\mathbf F_i\right|}{m_i} < a_\text{tol}.$$
 
-**`KineticEnergy`.** With $\epsilon_K$ = `tolerance`, the mean kinetic energy per
-particle must satisfy
+It replaces the force test of `RelativeForce`.
 
-$$\frac{1}{N}\sum_i E_i^\text{kin} < \epsilon_K\,P\,d^{D}, \qquad E_i^\text{kin} = \tfrac12 m_i\left|\mathbf v_i\right|^2,$$
+**`KineticEnergy`.** With $\epsilon_K$ = `tolerance`, the `RelativeForce` test (default
+tolerance) must hold and the mean kinetic energy per particle must satisfy
 
-with $\mathbf v_i$ the velocity of particle $i$. Whether the spin energy
+$$\frac{1}{N}\sum_i E_i^\text{kin} < \epsilon_K\,P_\text{target}\,d^{D}, \qquad E_i^\text{kin} = \tfrac12 m_i\left|\mathbf v_i\right|^2,$$
+
+with $\mathbf v_i$ the velocity of particle $i$ and $P_\text{target}$ in place of the
+measured $P$, which is 0 before the first contact. Whether the spin energy
 $\tfrac12 I_i\,\omega_i^2$ ($\omega_i$ the spin) is included is not stated in the design
 doc; see [Open questions](#open-questions).
 
-**`RestartTest`.** Set every velocity to zero, keep running, and accept if neither the
-kinetic energy nor the unbalanced forces grow back.
+**`RestartTest`.** The `RelativeForce` test (default tolerance) ends every minimization.
+Once, on the final packing, set every velocity to zero, keep running, and accept if
+neither the kinetic energy nor the unbalanced forces grow back.
 
-**Any function.** `pack()` calls it with the packing state and stops when it returns
-`true`.
+**Any function.** `pack()` calls `my_test(state)` with a read-only `RunState`
+([§11](Outputs#the-state-a-user-function-receives)) and a `true` ends the current
+minimization, not the run. It replaces the force test.
 
 ## Derivations
 
@@ -258,6 +283,7 @@ Two consequences:
 
 - At acceptance the pressure test holds, so $P > 0$ and $\langle f_n\rangle > 0$: the
   relative test is never divided by zero on an accepted packing.
+- During the compression with no contact, $\langle f_n\rangle$ is $0/0$ and is read as 0, so the floor of [the defaults below](#force-and-torque-test-relativeforce) sets the scale and the test holds when every force is zero.
 - [Agnolin2007]'s force tolerance $10^{-4}a^2P$ is, with $z \approx 6$ and
   $\Phi \approx 0.64$, $10^{-4} \times z\Phi/\pi \approx 1.22\times10^{-4}\,\langle f_n\rangle$:
   their rule is a relative tolerance of about $10^{-4}$ in SoftPack's form.
@@ -367,15 +393,18 @@ $\mathbf v = 0$ gives $\mathbf v_i = \Delta t\,\mathbf F_i/m_i$, so with equal m
 $$\frac1N\sum_i E_i^\text{kin} = \frac{\Delta t^2}{2m}\,\frac1N\sum_i|\mathbf F_i|^2,$$
 
 and the kinetic-energy test passes whenever the root-mean-square force is below
-$\sqrt{2m\,\epsilon_K P\,d^D}/\Delta t$. At the defaults ($\epsilon_K = 10^{-8}$,
-$P = 10^{-4}$, $d = 1$, $m = 1$, starting step $\Delta t = 0.0444\,\tau$) that is
+$\sqrt{2m\,\epsilon_K P_\text{target}\,d^D}/\Delta t$. At the defaults ($\epsilon_K = 10^{-8}$,
+$P_\text{target} = 10^{-4}$, $d = 1$, $m = 1$, starting step $\Delta t = 0.0444\,\tau$) that is
 $3.2\times10^{-5} \approx 0.28\,\langle f_n\rangle$; at FIRE's smallest step
 ($0.02\,\Delta t$) it is about $14\,\langle f_n\rangle$. **SoftPack note** (our derivation).
 In one FIRE minimization of the probe system (6,871 steps, ending at
 $P = 1.19\times10^{-4}$), the kinetic-energy test alone was met at 1,425 steps at which
 the force test failed, with $\max_i|\mathbf F_i|$ up to $0.22\,\langle f_n\rangle$. This is
 why [Agnolin2007] use the kinetic-energy bound together with the force and stress
-bounds, not instead of them.
+bounds, not instead of them. `KineticEnergy` therefore requires the `RelativeForce` test
+as well, and that test is the tighter one: at FIRE's largest step ($10\,\Delta t$) the
+kinetic bound alone allows an rms force of about $0.03\,\langle f_n\rangle$, against
+$10^{-8}\langle f_n\rangle$ for the force test. **SoftPack note** (our derivation).
 
 ### What the restart test measures
 
@@ -449,8 +478,8 @@ pack(                                              # run the packing
 ```
 
 **Decision.** Converged when $\max_i|\mathbf F_i| < \epsilon_F\langle f_n\rangle$ and, with
-friction, $\max_i|\mathbf T_i| < \epsilon_F\langle f_n\rangle\langle d\rangle$, together with the
-pressure test below. One rule for frictionless and frictional packings.
+friction, $\max_i|\mathbf T_i| < \epsilon_F\langle f_n\rangle\langle d\rangle$, with the
+pressure test below applied after it, as for every option. One rule for frictionless and frictional packings.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `convergence = RelativeForce(tolerance = 1e-8)` — stop when the largest net force is below `tolerance` times the mean contact force ([RelativeForce](#relativeforcetolerance--)).
@@ -475,6 +504,7 @@ pressure test below. One rule for frictionless and frictional packings.
   - With no contact, $\langle f_n\rangle = 0$ and the test could never hold, and with a few contacts it asks for forces below round-off ([Floating-point floor](#floating-point-floor-of-the-force-residual)).
   - The floor is $f_\text{floor} = P_\text{target}\,d^{D-1}/10$, and for torques the same floor times $\langle d\rangle$, so the test reads $\max_i\lvert\mathbf F_i\rvert < \epsilon_F\max(\langle f_n\rangle, f_\text{floor})$.
   - At the target pressure the floor does not act: $\langle f_n\rangle \approx 1.1\times10^{-4}$ against $f_\text{floor} = 10^{-5}$.
+  - With no contact, $\langle f_n\rangle$ is $0/0$ and is read as 0, so the floor sets the scale and the test holds when every force is zero.
 
 ### Pressure test (`pressure_tolerance`)
 
@@ -489,6 +519,7 @@ contact pressure of §2.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `pressure_tolerance = 1e-4` — accept only when the pressure is within this relative tolerance of the target ([pressure_tolerance](#pressure_tolerance)).
+- It applies to every `convergence` option, because the compression protocol reads $P$ after every minimization ([§2](Default-packing#isotropic-compression)).
 - The [Agnolin2007] value above (stress equal to P "with relative error smaller than 10^-4").
   - [Gilabert2007] use the same $10^{-4}$ level for the pressure, scaled by their typical force $F_1$: [Gilabert2007] "the difference between imposed and measured pressure is less than 10^-4 F_1/a", which is $10^{-4}P$ for cohesionless particles (derivation above).
 - Elastic forces only, as in §2: [Agnolin2007] stop when "the elastic contributions to
@@ -551,21 +582,23 @@ $P = 10^{-4}$ value is $8.5\times10^{-7}$. **SoftPack note** (our conversion).
 
 ```julia
 pack(                                              # run the packing
-    convergence = KineticEnergy(tolerance = 1e-8   # mean kinetic energy below 1e-8 P d^D
+    convergence = KineticEnergy(tolerance = 1e-8   # force test and mean kinetic energy below 1e-8 P_target d^D
 ))                                                 # end of the KineticEnergy and pack calls
 ```
 
-**Decision.** The option's default: the mean kinetic energy per particle below
-$\epsilon_K\,P\,d^{D}$ ($N$ the number of particles, $d$ the small diameter, $D$ the
+**Decision.** The option's default: the `RelativeForce` test holds and the mean kinetic
+energy per particle is below $\epsilon_K\,P_\text{target}\,d^{D}$ ($N$ the number of particles, $d$ the small diameter, $D$ the
 dimension). At the defaults the bound is $10^{-12}$ per particle.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `convergence = KineticEnergy(tolerance = 1e-8)` — stop when the mean kinetic energy per particle is below the tolerance times $P\,d^{D}$ ([KineticEnergy](#kineticenergytolerance--)).
+- `convergence = KineticEnergy(tolerance = 1e-8)` — stop when the `RelativeForce` test holds and the mean kinetic energy per particle is below the tolerance times $P_\text{target}\,d^{D}$ ([KineticEnergy](#kineticenergytolerance--)).
 - The [Agnolin2007] value above; [Xiong2019] stop each minimization on a maximum per-disk kinetic energy: [Xiong2019] "Energy minimization is terminated when K_max < 10^-20, where K_max is the maximum kinetic energy of one of the disks."
   - SoftPack's test uses the mean, which is never larger than the maximum, so it is the looser of the two forms.
 - What it changes: it bounds motion, not force balance.
   - Used alone it can pass while forces are far from balanced, for example right after a FIRE velocity reset (derivation above: unbalanced forces up to $0.22\langle f_n\rangle$ passed it in our probe).
   - [Agnolin2007] combine it with the force and stress bounds.
+  - So this option requires the `RelativeForce` test at its default tolerance too, with no keyword of its own (**SoftPack choice**).
+  - $P_\text{target}$ replaces the measured $P$, which is 0 before the first contact, and at the target the two agree to $\epsilon_P$.
 - When to use it: as an extra check of rest in damped dynamics, or to match
   minimizations stopped on kinetic energy such as [Xiong2019]'s.
 
@@ -573,36 +606,45 @@ dimension). At the defaults the bound is $10^{-12}$ per particle.
 
 ```julia
 pack(                            # run the packing
-    convergence = RestartTest(   # zero all velocities; accept if nothing grows back
+    convergence = RestartTest(   # force test, then once zero all velocities; accept if nothing grows back
 ))                               # end of the RestartTest and pack calls
 ```
 
-**Decision.** The option: zero all velocities, then check that the kinetic energy and
-the unbalanced forces do not grow back. It has no settings.
+**Decision.** The option: the `RelativeForce` test ends every minimization, and once,
+on the final packing, zero all velocities and check that the kinetic energy and the
+unbalanced forces do not grow back. It has no settings.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `convergence = RestartTest()` — zero all velocities, then accept only if nothing grows back ([RestartTest](#restarttest)).
+- `convergence = RestartTest()` — end every minimization with the `RelativeForce` test, then once zero all velocities and accept only if nothing grows back ([RestartTest](#restarttest)).
 - [Agnolin2007] "On setting all velocities to zero, it is observed that the sample does not regain kinetic energy beyond that value, while the unbalanced force level does not increase."
   - They conclude: [Agnolin2007] "We have thus a stable equilibrium state."
 - What it adds: a stability check.
   - It tells a minimum from a saddle, which no force test can, and bounds the excess energy $\Delta U$ (derivation above).
 - How long to watch is not set; the quarter period of the softest mode is the natural
   scale ([Open questions](#open-questions)).
+- When it runs: once, on the final packing, after the force test and the pressure band hold with drag off ([§2](Default-packing#isotropic-compression)).
+  - Once, because the watch takes about 2,100 steps on the probe packing and has no threshold that could end a minimization (**SoftPack choice**).
+  - If anything grows back, the packing is not accepted and the run continues from the state where the watch ended (**SoftPack choice**).
+  - Every step of the watch counts toward `steps_max`.
 
 ### Any function
 
 ```julia
 pack(                       # run the packing
     convergence = my_test   # your own test function
-)                           # my_test(state) returns true when the run is done
+)                           # my_test(state) returns true when the packing is at rest
 ```
 
-**Option.** Any function of the packing state that returns true when done
-(**SoftPack choice**, so convergence tests are plug-ins like rattler rules, §9).
+**Option.** Any function of the run state that returns true when the packing is at rest
+at the current box (**SoftPack choice**, so convergence tests are plug-ins like rattler
+rules, §9).
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `convergence = my_test` — any function of the packing state that returns true when done.
+- `convergence = my_test` — any function of the run state that returns true when the packing is at rest.
   - Convergence tests are plug-ins, like rattler rules ([§9 Rattler rules](Rattler-rules)).
+  - `state` is a read-only `RunState` whose fields are listed in [§11](Outputs#the-state-a-user-function-receives), so the function cannot change the run.
+  - It is called at the end of every step, so it should be cheap.
+  - A `true` ends the current minimization, not the run, and the pressure band still has to hold.
 
 ## Worked numbers
 
@@ -620,7 +662,7 @@ adjusting the packing fraction.
 | Torque threshold $\epsilon_F\langle f_n\rangle\langle d\rangle$ | $1.41\times10^{-12}$ | probe |
 | $z$ (all particles), $z$ (13 rattlers removed), $\varphi$ | 3.84, 4.04, 0.8418 | probe |
 | Pressure window at the defaults | $\lvert P - 10^{-4}\rvert \le 10^{-8}$ | $\epsilon_P P_\text{target}$ |
-| Kinetic-energy bound per particle (`KineticEnergy` defaults) | $10^{-12}$ | $\epsilon_K P d^D$ |
+| Kinetic-energy bound per particle (`KineticEnergy` defaults) | $10^{-12}$ | $\epsilon_K P_\text{target} d^D$ |
 | Softest vibration frequency ($\mathbf K$; $\mathbf K_0$) | $0.0170/\tau$; $0.0211/\tau$ | probe |
 | Contact-force error over net-force residual (softest mode) | 73.6 (2-norm), 55.6 (largest single contact) | probe |
 | Energy error at $\epsilon_F = 10^{-8}$ (worst case) | $\Delta U/U \le 1.2\times10^{-13}$ | derivation + probe |
@@ -634,15 +676,13 @@ adjusting the packing fraction.
 - `tolerance = 1e-8` is provisional, to be timed on frictional packings (design doc).
 - `Float64` floor: at low pressure and large $N$ the default tolerance can be below what `Float64` positions allow (table above).
   - The design doc does not say what happens then; the run would end at `steps_max` with `converged = false`. **SoftPack note.**
-- The design doc does not say whether a non-default `convergence` (`KineticEnergy`, `RestartTest`, a user function) replaces the force test or is added to it, nor whether the pressure test still applies.
-  - `KineticEnergy` alone is unreliable with FIRE (derivation above).
 - `LeidenAcceleration`: whether angular accelerations $|\mathbf T_i|/I_i$ also count.
 - `KineticEnergy`: whether spin energy counts, and what "the small diameter" $d$ is for
   `UniformPolydisperse` or user-given diameters (the torque test uses
   $\langle d\rangle$ instead).
 - `RestartTest`: how long to watch, and what "does not grow back" means numerically.
-- How often the test is evaluated (every step or every few steps), and whether it is
-  evaluated before or after a FIRE velocity reset.
+- Whether `KineticEnergy` and `RestartTest` need a keyword for their `RelativeForce` tolerance (none for now).
+- The `RunState` type and the names of its fields are provisional ([§11](Outputs#the-state-a-user-function-receives)).
 - How `LeidenAcceleration`, `KineticEnergy` and `RestartTest` behave as the stop rule after every compression step ([§2](Default-packing#isotropic-compression)) has not been run; only `RelativeForce` was probed.
 
 ## Related pages
