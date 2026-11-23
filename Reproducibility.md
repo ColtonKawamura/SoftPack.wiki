@@ -20,13 +20,17 @@ code that made it.
 ### `seed`
 
 ```julia
-pack(
-    seed = 1,    # (default)
-)
+pack(           # run the packing
+    seed = 1,   # seed of the StableRNG random generator (default)
+)               # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `seed = 1` **(default)** — seed for the `StableRNG` pseudorandom number generator (StableRNGs.jl); all random draws in `pack()` come from one generator seeded with this value. **SoftPack choice**, so `pack()` with no arguments always gives the same packing. `StableRNG` requires explicit seeding [StableRNGs]; the allowed range is $0 \le \texttt{seed} \le 2^{64}-1$.
+- `seed = 1` **(default)** — seed for the `StableRNG` pseudorandom number generator (StableRNGs.jl), and all random draws in `pack()` come from one generator seeded with this value.
+  - **SoftPack choice**, so `pack()` with no arguments always gives the same packing.
+  - `StableRNG` requires explicit seeding [StableRNGs].
+  - The allowed range is $0 \le \texttt{seed} \le 2^{64}-1$.
+  - For details, see [Seed (`seed`)](#seed-seed) and [Generator (`StableRNG`)](#generator-stablerng).
 
 ---
 
@@ -34,11 +38,10 @@ pack(
 
 ### What is random in `pack()`
 
-- The diameters, when they are drawn from `particles_size_distribution`
-  ([§3](Particle-size-distribution-and-length-unit)). With
-  `particles_diameters` given, or `Monodisperse`, no diameter is random.
-- The initial state from which `pack()` compresses to the target pressure. It is not
-  designed yet (design doc, status line), so its random draws are not specified.
+- The diameters, when they are drawn from `particles_size_distribution` ([§3](Particle-size-distribution-and-length-unit)).
+  - With `particles_diameters` given, or `Monodisperse`, no diameter is random.
+- The initial state from which `pack()` compresses to the target pressure.
+  - It is not designed yet (design doc, status line), so its random draws are not specified.
 
 All of them come from one generator created from `seed`. Retrying a failed run with
 other seeds is the caller's job ([§6](A-packing-that-does-not-converge)).
@@ -80,13 +83,12 @@ guarantee for restarts: "on the same machine and versions".
 
 ### Two levels of reproducibility
 
-1. **Same random numbers on every Julia version.** Guaranteed by StableRNGs within a
-   major version of the package ([Generator](#generator-stablerng)). This fixes the
-   diameters and the initial state.
-2. **Same final packing, bit for bit.** Expected only with the same SoftPack version,
-   Julia version and machine. LAMMPS describes the same limit for its restarts:
-   [LAMMPSreadrestart] "Several things can prevent exact restarts due to round-off
-   effects, in which case the trajectories in the 2 runs will slowly diverge."
+1. **Same random numbers on every Julia version.**
+   - Guaranteed by StableRNGs within a major version of the package ([Generator](#generator-stablerng)).
+   - This fixes the diameters and the initial state.
+2. **Same final packing, bit for bit.**
+   - Expected only with the same SoftPack version, Julia version and machine.
+   - LAMMPS describes the same limit for its restarts: [LAMMPSreadrestart] "Several things can prevent exact restarts due to round-off effects, in which case the trajectories in the 2 runs will slowly diverge."
 
 Level 1 follows from the generator being plain integer arithmetic defined inside the
 package (the formulas above), not Julia's default RNG. Level 2 cannot follow from the
@@ -116,27 +118,25 @@ ensemble statistics has not been studied ([Open questions](#open-questions)).
 ### Seed (`seed`)
 
 ```julia
-pack(
-    seed = 1
-)
+pack(          # run the packing
+    seed = 1   # seed of the StableRNG random generator (default)
+)              # end of pack call
 ```
 
 **Decision.** The default seed is 1.
 
-- **SoftPack choice**, so `pack()` with no arguments gives the same packing every time.
-- `StableRNG` has no default seed of its own: [StableRNGs] "Currently, this RNG requires
-  explicit seeding (in the constructor or via `Random.seed!`), i.e. no random seed will
-  be chosen for the user as is the case in e.g. `MersenneTwister()`."
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `seed = 1` **(default)** — the seed of the `StableRNG` generator behind every random draw in `pack()` ([Generator](#generator-stablerng)).
+  - **SoftPack choice**, so `pack()` with no arguments gives the same packing every time.
+  - `StableRNG` has no default seed of its own: [StableRNGs] "Currently, this RNG requires explicit seeding (in the constructor or via `Random.seed!`), i.e. no random seed will be chosen for the user as is the case in e.g. `MersenneTwister()`."
 
 ### Generator (`StableRNG`)
 
 **Decision.** Seeds use StableRNGs.jl, so the random numbers for a seed are the same on
 every Julia version.
 
-- Julia's own generators may change their streams: [JuliaRandom] "a minor release of
-  Julia (e.g. 1.3 to 1.4) *may change* the sequence of pseudorandom numbers generated
-  from a specific seed." The manual gives the reason: "Rationale: guaranteeing that
-  pseudorandom streams never change prohibits many algorithmic improvements."
+- Julia's own generators may change their streams: [JuliaRandom] "a minor release of Julia (e.g. 1.3 to 1.4) *may change* the sequence of pseudorandom numbers generated from a specific seed."
+  - The manual gives the reason: "Rationale: guaranteeing that pseudorandom streams never change prohibits many algorithmic improvements."
 - The manual points to StableRNGs for stable streams: [JuliaRandom] "Software tests
   that rely on *specific* 'random' data should also generally either save the data,
   embed it into the test code, or use third-party packages like StableRNGs.jl."
@@ -145,10 +145,8 @@ every Julia version.
   of random numbers across Julia versions." and "The `StableRNG` type provided by this
   package strives for stability, but if bugs which require breaking this promise are
   found, a new major version will be released with the fix."
-- Only part of the API is stable: [StableRNGs] "The stable (guaranteed) API is"
-  construction, seeding, `rand`, `randn` and `randexp` for the standard bit types, their
-  array versions, `rand(rng, ::AbstractArray)`, `shuffle` and `randperm`. SoftPack's
-  draws must use only these calls, and in a fixed order. **SoftPack note.**
+- Only part of the API is stable: [StableRNGs] "The stable (guaranteed) API is" construction, seeding, `rand`, `randn` and `randexp` for the standard bit types, their array versions, `rand(rng, ::AbstractArray)`, `shuffle` and `randperm`.
+  - SoftPack's draws must use only these calls, and in a fixed order. **SoftPack note.**
 
 ### Provenance record
 
@@ -158,25 +156,23 @@ version, the seed and the RNG. Together with every setting
 every particle's diameter and mass ([§3](Particle-size-distribution-and-length-unit),
 [§4](Mass)), this identifies how the packing was made.
 
-- The Julia manual's advice for exact reproducibility is to keep the data and the
-  versions: [JuliaRandom] "If you need to guarantee exact reproducibility of random
-  data, it is advisable to simply *save the data* (e.g. as a supplementary attachment
-  in a scientific publication). (You can also, of course, specify a particular Julia
-  version and package manifest, especially if you require bit reproducibility.)" The
-  output file is that saved data ([§11](Outputs)).
+- The Julia manual's advice for exact reproducibility is to keep the data and the versions: [JuliaRandom] "If you need to guarantee exact reproducibility of random data, it is advisable to simply *save the data* (e.g. as a supplementary attachment in a scientific publication). (You can also, of course, specify a particular Julia version and package manifest, especially if you require bit reproducibility.)"
+  - The output file is that saved data ([§11](Outputs)).
 - The git commit identifies code between releases; the SoftPack version alone does not.
   **SoftPack choice.**
 
 ## Options
 
 ```julia
-pack(
-    seed = 42
-)
+pack(           # run the packing
+    seed = 42   # another allowed seed gives another packing
+)               # end of pack call
 ```
 
-Any allowed seed gives another packing from the same distribution of packings. There
-is no option to choose another generator.
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `seed = 42` — any allowed seed gives another packing from the same distribution of packings.
+  - The allowed range is $0 \le \texttt{seed} \le 2^{64}-1$ ([Seed range](#open-questions)).
+  - There is no option to choose another generator ([Generator](#generator-stablerng)).
 
 ## Worked numbers
 
@@ -198,18 +194,15 @@ must not change when Julia is upgraded.
 
 ## Open questions
 
-- **Seed range.** The design doc's §0 allows "any integer"; `StableRNG` rejects
-  negative seeds and seeds above $2^{64}-1$. Whether `pack()` checks the seed itself or
-  maps other integers into the allowed range is not designed.
-- **Seeds for an ensemble.** Consecutive seeds give related streams
-  ([derivation](#consecutive-seeds-give-related-streams)). Options include drawing
-  per-run seeds from one master `StableRNG`, or scrambling the seed before use. Not
-  designed; to be checked against ensemble statistics.
-- **What "RNG" records.** Whether the record includes the StableRNGs package version,
-  which changes when the stream changes (new major version).
-- **Order of draws.** Which quantities are drawn first (diameters, then the initial
-  state) is part of SoftPack's own stream; changing it changes every packing for a
-  given seed. It depends on the initial state, which is not designed.
+- **Seed range.** The design doc's §0 allows "any integer".
+  - `StableRNG` rejects negative seeds and seeds above $2^{64}-1$.
+  - Whether `pack()` checks the seed itself or maps other integers into the allowed range is not designed.
+- **Seeds for an ensemble.** Consecutive seeds give related streams ([derivation](#consecutive-seeds-give-related-streams)).
+  - Options include drawing per-run seeds from one master `StableRNG`, or scrambling the seed before use.
+  - Not designed; to be checked against ensemble statistics.
+- **What "RNG" records.** Whether the record includes the StableRNGs package version, which changes when the stream changes (new major version).
+- **Order of draws.** Which quantities are drawn first (diameters, then the initial state) is part of SoftPack's own stream; changing it changes every packing for a given seed.
+  - It depends on the initial state, which is not designed.
 - **Threads.** Whether a run gives the same packing with a different number of threads
   (summation order) is not specified.
 
