@@ -33,7 +33,8 @@ pack(                                           # run the packing
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `particles_size_distribution = Bidisperse(...)` **(default)** — 50:50 mixture of two diameters in a fixed ratio; each particle is independently small with probability `fraction_small`. The two-size mixture prevents crystallization in 2D [OHern2003].
+- `particles_size_distribution = Bidisperse(...)` **(default)** — 50:50 mixture of two diameters in a fixed ratio, with $N_s = f\,N$ particles small, where $f$ = `fraction_small`.
+  - The two-size mixture prevents crystallization in 2D [OHern2003].
 - `diameter_small = 1.0` **(default)** — the small diameter, which also sets the length unit:
 
 $$d_i \in \{d_s,\; r\,d_s\}, \qquad d_s = \texttt{diameter\_small}.$$
@@ -338,10 +339,6 @@ deviation $0.1155/\sqrt{256} = 0.0072$.
 
 ## Open questions
 
-- **Exact or random counts.** The design doc says the diameters are drawn from the
-  distribution. For `Bidisperse` it does not say whether the number of small particles
-  is exactly $fN$ (128 of 256, as in O'Hern's 50-50 mixtures) or random (binomial,
-  standard deviation 8 for $N = 256$).
 - **Sample mean or distribution mean.** For `UniformPolydisperse` the length unit is
   the distribution's mean; the doc does not say whether drawn diameters are rescaled so
   that their sample mean is exactly 1.
