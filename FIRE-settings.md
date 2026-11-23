@@ -25,19 +25,19 @@ is the one used on this page.
 
 | Setting | Default | Options | LAMMPS | Symbol | Details |
 |---|---|---|---|---|---|
-| `timestep_max` | `10` | any value | `tmax` | $\Delta t_\text{max}/\Delta t_\text{start}$ | [Largest step](#fire-timestep_max) |
-| `timestep_min` | `0.02` | any value | `tmin` | $\Delta t_\text{min}/\Delta t_\text{start}$ | [Smallest step](#fire-timestep_min) |
-| `delay` | `20` | any integer | `delaystep` | $N_\text{delay}$ | [Delay](#fire-delay) |
-| `timestep_grow` | `1.1` | any value | `dtgrow` | $f_\text{inc}$ | [Growth factor](#fire-timestep_grow) |
-| `timestep_shrink` | `0.5` | any value | `dtshrink` | $f_\text{dec}$ | [Shrink factor](#fire-timestep_shrink) |
-| `mixing_coefficient` | `0.25` | any value | `alpha0` | $\alpha_\text{start}$ | [Mixing coefficient](#fire-mixing_coefficient) |
-| `mixing_shrink` | `0.99` | any value | `alphashrink` | $f_\alpha$ | [Mixing shrink](#fire-mixing_shrink) |
-| `uphill_max` | `2000` | any integer | `vdfmax` | $N_\text{uphill}$ | [Uphill limit](#fire-uphill_max) |
-| `inertia_correction` | `true` | `false` | `halfstepback` | – | [Half step back](#fire-inertia_correction) |
-| `delay_initial` | `true` | `false` | `initialdelay` | – | [Initial delay](#fire-delay_initial) |
-| `integrator` | `:semi_implicit_euler` | `:velocity_verlet` | `integrator` | – | [Integrator](#fire-integrator) |
-| `damping` | `nothing` | any `DampedDynamics` damping ([§8](Damping)) | – | – | [No damping](#fire-damping-drag) |
-| `drag` | `nothing` | `StokesDrag(...)` ([§8](Damping)) | – | – | [No damping](#fire-damping-drag) |
+| `timestep_max` | `10` | any value | `tmax` | $\Delta t_\text{max}/\Delta t_\text{start}$ | [Largest step](#largest-step-timestep_max) |
+| `timestep_min` | `0.02` | any value | `tmin` | $\Delta t_\text{min}/\Delta t_\text{start}$ | [Smallest step](#smallest-step-timestep_min) |
+| `delay` | `20` | any integer | `delaystep` | $N_\text{delay}$ | [Delay](#delay-delay) |
+| `timestep_grow` | `1.1` | any value | `dtgrow` | $f_\text{inc}$ | [Growth factor](#growth-and-shrink-factors) |
+| `timestep_shrink` | `0.5` | any value | `dtshrink` | $f_\text{dec}$ | [Shrink factor](#growth-and-shrink-factors) |
+| `mixing_coefficient` | `0.25` | any value | `alpha0` | $\alpha_\text{start}$ | [Mixing coefficient](#mixing-coefficient-and-its-shrink-factor) |
+| `mixing_shrink` | `0.99` | any value | `alphashrink` | $f_\alpha$ | [Mixing shrink](#mixing-coefficient-and-its-shrink-factor) |
+| `uphill_max` | `2000` | any integer | `vdfmax` | $N_\text{uphill}$ | [Uphill limit](#uphill-limit-uphill_max) |
+| `inertia_correction` | `true` | `false` | `halfstepback` | – | [Half step back](#half-step-back-inertia_correction) |
+| `delay_initial` | `true` | `false` | `initialdelay` | – | [Initial delay](#initial-delay-delay_initial) |
+| `integrator` | `:semi_implicit_euler` | `:velocity_verlet` | `integrator` | – | [Integrator](#integrator-integrator) |
+| `damping` | `nothing` | any `DampedDynamics` damping ([§8](Damping)) | – | – | [No damping](#no-damping-or-drag) |
+| `drag` | `nothing` | `StokesDrag(...)` ([§8](Damping)) | – | – | [No damping](#no-damping-or-drag) |
 
 $\Delta t_\text{start}$ is the starting step, set by `pack(timestep = ...)`
 ([§12](Time-step)), not by `FIRE`. Every value in the table except `damping` and
