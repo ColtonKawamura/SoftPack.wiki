@@ -48,7 +48,9 @@ pack(                         # run the packing
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
-- `failure_action = :error` — throw an error instead of returning, for batch scripts that must stop on the first failure. With `restart_file` set, the full state is written to disk when the run stops, so the unfinished packing is not lost even though nothing is returned. **SoftPack choice.**
+- `failure_action = :error` — throw an error instead of returning, for batch scripts that must stop on the first failure.
+  - It does not write a restart file by default; the file is written only if `restart_file` is set.
+  - With `restart_file` set, the full state is written to disk when the run stops, so the unfinished packing is not lost even though nothing is returned. **SoftPack choice.**
 
 ---
 
@@ -431,8 +433,8 @@ pack(                         # run the packing
 **Option.** Throws an error instead of returning, for batch scripts that should stop at
 the first failure. **SoftPack choice.** With `restart_file` set, the file is written when
 the run stops, converged or not (design doc), so the unfinished state is on disk even
-though nothing is returned; whether this write happens before the error is thrown is our
-reading ([Open questions](#open-questions)).
+though nothing is returned. The write happens before the error is thrown, and without
+`restart_file` no restart file is written.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `failure_action = :error` — throw an error instead of returning ([failure_action = :error](#failure_action--error)).
@@ -590,7 +592,6 @@ $\gamma_t = 0.98\times2\sqrt{k_t\,M_t} = 0.462$ ($M_t = 1/6$) ([§8](Damping)).
 - If `steps_max` is not given on a restart, the design doc does not say whether the
   stored value applies as a new budget (our reading of "a new budget, counted from the
   restart") or what remains of the old one.
-- Whether `failure_action = :error` writes the restart file before throwing.
 - Whether `pack()` catches a scheduler's termination signal to save before it is
   killed; the design doc relies on periodic saves only.
 - Whether `every` in steps counts from the start of the packing or of the call, and
