@@ -162,10 +162,8 @@ tangential displacement of the two contact points over the step,
 $\Delta\xi = \hat{\mathbf t}\cdot(\Delta\mathbf x_j - \Delta\mathbf x_i) - R_j\Delta\theta_j - R_i\Delta\theta_i$.
 The sources:
 
-- [Silbert2001] "Static friction is implemented by keeping track of the elastic shear
-  displacement throughout the lifetime of a contact." The displacement is "set to zero
-  at the initiation of a contact", and the friction limit "is modeled by truncating the
-  magnitude of u_tij as necessary to satisfy |F_tij| < |µF_nij|."
+- [Silbert2001] "Static friction is implemented by keeping track of the elastic shear displacement throughout the lifetime of a contact."
+  - The displacement is "set to zero at the initiation of a contact", and the friction limit "is modeled by truncating the magnitude of u_tij as necessary to satisfy |F_tij| < |µF_nij|."
 - [Xiong2019], for the same Cundall–Strack model in 2D: the displacement "is set to zero
   when the pair of disks i and j is no longer in contact".
 

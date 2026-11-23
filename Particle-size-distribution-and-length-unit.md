@@ -261,10 +261,9 @@ $d_\text{mean}(1 + s)$, with $d_\text{mean}$ = `diameter_mean` and $s$ = `spread
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `particles_size_distribution = UniformPolydisperse(...)` — diameters uniform around a mean ([UniformPolydisperse](#uniformpolydispersediameter_mean---spread--)).
-- `diameter_mean = 1.0`, the mean diameter as the length unit: [Somfai2005] "Our unit
-  of length is the average grain diameter." [Shundyak2007] "our units are such that
-  the mass density, the average particle diameter, and the Young's modulus of the
-  grains are 1."
+- `diameter_mean = 1.0`, the mean diameter as the length unit.
+  - [Somfai2005] "Our unit of length is the average grain diameter."
+  - [Shundyak2007] "our units are such that the mass density, the average particle diameter, and the Young's modulus of the grains are 1."
 - `spread = 0.2`: [Somfai2005] "For the 2D simulations the spheres have
   polydispersity to avoid crystallization: the diameters are uniformly distributed
   between 0.8 and 1.2 times their average."
