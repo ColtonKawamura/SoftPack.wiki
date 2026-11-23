@@ -22,13 +22,14 @@ are related; and works out the numbers for the defaults.
 ### `pack(dimension = …)`
 
 ```julia
-pack(
-    dimension = 2,    # (default)
-)
+pack(                # run the packing
+    dimension = 2,   # 2D packing of disks (default)
+)                    # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `dimension = 2` **(default)** — two-dimensional packing of disks.
+  - For details, see [Two dimensions](#two-dimensions).
 
 **SoftPack choice.** 2D packings are the cheapest to make and to check by eye. The bidisperse mixture below is the standard 2D model from the jamming literature [OHern2003]. Use `3` for three-dimensional sphere packings; the pressure unit, mass shape, and isostatic contact number all change ([§3](Particle-size-distribution-and-length-unit)).
 
@@ -37,13 +38,14 @@ pack(
 ### `pack(particles_count = …)`
 
 ```julia
-pack(
-    particles_count = 256,    # (default)
-)
+pack(                        # run the packing
+    particles_count = 256,   # number of particles (default)
+)                            # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `particles_count = 256` **(default)** — number of particles.
+  - For details, see [256 particles](#256-particles).
 
 **SoftPack choice.** Small enough that `pack()` with no arguments finishes in seconds, and within the range of jamming studies: [OHern2003] "We have studied the finite-size effects by varying the number of particles in the sample between 4 < N < 4096 in 2D and 3D." At $\varphi = 0.84$ the default box is about 18.8 small diameters on a side; finite-size effects are large, so production runs should set `particles_count`.
 
@@ -52,17 +54,18 @@ pack(
 ### `pack(particles_size_distribution = …)`
 
 ```julia
-pack(
-    particles_size_distribution = Bidisperse(    # (default)
-        diameter_small = 1.0,
-        diameter_ratio = 1.4,
-        fraction_small = 0.5,
-    ),
-)
+pack(                                           # run the packing
+    particles_size_distribution = Bidisperse(   # 50:50 mixture of two diameters (default)
+        diameter_small = 1.0,                   # small diameter; the length unit (default)
+        diameter_ratio = 1.4,                   # large diameter divided by small diameter (default)
+        fraction_small = 0.5,                   # number fraction of small particles (default)
+    ),                                          # end of Bidisperse call
+)                                               # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `particles_size_distribution = Bidisperse(...)` **(default)** — 50:50 mixture (by number) of two disk diameters; the small diameter is the length unit.
+  - For details, see [Bidisperse mixture](#bidisperse-mixture) and [§3](Particle-size-distribution-and-length-unit).
 - `diameter_small = 1.0` **(default)** — small diameter, the length unit $d = 1$.
 - `diameter_ratio = 1.4` **(default)** — ratio of large to small diameter.
 - `fraction_small = 0.5` **(default)** — number fraction of small particles.
@@ -74,15 +77,16 @@ pack(
 ### `pack(contact = …)`
 
 ```julia
-pack(
-    contact = Hookean(    # (default)
-        stiffness = 1.0,
-    ),
-)
+pack(                      # run the packing
+    contact = Hookean(     # harmonic contact law (default)
+        stiffness = 1.0,   # spring constant k, the force unit (default)
+    ),                     # end of Hookean call
+)                          # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `contact = Hookean(...)` **(default)** — Hookean (harmonic) contact law, $\alpha = 2$: energy $U = \tfrac12 k\delta^2$, force $f = k\delta$, constant contact stiffness $k_n = k$.
+  - For details, see [Hookean contacts](#hookean-contacts) and [Stiffness 1 and the units](#stiffness-1-and-the-units).
 - `stiffness = 1.0` **(default)** — spring constant $k$, the force unit,
 
 $$f(\delta) = k\,\delta, \qquad k_n = k$$
@@ -94,13 +98,14 @@ $$f(\delta) = k\,\delta, \qquad k_n = k$$
 ### `pack(friction = …)`
 
 ```julia
-pack(
-    friction = nothing,    # (default)
-)
+pack(                     # run the packing
+    friction = nothing,   # frictionless contacts (default)
+)                         # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `friction = nothing` **(default)** — frictionless contacts; only normal elastic forces act between particles.
+  - For details, see [Frictionless contacts](#frictionless-contacts) and [§13](Friction-models).
 
 **SoftPack choice.** FIRE on a frictionless packing has a well-defined end state (a local energy minimum) and known geometric checks: the jamming packing fraction and $z \to 4$ in 2D ([Isostatic contact numbers](Default-packing#isostatic-contact-numbers)). Frictional packings depend on the preparation path ([§7](Algorithms-and-combinations)). Friction models are on [§13](Friction-models).
 
@@ -109,9 +114,9 @@ pack(
 ### `pack(target = …)`
 
 ```julia
-pack(
-    target = Pressure(1e-4),    # (default)
-)
+pack(                          # run the packing
+    target = Pressure(1e-4),   # compress until the contact pressure reaches 1e-4 (default)
+)                              # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
@@ -126,9 +131,9 @@ $$P = \frac{1}{D\,\Omega}\sum_{c} f_n^{c}\,\ell^{c}$$
 ### `pack(mass = …)`
 
 ```julia
-pack(
-    mass = EqualMass(1.0),    # (default)
-)
+pack(                        # run the packing
+    mass = EqualMass(1.0),   # every particle has mass 1 (default)
+)                            # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
@@ -143,15 +148,16 @@ $$\tau = \sqrt{\frac{m}{k}} = 1$$
 ### `pack(convergence = …)`
 
 ```julia
-pack(
-    convergence = RelativeForce(    # (default)
-        tolerance = 1e-8,
-    ),
-)
+pack(                              # run the packing
+    convergence = RelativeForce(   # stop on force balance (default)
+        tolerance = 1e-8,          # force residual relative to the mean contact force (default)
+    ),                             # end of RelativeForce call
+)                                  # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `convergence = RelativeForce(...)` **(default)** — stop when every particle's net elastic force is small relative to the mean contact force and the pressure is within `pressure_tolerance` of the target.
+  - For details, see [§5 Convergence criterion](Convergence-criterion).
 - `tolerance = 1e-8` **(default)** — force residual threshold relative to $\langle f_n\rangle$,
 
 $$\max_i \left|\mathbf F_i\right| < \epsilon_F\,\langle f_n\rangle$$
@@ -163,13 +169,14 @@ Provisional **SoftPack choice**, to be timed on frictional packings. The [Agnoli
 ### `pack(algorithm = …)`
 
 ```julia
-pack(
-    algorithm = FIRE(),    # (default)
-)
+pack(                     # run the packing
+    algorithm = FIRE(),   # minimize with FIRE (default)
+)                         # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `algorithm = FIRE()` **(default)** — minimize with the [Fast Inertial Relaxation Engine](FIRE-settings).
+  - For details, see [FIRE](#fire) and [§14](FIRE-settings).
 
 **SoftPack choice.** FIRE typically reaches a minimum in thousands of steps [Bitzek2006, Guenole2020]. `DampedDynamics()` is the alternative ([§7](Algorithms-and-combinations), [§8](Damping)). FIRE's own settings are on [§14](FIRE-settings).
 
@@ -178,13 +185,14 @@ pack(
 ### `pack(seed = …)`
 
 ```julia
-pack(
-    seed = 1,    # (default)
-)
+pack(           # run the packing
+    seed = 1,   # random seed (default)
+)               # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `seed = 1` **(default)** — integer seed for the random number generator that sets the initial particle positions; makes `pack()` deterministic by default.
+  - For details, see [§10 Reproducibility](Reproducibility).
 
 **SoftPack choice.** A fixed seed gives reproducible results out of the box. Pass a different integer for independent packings; two calls with different seeds explore the population of jammed states.
 
@@ -193,15 +201,16 @@ pack(
 ### `pack(rattlers = …)`
 
 ```julia
-pack(
-    rattlers = ContactCount(    # (default)
-        cone_test = true,       # (default)
-    ),
-)
+pack(                          # run the packing
+    rattlers = ContactCount(   # remove particles with too few contacts (default)
+        cone_test = true,      # also remove two-contact particles whose friction cones cannot hold them (default)
+    ),                         # end of ContactCount call
+)                              # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `rattlers = ContactCount(...)` **(default)** — repeatedly remove particles with fewer than $D + 1$ contacts when frictionless, or fewer than 2 when frictional ($D$ the dimension).
+  - For details, see [§9 Rattler rules](Rattler-rules).
 - `cone_test = true` **(default)** — also remove any two-contact particle whose friction cones cannot hold it.
 
 **SoftPack choice.** Rattlers float inside the packing with no load-bearing contacts; removing them before computing $z$ recovers the isostatic value $z \to 2D$. In the probe packing of [§5](Convergence-criterion) (2D, $P = 10^{-4}$, 256 particles), 13 particles are rattlers. The full rule and alternatives (`TwoContact`, `ForceFloor`, `Unresolved`, `nothing`) are on [§9](Rattler-rules).
@@ -211,22 +220,22 @@ pack(
 
 ### Particles, box and overlap
 
-- $N$ particles (`particles_count`) in a periodic box of area (2D) or volume (3D)
-  $\Omega$; the design doc writes this $V$. $D$ is the dimension (`dimension`).
-- Particle $i$ has center $\mathbf r_i$, diameter $d_i$ and radius $R_i = d_i/2$. The
-  small diameter of the default mixture is $d$, the length unit.
-- $r_{ij}$ is the distance between the centers of $i$ and $j$, measured to the nearest
-  periodic image. The **overlap** is
+- $N$ particles (`particles_count`) in a periodic box of area (2D) or volume (3D) $\Omega$; the design doc writes this $V$.
+- $D$ is the dimension (`dimension`).
+- Particle $i$ has center $\mathbf r_i$, diameter $d_i$ and radius $R_i = d_i/2$.
+- The small diameter of the default mixture is $d$, the length unit.
+- $r_{ij}$ is the distance between the centers of $i$ and $j$, measured to the nearest periodic image.
+- The **overlap** is
 
 $$\delta_{ij} = \frac{d_i + d_j}{2} - r_{ij}.$$
 
-- $i$ and $j$ are **in contact** when $\delta_{ij} > 0$. $N_c$ is the number of
-  contacts, and the **contact number** (contacts per particle) is
+- $i$ and $j$ are **in contact** when $\delta_{ij} > 0$.
+- $N_c$ is the number of contacts, and the **contact number** (contacts per particle) is
 
 $$z = \frac{2N_c}{N},$$
 
-  the factor 2 because each contact belongs to two particles. Once rattlers are removed
-  ([§9](Rattler-rules)), $z$ is counted over the remaining particles.
+  the factor 2 because each contact belongs to two particles.
+  - Once rattlers are removed ([§9](Rattler-rules)), $z$ is counted over the remaining particles.
 - $\hat{\mathbf n}\_{ij} = (\mathbf r_j - \mathbf r_i)/r_{ij}$ is the unit normal from
   $i$ to $j$.
 
@@ -362,13 +371,10 @@ $-dU_\text{tot}/d\Omega$ agree to 7 significant digits.
 
 Two remarks:
 
-- **Tangential forces drop out.** For disks and spheres the contact normal lies along
-  $\boldsymbol\ell^{c}$, so a tangential (friction) force has
-  $\mathbf f_t\cdot\boldsymbol\ell^{c} = 0$ and does not change $P$ (checked by adding
-  random tangential forces). It does enter the off-diagonal stress.
-- **The kinetic term.** The trace of Agnolin's kinetic term over $D$ is
-  $\sum_i m_i v_i^2/(D\Omega) = 2E_\text{kin}/(D\Omega)$, with $E_\text{kin}$ the total
-  kinetic energy. It vanishes in a static packing.
+- **Tangential forces drop out.** For disks and spheres the contact normal lies along $\boldsymbol\ell^{c}$, so a tangential (friction) force has $\mathbf f_t\cdot\boldsymbol\ell^{c} = 0$ and does not change $P$ (checked by adding random tangential forces).
+  - It does enter the off-diagonal stress.
+- **The kinetic term.** The trace of Agnolin's kinetic term over $D$ is $\sum_i m_i v_i^2/(D\Omega) = 2E_\text{kin}/(D\Omega)$, with $E_\text{kin}$ the total kinetic energy.
+  - It vanishes in a static packing.
 
 ### Pressure and the mean contact force
 
@@ -423,7 +429,7 @@ relation above with $f = k\delta^{\alpha-1}$,
 $$\frac{\langle\delta^{\alpha-1}\rangle}{d^{\alpha-1}} \approx \frac{\pi}{z\varphi}\,\hat P, \qquad \hat P = \frac{P}{k\,d^{\alpha-D}}.$$
 
 - Hooke: $\langle\delta\rangle/d \approx \hat P$ (prefactor $\pi/(z\varphi)$ of order 1).
-  At the default $\hat P = 10^{-4}$, overlaps are about $10^{-4}$ of a diameter.
+  - At the default $\hat P = 10^{-4}$, overlaps are about $10^{-4}$ of a diameter.
 - Hertz: $\langle\delta^{3/2}\rangle/d^{3/2} \approx \hat P$, so overlaps grow as
   $\hat P^{2/3}$: about $2\times10^{-3}$ of a diameter at $\hat P = 10^{-4}$.
 
@@ -466,23 +472,14 @@ $\varphi - \varphi_c$ are therefore of the same order, as the design doc states.
 A packing is isostatic when the number of unknown contact forces equals the number of
 force-balance equations, so that the forces follow from the geometry alone.
 
-- **Frictionless.** Each contact carries one unknown (its normal force), and each
-  particle gives $D$ equations (central forces exert no torque). Isostatic means
-  $N_c = DN$, so $z_\text{iso} = 2D$: 4 in 2D, 6 in 3D. [OHern2003] "For purely
-  repulsive, frictionless systems of spherical particles, the number of force balance
-  equations is Nd so the isostatic condition is" $Z = 2d$, and find that jammed
-  packings reach it at $\varphi_c$ (their Table I: $Z_c = 3.98$ in 2D and 5.98 in 3D,
-  $\pm0.02$).
-- **Frictional, $\mu \to \infty$.** Each contact carries $D$ unknowns (normal plus
-  $D-1$ tangential components), and each particle gives $D$ force and $D(D-1)/2$
-  torque equations. Then $N_c D = N\left(D + D(D-1)/2\right)$, so
-  $z_\text{iso} = D + 1$: 3 in 2D, 4 in 3D. [Shundyak2007] "If in view of this
-  inequality we treat these tangential forces as independent new degrees of freedom in
-  the constraint counting, the isostatic value jumps from" $z^{0}\_\text{iso} = 2d$ to
-  $z^{\mu}\_\text{iso} = d + 1$. Their slowly prepared 2D packings extrapolate to
-  $z = 3.98 \pm 0.02$ for $\mu \ll 1$ and $3.00 \pm 0.02$ for $\mu \gg 1$, "which are
-  close to the frictionless and frictional isostatic bounds". Finite $\mu$ gives
-  values in between.
+- **Frictionless.** Each contact carries one unknown (its normal force), and each particle gives $D$ equations (central forces exert no torque).
+  - Isostatic means $N_c = DN$, so $z_\text{iso} = 2D$: 4 in 2D, 6 in 3D.
+  - [OHern2003] "For purely repulsive, frictionless systems of spherical particles, the number of force balance equations is Nd so the isostatic condition is" $Z = 2d$, and find that jammed packings reach it at $\varphi_c$ (their Table I: $Z_c = 3.98$ in 2D and 5.98 in 3D, $\pm0.02$).
+- **Frictional, $\mu \to \infty$.** Each contact carries $D$ unknowns (normal plus $D-1$ tangential components), and each particle gives $D$ force and $D(D-1)/2$ torque equations.
+  - Then $N_c D = N\left(D + D(D-1)/2\right)$, so $z_\text{iso} = D + 1$: 3 in 2D, 4 in 3D.
+  - [Shundyak2007] "If in view of this inequality we treat these tangential forces as independent new degrees of freedom in the constraint counting, the isostatic value jumps from" $z^{0}\_\text{iso} = 2d$ to $z^{\mu}\_\text{iso} = d + 1$.
+  - Their slowly prepared 2D packings extrapolate to $z = 3.98 \pm 0.02$ for $\mu \ll 1$ and $3.00 \pm 0.02$ for $\mu \gg 1$, "which are close to the frictionless and frictional isostatic bounds".
+  - Finite $\mu$ gives values in between.
 - **Finite periodic packings.** The $D$ uniform translations of the whole packing cost
   no energy and need no contact, so the frictionless count is $N_c = D(N-1)$ and
   $z = 2D(1 - 1/N)$: 3.984 for $N = 256$ in 2D (**SoftPack note**; $N$ counts the
@@ -493,45 +490,49 @@ force-balance equations, so that the forces follow from the geometry alone.
 ### Two dimensions
 
 ```julia
-pack(
-    dimension = 2
-)
+pack(               # run the packing
+    dimension = 2   # 2D packing of disks
+)                   # end of pack call
 ```
 
 **Decision.** Two-dimensional packings (disks).
 
-- **SoftPack choice.** 2D packings are the cheapest to make and to check by eye, and
-  the bidisperse mixture below is the standard 2D one. `dimension = 3` is an option
-  ([Three dimensions](#three-dimensions)).
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `dimension = 2` — two-dimensional packing of disks ([dimension](#packdimension--)).
+- **SoftPack choice.** 2D packings are the cheapest to make and to check by eye, and the bidisperse mixture below is the standard 2D one.
+  - `dimension = 3` is an option ([Three dimensions](#three-dimensions)).
 
 ### 256 particles
 
 ```julia
-pack(
-    particles_count = 256
-)
+pack(                       # run the packing
+    particles_count = 256   # 256 particles
+)                           # end of pack call
 ```
 
 **Decision.** 256 particles.
 
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `particles_count = 256` — 256 particles ([particles_count](#packparticles_count--)).
 - **SoftPack choice.** Small enough that `pack()` with no arguments finishes in
   seconds, and inside the range of jamming studies: [OHern2003] "We have studied the
   finite-size effects by varying the number of particles in the sample between
   4 < N < 4096 in 2D and 3D."
-- At $\varphi = 0.84$ the default box is about 18.8 small diameters on a side
-  ([Worked numbers](#worked-numbers)), so finite-size effects are large. Production
-  runs should set `particles_count`.
+- At $\varphi = 0.84$ the default box is about 18.8 small diameters on a side ([Worked numbers](#worked-numbers)), so finite-size effects are large.
+  - Production runs should set `particles_count`.
 
 ### Bidisperse mixture
 
 ```julia
-pack(
-    particles_size_distribution = Bidisperse(diameter_small = 1.0, diameter_ratio = 1.4, fraction_small = 0.5
-))
+pack(                                                                                                           # run the packing
+    particles_size_distribution = Bidisperse(diameter_small = 1.0, diameter_ratio = 1.4, fraction_small = 0.5   # 50:50 mixture of diameters 1.0 and 1.4, closing the Bidisperse call
+))                                                                                                              # end of the Bidisperse and pack calls
 ```
 
 **Decision.** A 50:50 mixture (by number) of two diameters with ratio 1.4.
 
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `particles_size_distribution = Bidisperse(diameter_small = 1.0, diameter_ratio = 1.4, fraction_small = 0.5)` — the default 50:50 mixture of diameters 1.0 and 1.4 ([particles_size_distribution](#packparticles_size_distribution--), [§3](Particle-size-distribution-and-length-unit)).
 - [OHern2003] "In our two-dimensional (2D) simulations, we have used 50-50 mixtures of
   particles with a size ratio of 1.4 in order to prevent crystallization".
 - The distribution's settings, its moments and the length-unit conventions are on
@@ -540,72 +541,59 @@ pack(
 ### Hookean contacts
 
 ```julia
-pack(
-    contact = Hookean(
-))
+pack(                    # run the packing
+    contact = Hookean(   # harmonic contact law
+))                       # end of the Hookean and pack calls
 ```
 
 **Decision.** Hookean (harmonic) contacts, $\alpha = 2$: $U = \tfrac12 k\delta^2$,
 $f = k\delta$ ([Contact law](#contact-law)).
 
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `contact = Hookean(...)` — Hookean (harmonic) contacts with one stiffness for every pair ([contact](#packcontact--)).
 - The exponents are the jamming standard: [OHern2003] use the potential of their Eq. 1
   ([derivation](#oherns-potential-and-softpacks-single-stiffness)) and study both
   "α = 2 for repulsive harmonic springs" and "α = 5/2 for repulsive Hertzian
   interactions".
-- One stiffness for every pair: **SoftPack choice**. [OHern2003] divide the overlap by
-  $\sigma_{ij}$, so their stiffness $\epsilon/\sigma_{ij}^{\alpha}$ is smaller for large
-  pairs (table above); the two forms agree for a pair of small particles. One $k$ makes
-  `stiffness` a single spring constant that sets the force unit, the collision time
-  ([§12](Time-step)) and the damping ([§8](Damping)), as in DEM codes:
-  [LAMMPSgran] "Kn = elastic constant for normal particle repulsion (force/distance
-  units or pressure units - see discussion below)". The material Hertz law also grows
-  with the pair's reduced radius; SoftPack's `Hertzian`, like O'Hern's, is the pure
-  power law.
-- Hookean is the default (**SoftPack choice**) because $k_n = k$ does not change with
-  overlap. The collision time $t_\text{col} = \pi\sqrt{M_n/k}$ ([§12](Time-step),
-  $M_n$ the pair's normal effective mass, [§4](Mass)), the time step and the
-  contact damping ratio are then fixed for the whole run: with equal masses
-  $M_n = m/2$ and $t_\text{col} = \pi\sqrt{1/2}\,\tau = 2.22\,\tau$ at every contact.
+- One stiffness for every pair: **SoftPack choice**.
+  - [OHern2003] divide the overlap by $\sigma_{ij}$, so their stiffness $\epsilon/\sigma_{ij}^{\alpha}$ is smaller for large pairs (table above); the two forms agree for a pair of small particles.
+  - One $k$ makes `stiffness` a single spring constant that sets the force unit, the collision time ([§12](Time-step)) and the damping ([§8](Damping)), as in DEM codes: [LAMMPSgran] "Kn = elastic constant for normal particle repulsion (force/distance units or pressure units - see discussion below)".
+  - The material Hertz law also grows with the pair's reduced radius; SoftPack's `Hertzian`, like O'Hern's, is the pure power law.
+- Hookean is the default (**SoftPack choice**) because $k_n = k$ does not change with overlap.
+  - The collision time $t_\text{col} = \pi\sqrt{M_n/k}$ ([§12](Time-step), $M_n$ the pair's normal effective mass, [§4](Mass)), the time step and the contact damping ratio are then fixed for the whole run: with equal masses $M_n = m/2$ and $t_\text{col} = \pi\sqrt{1/2}\,\tau = 2.22\,\tau$ at every contact.
 
 ### Stiffness 1 and the units
 
 ```julia
-pack(
-    contact = Hookean(stiffness = 1.0
-))
+pack(                                   # run the packing
+    contact = Hookean(stiffness = 1.0   # spring constant k = 1 sets the force unit
+))                                      # end of the Hookean and pack calls
 ```
 
 **Decision.** $k = 1$ sets the force unit. With the small diameter $d = 1$ as the
 length unit, the target pressure is the dimensionless pressure $\hat P$, which says how
 deeply the particles overlap.
 
-- **Why one number is enough.** The equilibrium of a static packing involves only the
-  diameters, the contact law and the pressure: masses do not enter the force-balance
-  equations. With diameters measured in $d$, the only dimensionless combination of
-  $d$, $k$ and $P$ is $\hat P = P/(k\,d^{\alpha-D})$
-  ([Dimensionless pressure and overlap](#dimensionless-pressure-and-overlap)).
-  Masses still change the path to equilibrium, and with it which packing an inertial
-  algorithm reaches ([§4](Mass#mass-ratios-change-the-packing-reached)).
-- **The pressure is the overlap.** [Agnolin2007]'s Eq. (22) and its 2D form
-  ([derivation](#pressure-and-the-mean-contact-force)) give, for Hookean contacts,
-  $\langle\delta\rangle/d = \hat P\,\pi/(z\varphi)$ with $\pi/(z\varphi)$ about 0.9 in
-  2D and 0.8 in 3D near jamming. [Agnolin2007] "Under pressure P, the typical force in
-  a contact is of order P a²".
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `contact = Hookean(stiffness = 1.0)` — spring constant $k = 1$, which sets the force unit ([contact](#packcontact--)).
+- **Why one number is enough.** The equilibrium of a static packing involves only the diameters, the contact law and the pressure: masses do not enter the force-balance equations.
+  - With diameters measured in $d$, the only dimensionless combination of $d$, $k$ and $P$ is $\hat P = P/(k\,d^{\alpha-D})$ ([Dimensionless pressure and overlap](#dimensionless-pressure-and-overlap)).
+  - Masses still change the path to equilibrium, and with it which packing an inertial algorithm reaches ([§4](Mass#mass-ratios-change-the-packing-reached)).
+- **The pressure is the overlap.** [Agnolin2007]'s Eq. (22) and its 2D form ([derivation](#pressure-and-the-mean-contact-force)) give, for Hookean contacts, $\langle\delta\rangle/d = \hat P\,\pi/(z\varphi)$ with $\pi/(z\varphi)$ about 0.9 in 2D and 0.8 in 3D near jamming.
+  - [Agnolin2007] "Under pressure P, the typical force in a contact is of order P a²".
 - **The pressure is the distance to jamming.** For Hookean contacts
   $\hat P \sim \langle\delta\rangle/d \sim \varphi - \varphi_c$
   ([derivation](#pressure-and-distance-to-jamming); $\sim$ means equal up to a factor
   of order one).
-- **The field reports pressure this way**: in units of the contact stiffness
-  ([OHern2003], unit $\epsilon/\sigma^{d}$) or through the inverse ratio $\kappa$
-  ([Agnolin2007]). Packings at the same $\hat P$ are the same packing in different
-  units, so $k = 1$ loses nothing: **SoftPack choice** for the value.
+- **The field reports pressure this way**: in units of the contact stiffness ([OHern2003], unit $\epsilon/\sigma^{d}$) or through the inverse ratio $\kappa$ ([Agnolin2007]).
+  - Packings at the same $\hat P$ are the same packing in different units, so $k = 1$ loses nothing: **SoftPack choice** for the value.
 
 ### Target pressure
 
 ```julia
-pack(
-    target = Pressure(1e-4
-))
+pack(                        # run the packing
+    target = Pressure(1e-4   # compress until the contact pressure reaches 1e-4
+))                           # end of the Pressure and pack calls
 ```
 
 **Decision.** Compress to $P = 10^{-4}$ (in units of $k$ in 2D, $k/d$ in 3D, for the
@@ -614,70 +602,65 @@ elastic contact forces only,
 
 $$P = \frac{1}{D\,\Omega}\sum_{c} f_n^{c}\,\ell^{c}.$$
 
-- It is the trace of the standard average-stress formula, [Agnolin2007] Eq. (8),
-  divided by $D$; [Agnolin2007] "In the case of monodisperse sphere packings in
-  equilibrium in uniform state of stress σ, pressure P = trσ/3 is directly related to
-  the average normal force". Derivation:
-  [Pressure as the volume derivative of the energy](#pressure-as-the-volume-derivative-of-the-energy).
-- Elastic contact forces only, no velocity term and no dashpot forces: the target is a
-  static packing, where both vanish, and [Agnolin2007] stop when "the elastic
-  contributions to the stress components equal the prescribed value P". Leaving them
-  out also keeps the controlled quantity free of the transient motion while the packing
-  settles.
-- $10^{-4}$: **SoftPack choice**, near jamming but high enough to converge quickly
-  (overlaps of about $10^{-4}$ of a diameter). Frictional jamming studies span
-  pressures from $10^{-6}$ to $10^{-3}$ [Henkes2010] (Hertz–Mindlin particles, so their
-  pressure unit differs from SoftPack's).
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `target = Pressure(1e-4)` — compress until the contact (virial) pressure is $10^{-4}$ ([target](#packtarget--)).
+- It is the trace of the standard average-stress formula, [Agnolin2007] Eq. (8), divided by $D$; [Agnolin2007] "In the case of monodisperse sphere packings in equilibrium in uniform state of stress σ, pressure P = trσ/3 is directly related to the average normal force".
+  - Derivation: [Pressure as the volume derivative of the energy](#pressure-as-the-volume-derivative-of-the-energy).
+- Elastic contact forces only, no velocity term and no dashpot forces: the target is a static packing, where both vanish, and [Agnolin2007] stop when "the elastic contributions to the stress components equal the prescribed value P".
+  - Leaving them out also keeps the controlled quantity free of the transient motion while the packing settles.
+- $10^{-4}$: **SoftPack choice**, near jamming but high enough to converge quickly (overlaps of about $10^{-4}$ of a diameter).
+  - Frictional jamming studies span pressures from $10^{-6}$ to $10^{-3}$ [Henkes2010] (Hertz–Mindlin particles, so their pressure unit differs from SoftPack's).
 - The pressure must end within `pressure_tolerance` ($10^{-4}$ relative) of the
   target: $|P - 10^{-4}| \le 10^{-8}$ ([§5](Convergence-criterion)).
 
 ### FIRE
 
 ```julia
-pack(
-    algorithm = FIRE(
-))
+pack(                   # run the packing
+    algorithm = FIRE(   # minimize with FIRE
+))                      # end of the FIRE and pack calls
 ```
 
 **Decision.** Minimize with FIRE.
 
-- FIRE was introduced in [Bitzek2006] and assessed and implemented in LAMMPS in
-  [Guenole2020]. Its settings are on [§14](FIRE-settings). `DampedDynamics()` is
-  the other algorithm ([§7](Algorithms-and-combinations),
-  [§8](Damping)).
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = FIRE()` — minimize with FIRE ([algorithm](#packalgorithm--)).
+- FIRE was introduced in [Bitzek2006] and assessed and implemented in LAMMPS in [Guenole2020].
+  - Its settings are on [§14](FIRE-settings).
+  - `DampedDynamics()` is the other algorithm ([§7](Algorithms-and-combinations), [§8](Damping)).
 
 ### Frictionless contacts
 
 ```julia
-pack(
-    friction = nothing
-)
+pack(                    # run the packing
+    friction = nothing   # frictionless contacts
+)                        # end of pack call
 ```
 
 **Decision.** Frictionless contacts.
 
-- **SoftPack choice.** FIRE on a frictionless packing has a well-defined end state (an
-  energy minimum) and known checks: the jamming packing fraction and $z \to 4$ in 2D
-  ([Isostatic contact numbers](#isostatic-contact-numbers)). Frictional packings depend
-  on the preparation path ([§7](Algorithms-and-combinations)). Friction models
-  are on [§13](Friction-models).
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `friction = nothing` — frictionless contacts ([friction](#packfriction--)).
+- **SoftPack choice.** FIRE on a frictionless packing has a well-defined end state (an energy minimum) and known checks: the jamming packing fraction and $z \to 4$ in 2D ([Isostatic contact numbers](#isostatic-contact-numbers)).
+  - Frictional packings depend on the preparation path ([§7](Algorithms-and-combinations)).
+  - Friction models are on [§13](Friction-models).
 
 ## Options
 
 ### Three dimensions
 
 ```julia
-pack(
-    dimension = 3
-)
+pack(               # run the packing
+    dimension = 3   # 3D packing of spheres
+)                   # end of pack call
 ```
 
 Spheres instead of disks. What changes:
 
-- The pressure unit is $k/d$ (Hookean) and $P\,d/k = (z\varphi/\pi)\langle\delta\rangle/d$,
-  with $z\varphi/\pi \approx 1.2$ near jamming ($z \approx 6$, $\varphi \approx 0.64$).
-  [OHern2003] find $\varphi^{\ast} = 0.639 \pm 0.001$ (their Eq. 5) for 3D monodisperse
-  packings in the limit of large $N$.
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `dimension = 3` — three-dimensional packing of spheres ([dimension](#packdimension--)).
+- The pressure unit is $k/d$ (Hookean) and $P\,d/k = (z\varphi/\pi)\langle\delta\rangle/d$, with $z\varphi/\pi \approx 1.2$ near jamming ($z \approx 6$, $\varphi \approx 0.64$).
+  - [OHern2003] find $\varphi^{\ast} = 0.639 \pm 0.001$ (their Eq. 5) for 3D monodisperse packings in the limit of large $N$.
 - The frictionless isostatic contact number is 6.
 - The default mass shape becomes `:sphere` for `Density` masses ([§4](Mass)).
 - [OHern2003] study 3D bidisperse and monodisperse packings
@@ -686,25 +669,22 @@ Spheres instead of disks. What changes:
 ### Hertzian contacts
 
 ```julia
-pack(
-    contact = Hertzian(stiffness = 1.0
-))
+pack(                                    # run the packing
+    contact = Hertzian(stiffness = 1.0   # Hertzian contact law, alpha = 5/2
+))                                       # end of the Hertzian and pack calls
 ```
 
 $\alpha = 5/2$: $U = \tfrac25 k\delta^{5/2}$, $f = k\delta^{3/2}$,
 $k_n = \tfrac32 k\delta^{1/2}$.
 
-- Used by [OHern2003] ("α = 5/2 for repulsive Hertzian interactions") and, with a
-  tangential Mindlin force, by the Leiden frictional papers ([Henkes2010];
-  [§13](Friction-models)). `Mindlin` friction needs `Hertzian` contacts.
-- $k$ now has units of $\text{force}/\text{length}^{3/2}$ and the pressure unit is $k\,d^{\alpha-D}$:
-  $k\,d^{1/2}$ in 2D, $k\,d^{-1/2}$ in 3D. With $d = 1$ the numbers are the same, but
-  $P = 10^{-4}$ now means overlaps of about $\hat P^{2/3} \approx 2\times10^{-3}$ of a
-  diameter ([Worked numbers](#worked-numbers)).
-- The contact stiffness grows with overlap, so the collision time shrinks as the
-  packing is compressed. The time step uses the stiffness at the largest overlap
-  expected and checks it during the run ([§12](Time-step)); contact damping is
-  set as a ratio so it keeps its meaning ([§8](Damping)).
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `contact = Hertzian(stiffness = 1.0)` — Hertzian contact law, $\alpha = 5/2$ ([contact](#packcontact--)).
+- Used by [OHern2003] ("α = 5/2 for repulsive Hertzian interactions") and, with a tangential Mindlin force, by the Leiden frictional papers ([Henkes2010]; [§13](Friction-models)).
+  - `Mindlin` friction needs `Hertzian` contacts.
+- $k$ now has units of $\text{force}/\text{length}^{3/2}$ and the pressure unit is $k\,d^{\alpha-D}$: $k\,d^{1/2}$ in 2D, $k\,d^{-1/2}$ in 3D.
+  - With $d = 1$ the numbers are the same, but $P = 10^{-4}$ now means overlaps of about $\hat P^{2/3} \approx 2\times10^{-3}$ of a diameter ([Worked numbers](#worked-numbers)).
+- The contact stiffness grows with overlap, so the collision time shrinks as the packing is compressed.
+  - The time step uses the stiffness at the largest overlap expected and checks it during the run ([§12](Time-step)); contact damping is set as a ratio so it keeps its meaning ([§8](Damping)).
 - Like the Hookean law, it is the pure power law with one $k$ for every pair (no
   reduced-radius factor).
 
@@ -714,8 +694,7 @@ $k_n = \tfrac32 k\delta^{1/2}$.
 - `algorithm = DampedDynamics()`: damped molecular dynamics
   ([§7](Algorithms-and-combinations), [§8](Damping)).
 - `friction = CundallStrack(...)` or `Mindlin(...)` ([§13](Friction-models)).
-  With friction the jammed contact number lies between $D + 1$ and $2D$
-  ([Isostatic contact numbers](#isostatic-contact-numbers)).
+  - With friction the jammed contact number lies between $D + 1$ and $2D$ ([Isostatic contact numbers](#isostatic-contact-numbers)).
 
 ## Worked numbers
 
@@ -752,10 +731,8 @@ affine, and O'Hern's larger pairs are softer than SoftPack's.
 
 - **How `pack()` reaches the target pressure** (initial state and compression
   protocol) is not designed yet (design doc, status line).
-- The values $z\varphi/\pi \approx 1.1$ and 1.2 near jamming are the design doc's
-  conversions from monodisperse formulas; for the bidisperse default the prefactor is
-  about 0.87 under the random-pairing estimate above. Measuring
-  $P/\langle\delta\rangle$ on real SoftPack packings would settle it.
+- The values $z\varphi/\pi \approx 1.1$ and 1.2 near jamming are the design doc's conversions from monodisperse formulas; for the bidisperse default the prefactor is about 0.87 under the random-pairing estimate above.
+  - Measuring $P/\langle\delta\rangle$ on real SoftPack packings would settle it.
 - `target` has no alternative listed in the design doc (§0 leaves the *Other choices*
   column empty).
 
