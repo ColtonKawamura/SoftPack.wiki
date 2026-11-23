@@ -396,8 +396,8 @@ renders a GIF or video from them.
 
 ### CSV
 
-**Option.** CSV, for spreadsheets or for reading without an HDF5 library. How the
-format is selected, the column names, the number of files, and how contacts, settings,
+**Option.** CSV, for spreadsheets or for reading without an HDF5 library. A `.csv` path
+selects it. The column names, the number of files, and how contacts, settings,
 provenance and the restart state are written in CSV are not designed
 ([Open questions](#open-questions)). **SoftPack choice.**
 
@@ -499,9 +499,8 @@ line gives. For $\delta = 10^{-4}\,d$: $P = 1.0001\times10^{-4}\,k$, the default
   HDF5 standard recommends against storing large objects as attributes.").
 - **Restart state.** Where the full pre-removal state sits in the file, next to the
   main datasets that hold only the remaining particles.
-- **CSV.** Column names, number of files, how the format is chosen (file extension or a
-  keyword), and whether a CSV output can be restarted. The design doc says every file
-  holds the full restart state; a CSV layout for that is not designed.
+- **CSV.** Column names, number of files, and whether a CSV output can be restarted.
+  - The design doc says every file holds the full restart state; a CSV layout for that is not designed.
 - **Compression level.** How a level other than 4 is given.
 - **Rattlers file.** Its name or path, and what `rattlers_file = true` does when
   `rattlers = nothing`.
