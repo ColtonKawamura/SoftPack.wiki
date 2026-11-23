@@ -23,15 +23,17 @@ whether motion comes back (`RestartTest`), or any user function.
 ### `RelativeForce(tolerance = …)`
 
 ```julia
-pack(
-    convergence = RelativeForce(    # (default)
-        tolerance = 1e-8,
-    ),
-)
+pack(                              # run the packing
+    convergence = RelativeForce(   # stop on force balance (default)
+        tolerance = 1e-8,          # force residual relative to the mean contact force (default)
+    ),                             # end of RelativeForce call
+)                                  # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `convergence = RelativeForce(...)` **(default)** — stop when every particle's net elastic force is below `tolerance` times the mean contact force, and the pressure is within `pressure_tolerance` of the target. With friction, also checks that every net torque is below `tolerance` times $\langle f_n\rangle\langle d\rangle$.
+- `convergence = RelativeForce(...)` **(default)** — stop when every particle's net elastic force is below `tolerance` times the mean contact force, and the pressure is within `pressure_tolerance` of the target.
+  - With friction, also checks that every net torque is below `tolerance` times $\langle f_n\rangle\langle d\rangle$.
+  - For details, see [Force and torque test](#force-and-torque-test-relativeforce).
 - `tolerance = 1e-8` **(default)** — force residual threshold relative to $\langle f_n\rangle$,
 
 $$\max_i \left|\mathbf F_i\right| < \epsilon_F\,\langle f_n\rangle$$
@@ -43,9 +45,9 @@ Provisional **SoftPack choice**, to be timed on frictional packings. The [Agnoli
 ### `pressure_tolerance`
 
 ```julia
-pack(
-    pressure_tolerance = 1e-4,    # (default)
-)
+pack(                            # run the packing
+    pressure_tolerance = 1e-4,   # relative pressure tolerance (default)
+)                                # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
@@ -60,9 +62,9 @@ $$\left|P - P_\text{target}\right| \le \epsilon_P\,P_\text{target}$$
 ### `steps_max`
 
 ```julia
-pack(
-    steps_max = 10^7,    # (default)
-)
+pack(                   # run the packing
+    steps_max = 10^7,   # maximum number of steps per call (default)
+)                       # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
@@ -75,11 +77,11 @@ pack(
 ### `LeidenAcceleration(tolerance = …)`
 
 ```julia
-pack(
-    convergence = LeidenAcceleration(
-        tolerance = 1e-10,
-    ),
-)
+pack(                                   # run the packing
+    convergence = LeidenAcceleration(   # stop on a small acceleration (Leiden rule)
+        tolerance = 1e-10,              # acceleration threshold in Leiden reduced units
+    ),                                  # end of LeidenAcceleration call
+)                                       # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
@@ -95,11 +97,11 @@ $$\max_i \frac{\left|\mathbf F_i\right|}{m_i} < a_\text{tol}$$
 ### `KineticEnergy(tolerance = …)`
 
 ```julia
-pack(
-    convergence = KineticEnergy(
-        tolerance = 1e-8,
-    ),
-)
+pack(                              # run the packing
+    convergence = KineticEnergy(   # stop on a small mean kinetic energy
+        tolerance = 1e-8,          # kinetic-energy threshold relative to P d^D
+    ),                             # end of KineticEnergy call
+)                                  # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
@@ -115,13 +117,14 @@ The [Agnolin2007] value; [Xiong2019] stop on a maximum per-disk kinetic energy o
 ### `RestartTest()`
 
 ```julia
-pack(
-    convergence = RestartTest(),
-)
+pack(                              # run the packing
+    convergence = RestartTest(),   # zero all velocities; accept if nothing grows back
+)                                  # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `convergence = RestartTest()` — zero all velocities, then accept only if neither the kinetic energy nor the unbalanced forces grow back. No sub-keywords.
+- `convergence = RestartTest()` — zero all velocities, then accept only if neither the kinetic energy nor the unbalanced forces grow back.
+  - No sub-keywords.
 
 [Agnolin2007]: "On setting all velocities to zero, it is observed that the sample does not regain kinetic energy beyond that value, while the unbalanced force level does not increase. We have thus a stable equilibrium state." The test distinguishes a true energy minimum from a saddle point (no force test alone can do this): a saddle has a direction of negative curvature along which kinetic energy grows exponentially. The natural watch time is a quarter period of the softest mode: $\pi/(2\omega_\text{min}) \approx 92.6\,\tau$ or about 2,100 default steps on the probe packing.
 
@@ -440,110 +443,92 @@ derivation and estimate; compression, rearrangements and FIRE are not covered by
 ### Force and torque test (`RelativeForce`)
 
 ```julia
-pack(
-    convergence = RelativeForce(tolerance = 1e-8
-))
+pack(                                              # run the packing
+    convergence = RelativeForce(tolerance = 1e-8   # force balance within 1e-8 of the mean contact force
+))                                                 # end of the RelativeForce and pack calls
 ```
 
 **Decision.** Converged when $\max_i|\mathbf F_i| < \epsilon_F\langle f_n\rangle$ and, with
 friction, $\max_i|\mathbf T_i| < \epsilon_F\langle f_n\rangle\langle d\rangle$, together with the
 pressure test below. One rule for frictionless and frictional packings.
 
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `convergence = RelativeForce(tolerance = 1e-8)` — stop when the largest net force is below `tolerance` times the mean contact force ([RelativeForce](#relativeforcetolerance--)).
 - A tolerance relative to the typical force, as in the Roux group's papers:
-  [Agnolin2007] "Calculations are stopped when the net elastic force on each particle
-  is below 10^-4 a^2 P, the elastic contributions to the stress components equal the
-  prescribed value P with relative error smaller than 10^-4 and the kinetic energy per
-  particle is below 10^-8 P a^3." [Gilabert2007] "the net force on each disk is less
-  than 10^-4 F_1, and the total moment is lower than 10^-4 F_1 a" (with
-  $F_1 = \max(F_0, Pa)$, the typical intergranular force; $F_0$ is their maximum
-  tensile contact force, zero without cohesion).
-- Why the precision matters: [Gilabert2007] "Due to the frequent occurrence of small
-  contact force values, this requires forces to balance with sufficient accuracy."
-  The contact-force estimate above shows how much less precise individual contact
-  forces are than the net forces.
+  - [Agnolin2007] "Calculations are stopped when the net elastic force on each particle is below 10^-4 a^2 P, the elastic contributions to the stress components equal the prescribed value P with relative error smaller than 10^-4 and the kinetic energy per particle is below 10^-8 P a^3."
+  - [Gilabert2007] "the net force on each disk is less than 10^-4 F_1, and the total moment is lower than 10^-4 F_1 a" (with $F_1 = \max(F_0, Pa)$, the typical intergranular force; $F_0$ is their maximum tensile contact force, zero without cohesion).
+- Why the precision matters: [Gilabert2007] "Due to the frequent occurrence of small contact force values, this requires forces to balance with sufficient accuracy."
+  - The contact-force estimate above shows how much less precise individual contact forces are than the net forces.
 - Relative, not absolute, so the number means the same thing in any units and at any
   pressure (derivation above).
-- The norm is the largest per-particle force. LAMMPS uses the Euclidean norm of all
-  forces instead: [Guenole2020] "lammps uses the f2norm criterion that corresponds to
-  the Euclidean norm of the 3 × N force vector." and "the f2norm criterion considered
-  by lammps can be several order of magnitude stricter than the others." For
-  SoftPack's test, $\max_i|\mathbf F_i| \le |\mathbf F| \le \sqrt N\max_i|\mathbf F_i|$, so
-  the two differ by at most $\sqrt N$ (16 for $N = 256$). [Guenole2020] also ask that
-  the criterion be stated: "This has to be considered when comparing systems relaxed
-  with different codes and the exact criterion should be reported in publications."
-  SoftPack records the convergence setting in every output (§11).
-- The torque scale $\langle f_n\rangle\langle d\rangle$ follows [Gilabert2007]'s force times
-  diameter. Their $a$ is the largest diameter: [Gilabert2007] "The maximum diameter, a,
-  will be used as unit of length." Using the mean diameter for polydisperse packings
-  is a **SoftPack choice**.
-- `tolerance = 1e-8`, tighter than the $10^{-4}$ above: provisional **SoftPack
-  choice**, to be timed on frictional packings. The worked numbers below show what it
-  buys (contact forces to about $10^{-6}\langle f_n\rangle$) and where `Float64` limits it.
+- The norm is the largest per-particle force.
+  - LAMMPS uses the Euclidean norm of all forces instead: [Guenole2020] "lammps uses the f2norm criterion that corresponds to the Euclidean norm of the 3 × N force vector." and "the f2norm criterion considered by lammps can be several order of magnitude stricter than the others."
+  - For SoftPack's test, $\max_i|\mathbf F_i| \le |\mathbf F| \le \sqrt N\max_i|\mathbf F_i|$, so the two differ by at most $\sqrt N$ (16 for $N = 256$).
+  - [Guenole2020] also ask that the criterion be stated: "This has to be considered when comparing systems relaxed with different codes and the exact criterion should be reported in publications."
+  - SoftPack records the convergence setting in every output ([§11](Outputs)).
+- The torque scale $\langle f_n\rangle\langle d\rangle$ follows [Gilabert2007]'s force times diameter.
+  - Their $a$ is the largest diameter: [Gilabert2007] "The maximum diameter, a, will be used as unit of length."
+  - Using the mean diameter for polydisperse packings is a **SoftPack choice**.
+- `tolerance = 1e-8`, tighter than the $10^{-4}$ above: provisional **SoftPack choice**, to be timed on frictional packings.
+  - The worked numbers below show what it buys (contact forces to about $10^{-6}\langle f_n\rangle$) and where `Float64` limits it.
 
 ### Pressure test (`pressure_tolerance`)
 
 ```julia
-pack(
-    pressure_tolerance = 1e-4
-)
+pack(                           # run the packing
+    pressure_tolerance = 1e-4   # pressure within 1e-4 of the target, relative
+)                               # end of pack call
 ```
 
 **Decision.** $|P - P_\text{target}| \le \epsilon_P\,P_\text{target}$, with $P$ the elastic
 contact pressure of §2.
 
-- The [Agnolin2007] value above (stress equal to P "with relative error smaller than
-  10^-4"). [Gilabert2007] use the same $10^{-4}$ level for the pressure, scaled by their
-  typical force $F_1$: [Gilabert2007] "the difference between imposed and measured
-  pressure is less than 10^-4 F_1/a", which is $10^{-4}P$ for cohesionless particles
-  (derivation above).
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `pressure_tolerance = 1e-4` — accept only when the pressure is within this relative tolerance of the target ([pressure_tolerance](#pressure_tolerance)).
+- The [Agnolin2007] value above (stress equal to P "with relative error smaller than 10^-4").
+  - [Gilabert2007] use the same $10^{-4}$ level for the pressure, scaled by their typical force $F_1$: [Gilabert2007] "the difference between imposed and measured pressure is less than 10^-4 F_1/a", which is $10^{-4}P$ for cohesionless particles (derivation above).
 - Elastic forces only, as in §2: [Agnolin2007] stop when "the elastic contributions to
   the stress components equal the prescribed value P".
 
 ### Step cap (`steps_max`)
 
 ```julia
-pack(
-    steps_max = 10^7
-)
+pack(                  # run the packing
+    steps_max = 10^7   # at most 10^7 steps per call
+)                      # end of pack call
 ```
 
 **Decision.** At most $10^7$ steps per call.
 
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `steps_max = 10^7` — at most $10^7$ steps per call ([steps_max](#steps_max)).
 - **SoftPack choice.** A safety cap, not a convergence test: a run that hits it is
   returned with `converged = false` ([§6](A-packing-that-does-not-converge)) and
   can be continued with `restart_packing`.
-- The value is twice the $5\times10^{6}$ cap of GranEJulia's packer, which SoftPack
-  replaces and which stops at a looser force tolerance ($10^{-4}$ against $10^{-8}$
-  here). (Checked in GranEJulia's `src/pack.jl`: a hard loop cap of 5,000,000 steps and
-  a default frictional force tolerance of `1e-4`.)
-- In time units: with the default step $\Delta t = t_\text{col}/50 = 0.0444\,\tau$
-  ([§12](Time-step)), $10^7$ steps are $4.4\times10^{5}\,\tau$ of simulated time.
-  The damped-dynamics estimate above ($1.3\times10^6$ steps for the probe packing) fits
-  with a margin of about 7; FIRE needed far fewer steps on the probe (about
-  $1.3\times10^{4}$ in total, see Worked numbers).
+- The value is twice the $5\times10^{6}$ cap of GranEJulia's packer, which SoftPack replaces and which stops at a looser force tolerance ($10^{-4}$ against $10^{-8}$ here).
+  - (Checked in GranEJulia's `src/pack.jl`: a hard loop cap of 5,000,000 steps and a default frictional force tolerance of `1e-4`.)
+- In time units: with the default step $\Delta t = t_\text{col}/50 = 0.0444\,\tau$ ([§12](Time-step)), $10^7$ steps are $4.4\times10^{5}\,\tau$ of simulated time.
+  - The damped-dynamics estimate above ($1.3\times10^6$ steps for the probe packing) fits with a margin of about 7; FIRE needed far fewer steps on the probe (about $1.3\times10^{4}$ in total, see Worked numbers).
 
 ## Options
 
 ### `LeidenAcceleration`
 
 ```julia
-pack(
-    convergence = LeidenAcceleration(tolerance = 1e-10
-))
+pack(                                                    # run the packing
+    convergence = LeidenAcceleration(tolerance = 1e-10   # acceleration below 1e-10, the Leiden rule
+))                                                       # end of the LeidenAcceleration and pack calls
 ```
 
 **Decision.** The option's default: every particle's acceleration below $10^{-10}$, the
 Leiden rule.
 
-- [Somfai2005] "Our packings are considered to have converged to mechanical
-  equilibrium when all grains have acceleration less than 10^-10 in our reduced units".
-  [Shundyak2007] builds its packings "As in [16]", reference 16 being [Somfai2005].
-- Leiden units: [Somfai2005] "Our unit of length is the average grain diameter." and
-  "The unit of mass is set by asserting that the material of the grains has unit
-  density."; [Shundyak2007] "our units are such that the mass density, the average
-  particle diameter, and the Young's modulus of the grains are 1." The number
-  $10^{-10}$ only reproduces the Leiden rule in those units ($E^{\ast} = 1$, mean diameter
-  1, density 1).
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `convergence = LeidenAcceleration(tolerance = 1e-10)` — stop when every particle's acceleration is below $10^{-10}$ ([LeidenAcceleration](#leidenaccelerationtolerance--)).
+- [Somfai2005] "Our packings are considered to have converged to mechanical equilibrium when all grains have acceleration less than 10^-10 in our reduced units".
+  - [Shundyak2007] builds its packings "As in [16]", reference 16 being [Somfai2005].
+- Leiden units: [Somfai2005] "Our unit of length is the average grain diameter." and "The unit of mass is set by asserting that the material of the grains has unit density."; [Shundyak2007] "our units are such that the mass density, the average particle diameter, and the Young's modulus of the grains are 1."
+  - The number $10^{-10}$ only reproduces the Leiden rule in those units ($E^{\ast} = 1$, mean diameter 1, density 1).
 - When to use it: to reproduce Leiden-protocol packings, in Leiden units.
 
 What it changes: an absolute bound. In SoftPack's default units it is the relative
@@ -561,57 +546,59 @@ $P = 10^{-4}$ value is $8.5\times10^{-7}$. **SoftPack note** (our conversion).
 ### `KineticEnergy`
 
 ```julia
-pack(
-    convergence = KineticEnergy(tolerance = 1e-8
-))
+pack(                                              # run the packing
+    convergence = KineticEnergy(tolerance = 1e-8   # mean kinetic energy below 1e-8 P d^D
+))                                                 # end of the KineticEnergy and pack calls
 ```
 
 **Decision.** The option's default: the mean kinetic energy per particle below
 $\epsilon_K\,P\,d^{D}$ ($N$ the number of particles, $d$ the small diameter, $D$ the
 dimension). At the defaults the bound is $10^{-12}$ per particle.
 
-- The [Agnolin2007] value above; [Xiong2019] stop each minimization on a maximum
-  per-disk kinetic energy: [Xiong2019] "Energy minimization is terminated when K_max <
-  10^-20, where K_max is the maximum kinetic energy of one of the disks." SoftPack's
-  test uses the mean, which is never larger than the maximum, so it is the looser of
-  the two forms.
-- What it changes: it bounds motion, not force balance. Used alone it can pass while
-  forces are far from balanced, for example right after a FIRE velocity reset
-  (derivation above: unbalanced forces up to $0.22\langle f_n\rangle$ passed it in our
-  probe). [Agnolin2007] combine it with the force and stress bounds.
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `convergence = KineticEnergy(tolerance = 1e-8)` — stop when the mean kinetic energy per particle is below the tolerance times $P\,d^{D}$ ([KineticEnergy](#kineticenergytolerance--)).
+- The [Agnolin2007] value above; [Xiong2019] stop each minimization on a maximum per-disk kinetic energy: [Xiong2019] "Energy minimization is terminated when K_max < 10^-20, where K_max is the maximum kinetic energy of one of the disks."
+  - SoftPack's test uses the mean, which is never larger than the maximum, so it is the looser of the two forms.
+- What it changes: it bounds motion, not force balance.
+  - Used alone it can pass while forces are far from balanced, for example right after a FIRE velocity reset (derivation above: unbalanced forces up to $0.22\langle f_n\rangle$ passed it in our probe).
+  - [Agnolin2007] combine it with the force and stress bounds.
 - When to use it: as an extra check of rest in damped dynamics, or to match
   minimizations stopped on kinetic energy such as [Xiong2019]'s.
 
 ### `RestartTest`
 
 ```julia
-pack(
-    convergence = RestartTest(
-))
+pack(                            # run the packing
+    convergence = RestartTest(   # zero all velocities; accept if nothing grows back
+))                               # end of the RestartTest and pack calls
 ```
 
 **Decision.** The option: zero all velocities, then check that the kinetic energy and
 the unbalanced forces do not grow back. It has no settings.
 
-- [Agnolin2007] "On setting all velocities to zero, it is observed that the sample does
-  not regain kinetic energy beyond that value, while the unbalanced force level does
-  not increase." They conclude: [Agnolin2007] "We have thus a stable equilibrium
-  state."
-- What it adds: a stability check. It tells a minimum from a saddle, which no force
-  test can, and bounds the excess energy $\Delta U$ (derivation above).
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `convergence = RestartTest()` — zero all velocities, then accept only if nothing grows back ([RestartTest](#restarttest)).
+- [Agnolin2007] "On setting all velocities to zero, it is observed that the sample does not regain kinetic energy beyond that value, while the unbalanced force level does not increase."
+  - They conclude: [Agnolin2007] "We have thus a stable equilibrium state."
+- What it adds: a stability check.
+  - It tells a minimum from a saddle, which no force test can, and bounds the excess energy $\Delta U$ (derivation above).
 - How long to watch is not set; the quarter period of the softest mode is the natural
   scale ([Open questions](#open-questions)).
 
 ### Any function
 
 ```julia
-pack(
-    convergence = my_test
-)   # my_test(state) returns true when the run is done
+pack(                       # run the packing
+    convergence = my_test   # your own test function
+)                           # my_test(state) returns true when the run is done
 ```
 
 **Option.** Any function of the packing state that returns true when done
 (**SoftPack choice**, so convergence tests are plug-ins like rattler rules, §9).
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `convergence = my_test` — any function of the packing state that returns true when done.
+  - Convergence tests are plug-ins, like rattler rules ([§9 Rattler rules](Rattler-rules)).
 
 ## Worked numbers
 
@@ -641,13 +628,10 @@ adjusting the packing fraction.
 ## Open questions
 
 - `tolerance = 1e-8` is provisional, to be timed on frictional packings (design doc).
-- `Float64` floor: at low pressure and large $N$ the default tolerance can be below what
-  `Float64` positions allow (table above). The design doc does not say what happens
-  then; the run would end at `steps_max` with `converged = false`. **SoftPack note.**
-- The design doc does not say whether a non-default `convergence` (`KineticEnergy`,
-  `RestartTest`, a user function) replaces the force test or is added to it, nor
-  whether the pressure test still applies. `KineticEnergy` alone is unreliable with
-  FIRE (derivation above).
+- `Float64` floor: at low pressure and large $N$ the default tolerance can be below what `Float64` positions allow (table above).
+  - The design doc does not say what happens then; the run would end at `steps_max` with `converged = false`. **SoftPack note.**
+- The design doc does not say whether a non-default `convergence` (`KineticEnergy`, `RestartTest`, a user function) replaces the force test or is added to it, nor whether the pressure test still applies.
+  - `KineticEnergy` alone is unreliable with FIRE (derivation above).
 - `LeidenAcceleration`: whether angular accelerations $|\mathbf T_i|/I_i$ also count.
 - `KineticEnergy`: whether spin energy counts, and what "the small diameter" $d$ is for
   `UniformPolydisperse` or user-given diameters (the torque test uses
