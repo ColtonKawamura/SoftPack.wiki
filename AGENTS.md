@@ -69,6 +69,7 @@ Explanation text. Citation: [Author20XX] "exact quote if available."
 8. **Defaults must be defended** — cite a paper, a derivation number, or write "**SoftPack choice**" with a one-sentence reason.
 9. **Options (non-defaults)** — no `(default)` marker.
 10. **Internal links** use the page filename without `.md`, e.g. `[§13](Friction-models)`.
+11. **One sentence per bullet** — a bullet holds at most one sentence; put extra explanation in sub-bullets, each also one sentence. Example: `rattlers_file = true` gets one top bullet saying what it does, then one sub-bullet each for the original ids, the second file's open question, the `rattlers = nothing` case, and the links to the detailed pages.
 
 ---
 
