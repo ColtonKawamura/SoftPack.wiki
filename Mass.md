@@ -23,9 +23,9 @@ spectra computed later use the same masses.
 ### `EqualMass(…)`
 
 ```julia
-pack(
-    mass = EqualMass(1.0),    # (default)
-)
+pack(                        # run the packing
+    mass = EqualMass(1.0),   # every particle gets the same mass m = 1 (default)
+)                            # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
@@ -40,12 +40,12 @@ The jamming convention: [OHern2003] "... where all particles have equal mass m."
 ### `Density(shape = …)`
 
 ```julia
-pack(
-    mass = Density(
-        1.0;
-        shape = :disc,    # (default)
-    )
-)
+pack(                    # run the packing
+    mass = Density(      # set each mass from a material density times area or volume
+        1.0;             # material density rho (positional argument)
+        shape = :disc,   # geometry for the mass: disc area (default)
+    )                    # end of Density call
+)                        # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
@@ -56,7 +56,9 @@ $$m_i = \rho\,\frac{\pi d_i^{2}}{4}\ (\mathrm{disc}), \qquad m_i = \rho\,\frac{\
 
 [Somfai2005] "The unit of mass is set by asserting that the material of the grains has unit density." The value 1.0 matches Leiden units.
 
-- `shape = :disc` **(default)** — geometry used to compute mass from $\rho$: `:disc` uses the 2D disk area; `:sphere` uses the 3D sphere volume. SoftPack's 2D particles are disks, so `:disc` is the default in 2D and `:sphere` in 3D. Use `shape = :sphere` in 2D for the Leiden convention [Somfai2005].
+- `shape = :disc` **(default)** — geometry used to compute mass from $\rho$: `:disc` uses the 2D disk area; `:sphere` uses the 3D sphere volume.
+  - SoftPack's 2D particles are disks, so `:disc` is the default in 2D and `:sphere` in 3D.
+  - Use `shape = :sphere` in 2D for the Leiden convention [Somfai2005].
 
 ---
 
@@ -239,17 +241,18 @@ particle's mass.
 ### Equal masses
 
 ```julia
-pack(
-    mass = EqualMass(1.0
-))
+pack(                      # run the packing
+    mass = EqualMass(1.0   # every particle gets mass 1, closing the EqualMass call
+))                         # end of the EqualMass and pack calls
 ```
 
 **Decision.** Equal masses, each 1.
 
-- Equal mass is the jamming (soft-sphere) convention: [OHern2003] "... where all
-  particles have equal mass m."
-- The value 1.0 sets the mass unit: **SoftPack choice**. With the defaults it changes
-  nothing but the unit of time ([derivation](#scaling-all-masses-only-rescales-time)).
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `mass = EqualMass(1.0)` — every particle gets the same mass, 1.0 ([EqualMass](#equalmass)).
+- Equal mass is the jamming (soft-sphere) convention: [OHern2003] "... where all particles have equal mass m."
+- The value 1.0 sets the mass unit: **SoftPack choice**.
+  - With the defaults it changes nothing but the unit of time ([derivation](#scaling-all-masses-only-rescales-time)).
 - Equal masses give every contact the same effective mass, so one collision time, one
   dashpot coefficient and exact stiffness-proportional contact damping
   ([derivation](#equal-masses-make-contact-damping-proportional-to-stiffness)); this
@@ -261,35 +264,25 @@ pack(
 ### Density masses
 
 ```julia
-pack(
-    mass = Density(1.0; shape = :disc
-))
+pack(                                   # run the packing
+    mass = Density(1.0; shape = :disc   # mass = density 1.0 times disc area, closing the Density call
+))                                      # end of the Density and pack calls
 ```
 
 **Decision.** The option: mass from a material density times the particle's area
 (`shape = :disc`, the default in 2D) or volume (`shape = :sphere`, the default in 3D).
 
-- Density-based mass is the DEM convention: [LAMMPSset] "density/disc value =
-  particle density for a 2d disc or ellipse (mass/distance^2 units)"; [Somfai2005]
-  "The unit of mass is set by asserting that the material of the grains has unit
-  density." That is the reason for the default density 1.0. For spheres, [LAMMPSset]
-  "density value = particle density for a sphere or ellipsoid (mass/distance^3
-  units)".
-- `shape = :disc` in 2D: **SoftPack choice**, because SoftPack's 2D particles are
-  disks. `shape = :sphere` in 2D gives the Leiden convention: [Somfai2005] "2D samples
-  containing 600 spheres (their centers being confined to a plane)". It is also the
-  LAMMPS default: [LAMMPSset] "For 2d, the default is for LAMMPS to model particles
-  with a radius attribute as spheres. However, if the density/disc keyword is used,
-  then they can be modeled as 2d discs (circles)."
-- When to use it: to match DEM or Leiden packings and their dynamics, for example the
-  `LeidenAcceleration` stopping rule, whose $10^{-10}$ is meant for Leiden units
-  (density 1, mean diameter 1; [§5](Convergence-criterion)). [Somfai2005] "Our
-  packings are considered to have converged to mechanical equilibrium when all grains
-  have acceleration less than 10^-10 in our reduced units".
-- What it changes: mass ratio 1.96 (disc) or 2.744 (sphere) between the default
-  sizes, a pair-dependent $M_n$, collision time and dashpot, contact damping that is no
-  longer exactly proportional to stiffness, and a different time unit
-  ([Worked numbers](#worked-numbers)).
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `mass = Density(1.0; shape = :disc)` — mass from a material density of 1.0 times the particle's area ([Density](#densityshape--)).
+- Density-based mass is the DEM convention: [LAMMPSset] "density/disc value = particle density for a 2d disc or ellipse (mass/distance^2 units)"; [Somfai2005] "The unit of mass is set by asserting that the material of the grains has unit density."
+  - That is the reason for the default density 1.0.
+  - For spheres, [LAMMPSset] "density value = particle density for a sphere or ellipsoid (mass/distance^3 units)".
+- `shape = :disc` in 2D: **SoftPack choice**, because SoftPack's 2D particles are disks.
+  - `shape = :sphere` in 2D gives the Leiden convention: [Somfai2005] "2D samples containing 600 spheres (their centers being confined to a plane)".
+  - It is also the LAMMPS default: [LAMMPSset] "For 2d, the default is for LAMMPS to model particles with a radius attribute as spheres. However, if the density/disc keyword is used, then they can be modeled as 2d discs (circles)."
+- When to use it: to match DEM or Leiden packings and their dynamics, for example the `LeidenAcceleration` stopping rule, whose $10^{-10}$ is meant for Leiden units (density 1, mean diameter 1; [§5](Convergence-criterion)).
+  - [Somfai2005] "Our packings are considered to have converged to mechanical equilibrium when all grains have acceleration less than 10^-10 in our reduced units".
+- What it changes: mass ratio 1.96 (disc) or 2.744 (sphere) between the default sizes, a pair-dependent $M_n$, collision time and dashpot, contact damping that is no longer exactly proportional to stiffness, and a different time unit ([Worked numbers](#worked-numbers)).
 
 ## Worked numbers
 
@@ -323,13 +316,10 @@ masses shorten it by $\sqrt{0.3927/0.5} = 0.886$ (disc) or $\sqrt{0.2618/0.5} = 
 
 ## Open questions
 
-- **Moments of inertia.** The design doc does not state how $I_i$ is set, under
-  either convention. Uniform bodies ($c = 1/2$ for disks, $2/5$ for spheres) are
-  implied by the §8 and §13 constants.
-- **Spheres in 2D with friction.** With `Density(shape = :sphere)` in 2D the natural
-  inertia is the sphere's, giving $M_t = M_n/3.5$; the doc does not say whether
-  `stiffness_ratio = :matched` then gives 2/7 (spheres) or 1/3 (disks). Only 2/7 keeps
-  the tangential and normal frequencies equal.
+- **Moments of inertia.** The design doc does not state how $I_i$ is set, under either convention.
+  - Uniform bodies ($c = 1/2$ for disks, $2/5$ for spheres) are implied by the §8 and §13 constants.
+- **Spheres in 2D with friction.** With `Density(shape = :sphere)` in 2D the natural inertia is the sphere's, giving $M_t = M_n/3.5$; the doc does not say whether `stiffness_ratio = :matched` then gives 2/7 (spheres) or 1/3 (disks).
+  - Only 2/7 keeps the tangential and normal frequencies equal.
 - **`shape = :disc` in 3D** is not discussed.
 - **The time unit for non-bidisperse sizes.** $\tau$ uses the small-particle mass,
   which is not defined for `UniformPolydisperse` or given diameters
