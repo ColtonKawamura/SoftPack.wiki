@@ -102,6 +102,9 @@ Apply the `pack()` block format to any page that documents a keyword or sub-type
 | `dimension` | `2` | 2D packings are cheaper and well-studied |
 | `particles_count` | `256` | Large enough for bulk statistics, cheap enough for quick runs |
 | `particles_size_distribution` | `Bidisperse(...)` | Suppresses crystallization [OHern2003] |
+| `boundary` | `Periodic()` | No surface layer; the box is a square or cube scaled isotropically [Agnolin2007] |
+| `initial_state` | `Dilute(packing_fraction = 0.25)` | Loose start in which no particles touch [Agnolin2007] |
+| `protocol` | `IsotropicCompression(strain_step = 1e-2)` | Needs only the target and `pressure_tolerance`; **SoftPack choice** |
 
 **Damping defaults** (for `DampedDynamics`):
 
