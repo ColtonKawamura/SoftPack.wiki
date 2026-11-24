@@ -96,7 +96,7 @@ $$
 |---|---|
 | $\mathbf q$ | all coordinates stacked: positions $\mathbf x_i$, and rotation angles $\theta_i$ when friction is on (2D) |
 | $\mathbf M$ | diagonal mass matrix: $m_i$ on each position coordinate, $I_i$ on each rotation |
-| $m_i$, $I_i$, $R_i$ | mass, moment of inertia ($I = mR^2/2$ for a uniform disk) and radius of particle $i$ |
+| $m_i$, $I_i$, $R_i$ | mass, moment of inertia ($I = \kappa mR^2$, $\kappa = 1/2$ for a disk in 2D, [§4](Mass)) and radius of particle $i$ |
 | $\mathbf v_i$, $\omega_i = \dot\theta_i$ | velocity and spin |
 | $\mathbf F$, $\mathbf F_i$, $T_i$ | stacked generalized forces; force and torque on particle $i$ |
 | $U$ | elastic energy of the normal contacts ([§2](Default-packing)) |

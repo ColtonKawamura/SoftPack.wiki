@@ -592,6 +592,7 @@ pack(               # run the packing
 - `dimension = 2` — two-dimensional packing of disks ([dimension](#packdimension--)).
 - **SoftPack choice.** 2D packings are the cheapest to make and to check by eye, and the bidisperse mixture below is the standard 2D one.
   - `dimension = 3` is an option ([Three dimensions](#three-dimensions)).
+  - The dimension also fixes the particle shape, disks in 2D and spheres in 3D ([§4](Mass)).
 
 ### 256 particles
 
@@ -838,7 +839,7 @@ Spheres instead of disks. What changes:
 - The pressure unit is $k/d$ (Hookean) and $P\,d/k = (z\varphi/\pi)\langle\delta\rangle/d$, with $z\varphi/\pi \approx 1.2$ near jamming ($z \approx 6$, $\varphi \approx 0.64$).
   - [OHern2003] find $\varphi^{\ast} = 0.639 \pm 0.001$ (their Eq. 5) for 3D monodisperse packings in the limit of large $N$.
 - The frictionless isostatic contact number is 6.
-- The default mass shape becomes `:sphere` for `Density` masses ([§4](Mass)).
+- `Density` masses use the sphere volume, and the moment of inertia is a sphere's, $I = \tfrac25 mR^2$ ([§4](Mass)).
 - [OHern2003] study 3D bidisperse and monodisperse packings
   ([§3](Particle-size-distribution-and-length-unit)).
 
@@ -954,7 +955,6 @@ The largest net force is below $\epsilon_F\langle f_n\rangle$ in both columns ($
 ## Open questions
 
 - **Walls and the rattler rules.** Whether a wall contact counts toward the contact number in [§9](Rattler-rules) is not designed.
-- **Walls and tangential mass.** The tangential effective mass of a wall contact in [§8](Damping) is not designed.
 - **Not probed.** The compression was run only for frictionless 2D packings with FIRE and the default `convergence`; friction, drag, 3D, `DampedDynamics` and the other `convergence` options follow the same rules but have not been run.
 - The values $z\varphi/\pi \approx 1.1$ and 1.2 near jamming are the design doc's conversions from monodisperse formulas; for the bidisperse default the prefactor is about 0.87 under the random-pairing estimate above.
   - Measuring $P/\langle\delta\rangle$ on real SoftPack packings would settle it.

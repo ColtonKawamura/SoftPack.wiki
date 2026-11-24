@@ -11,7 +11,7 @@ linear tangential spring at each contact, with Coulomb slip; it works with `Hook
 `Hertzian` normal contacts. `Mindlin` is the Hertz-Mindlin tangential force, whose
 stiffness grows with the overlap; it needs `Hertzian` contacts. Both default to the
 friction coefficient $\mu = 0.5$. `CundallStrack` sets its tangential stiffness by
-`stiffness_ratio = :matched`, $k_t/k_n = 1/(1 + mR^2/I)$ (1/3 for disks, 2/7 for
+`stiffness_ratio = :matched`, $k_t/k_n = 1/(1 + mR^2/I)$ (1/3 in 2D for disks, 2/7 in 3D for
 spheres), which makes the tangential contact vibration exactly as fast as the normal
 one. `Mindlin` uses the Poisson ratio $\nu = 0$, which makes the two stiffnesses equal,
 so its tangential vibration is $\sqrt3$ times faster than the normal one for disks. How
@@ -60,7 +60,7 @@ $$\lvert k_t\,\xi_t\rvert \le \mu\,f_n$$
 
 $$\frac{k_t}{k_n} = \frac{1}{1 + mR^2/I}$$
 
-which is $1/3$ for disks and $2/7$ for spheres, making the tangential contact vibration exactly as fast as the normal one. [Silbert2001]: "we use a value kt/kn=2/7, which makes the period of normal and shear contact oscillations equal to each other." Applying the same rule to disks is a SoftPack choice. Any number can be passed instead.
+which is $1/3$ in 2D (disks) and $2/7$ in 3D (spheres), making the tangential contact vibration exactly as fast as the normal one. [Silbert2001]: "we use a value kt/kn=2/7, which makes the period of normal and shear contact oscillations equal to each other." Applying the same rule to disks is a SoftPack choice. Any number can be passed instead.
 
 ---
 
@@ -97,7 +97,7 @@ The Leiden choice: [Shundyak2007] "The Poisson ratio of the grains is taken to b
 Symbols used on this page:
 
 - Particles $i$ and $j$ have masses $m_i$, $m_j$, radii $R_i$, $R_j$, moments of inertia $I_i$, $I_j$, velocities $\mathbf v_i$, $\mathbf v_j$ and spins $\omega_i$, $\omega_j$ (2D).
-- For uniform particles $I = \kappa m R^2$, with $\kappa = 1/2$ for disks and $\kappa = 2/5$ for spheres.
+- Every particle is a uniform disk (2D) or sphere (3D), so $I = \kappa m R^2$ with $\kappa = 1/2$ in 2D and $\kappa = 2/5$ in 3D ([§4](Mass)).
 - $\hat{\mathbf n}$ is the unit vector from the center of $i$ to the center of $j$.
 - In 2D $\hat{\mathbf t} = \hat{\mathbf z}\times\hat{\mathbf n}$ is the tangent.
 - $\delta$ is the overlap.
@@ -172,6 +172,8 @@ $$\frac{1}{M_t} = \left(1 + \frac{1}{\kappa}\right)\left(\frac{1}{m_i} + \frac{1
 
 That is $M_t = M_n/3$ for disks and $M_t = M_n/3.5$ for spheres, for any two particles of
 the same shape, whatever their masses and radii. **SoftPack note.**
+
+At a wall only the particle's own terms remain, which gives the same ratio $M_t/M_n$ and so the same matched stiffness ratio ([derivation](Mass#at-a-wall)).
 
 ### The matched stiffness ratio
 
@@ -482,8 +484,6 @@ $\arctan 0.5 = 26.565°$, $\theta_\text{min} = 126.870°$ ([§9](Rattler-rules))
   designed.
 - Contact rotation: the stored $\xi_t$ must stay in the tangent plane as the pair rotates ([Silbert2001]'s Eq. (5) has a term for this, and 3D adds a second tangential direction).
   - Not designed yet.
-- Moment of inertia: the design doc does not state the convention.
-  - `:matched` gives 1/3 only if 2D particles have the disk value $I = mR^2/2$; with `Density(shape = :sphere)` in 2D (spheres confined to a plane, [§4](Mass)) a sphere's $I = \tfrac25 mR^2$ would make the matched ratio 2/7.
 - FIRE with friction is allowed but non-standard ([§7](Algorithms-and-combinations)).
 
 ## Related pages

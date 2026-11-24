@@ -268,7 +268,7 @@ $d_\text{mean}(1 + s)$, with $d_\text{mean}$ = `diameter_mean` and $s$ = `spread
   polydispersity to avoid crystallization: the diameters are uniformly distributed
   between 0.8 and 1.2 times their average."
 - Use it to match the Leiden frictional packings ([Somfai2005], [Shundyak2007]).
-  - Their 2D particles are spheres for the mass ([§4](Mass)).
+  - Their 2D particles are spheres for the mass, which SoftPack's 2D `Density` masses (disk areas) do not reproduce ([§4](Mass)).
 
 ### Monodisperse
 

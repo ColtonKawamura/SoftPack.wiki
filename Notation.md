@@ -59,7 +59,8 @@ its symbols where they first appear.
 | Symbol | Meaning | Units |
 |---|---|---|
 | $m$, $m_i$ | particle mass (the mass unit for `EqualMass`) | $m$ |
-| $I_i$ | moment of inertia of particle $i$ | $m\,d^2$ |
+| $I_i$ | moment of inertia of particle $i$, $I_i = \kappa\,m_i R_i^2$ | $m\,d^2$ |
+| $\kappa$ | inertia coefficient of a uniform particle: $1/2$ for a disk (2D), $2/5$ for a sphere (3D). [Agnolin2007]'s Hertz stiffness parameter $\kappa$ in [§2](Default-packing) is a different quantity, in their notation | – |
 | $M_n$ | normal effective mass, $1/M_n = 1/m_i + 1/m_j$ | $m$ |
 | $M_t$ | tangential effective mass, $1/M_t = 1/m_i + 1/m_j + R_i^2/I_i + R_j^2/I_j$ | $m$ |
 | $m_\text{eff}$ | pair (normal) effective mass in the rate conventions, equal to $M_n$ | $m$ |

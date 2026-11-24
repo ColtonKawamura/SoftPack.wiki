@@ -30,6 +30,7 @@ Status: design stage (no engine code yet). The pages describe the planned interf
 | 12 | [Time step](Time-step) | Collision time, step size, stability |
 | 13 | [Friction models](Friction-models) | Cundall–Strack and Mindlin, friction coefficient, stiffness ratio |
 | 14 | [FIRE settings](FIRE-settings) | The FIRE 2.0 algorithm and its parameters |
+| 15 | [Roadmap](Roadmap) | Planned particle shapes (cylinders, user-defined) and what the design keeps open |
 | – | [Notation](Notation) | Every symbol, its meaning and units |
 | – | [References](References) | Full citations for every source |
 

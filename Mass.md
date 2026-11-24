@@ -6,9 +6,10 @@ Status: design stage (no engine code yet).
 ## Summary
 
 Every particle has mass 1 by default (`EqualMass(1.0)`), the convention of jamming
-studies. The option `Density(1.0; shape = :disc)` sets each mass from a material
-density times the particle's area (`:disc`) or volume (`:sphere`), the convention of
-DEM codes and the Leiden frictional papers. Masses do not appear in the force-balance
+studies. The option `Density(1.0)` sets each mass from a material density times the
+particle's area (2D, a disk) or volume (3D, a sphere), the convention of DEM codes and,
+in 3D, of the Leiden frictional papers. The particle shape follows the dimension, so
+there is no `shape` keyword. Masses do not appear in the force-balance
 conditions of a static packing, but they set its dynamics: the effective mass of each
 contact, the collision time and time step, the contact damping, the time unit, the
 mass-dependent stopping tests and the vibration spectrum. Scaling every mass by the
@@ -37,28 +38,25 @@ The jamming convention: [OHern2003] "... where all particles have equal mass m."
 
 ---
 
-### `Density(shape = …)`
+### `Density(…)`
 
 ```julia
-pack(                    # run the packing
-    mass = Density(      # set each mass from a material density times area or volume
-        1.0;             # material density rho (positional argument)
-        shape = :disc,   # geometry for the mass: disc area (default)
-    )                    # end of Density call
-)                        # end of pack call
+pack(                      # run the packing
+    mass = Density(1.0),   # mass = density 1.0 times disk area (2D) or sphere volume (3D)
+)                          # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `mass = Density(...)` — set each particle's mass from a material density times its area or volume.
-- `1.0` — material density $\rho$ (mass per area for `:disc`, mass per volume for `:sphere`),
+- `mass = Density(...)` — set each particle's mass from a material density times its area (2D) or volume (3D).
+- `1.0` — material density $\rho$ (mass per area in 2D, mass per volume in 3D),
 
-$$m_i = \rho\,\frac{\pi d_i^{2}}{4}\ (\mathrm{disc}), \qquad m_i = \rho\,\frac{\pi d_i^{3}}{6}\ (\mathrm{sphere})$$
+$$m_i = \rho\,\frac{\pi d_i^{2}}{4}\ (\text{2D, disk}), \qquad m_i = \rho\,\frac{\pi d_i^{3}}{6}\ (\text{3D, sphere})$$
 
 [Somfai2005] "The unit of mass is set by asserting that the material of the grains has unit density." The value 1.0 matches Leiden units.
 
-- `shape = :disc` **(default)** — geometry used to compute mass from $\rho$: `:disc` uses the 2D disk area; `:sphere` uses the 3D sphere volume.
-  - SoftPack's 2D particles are disks, so `:disc` is the default in 2D and `:sphere` in 3D.
-  - Use `shape = :sphere` in 2D for the Leiden convention [Somfai2005].
+- There is no `shape` keyword: the shape follows the dimension.
+  - Disks in 2D and spheres in 3D, so every (dimension, shape) pair that can be asked for is valid and none needs an error.
+  - Spheres confined to a plane, the Leiden 2D convention, are not an option ([Roadmap](Roadmap)).
 
 ---
 
@@ -69,23 +67,24 @@ $$m_i = \rho\,\frac{\pi d_i^{2}}{4}\ (\mathrm{disc}), \qquad m_i = \rho\,\frac{\
 Particle $i$ has diameter $d_i$ ([§3](Particle-size-distribution-and-length-unit))
 and mass $m_i$:
 
-$$\text{EqualMass}(m):\ m_i = m, \qquad \text{Density}(\rho;\ \text{disc}):\ m_i = \rho\,\frac{\pi d_i^{2}}{4}, \qquad \text{Density}(\rho;\ \text{sphere}):\ m_i = \rho\,\frac{\pi d_i^{3}}{6}.$$
+$$\text{EqualMass}(m):\ m_i = m, \qquad \text{Density}(\rho),\ \text{2D}:\ m_i = \rho\,\frac{\pi d_i^{2}}{4}, \qquad \text{Density}(\rho),\ \text{3D}:\ m_i = \rho\,\frac{\pi d_i^{3}}{6}.$$
 
-$\rho$ is a mass per area for `:disc` and a mass per volume for `:sphere`. For a
+$\rho$ is a mass per area in 2D and a mass per volume in 3D. For a
 bidisperse mixture of diameter ratio $r$ (§3), the large over the small mass is 1
-with equal masses, $r^2$ with discs and $r^3$ with spheres: 1.96 and 2.744 for
+with equal masses, $r^2$ with `Density` in 2D and $r^3$ in 3D: 1.96 and 2.744 for
 $r = 1.4$.
 
 ### Moments of inertia
 
-With friction the particles also rotate. A uniform disk and a uniform sphere have
+With friction the particles also rotate. Every particle has the moment of inertia of a uniform body of its shape, a disk in 2D and a sphere in 3D, with no keyword:
 
-$$I_i = c\,m_i R_i^{2}, \qquad c = \tfrac12 \ \text{(disk)}, \qquad c = \tfrac25 \ \text{(sphere)},$$
+$$I_i = \kappa\,m_i R_i^{2}, \qquad \kappa = \tfrac12 \ \text{(2D, disk)}, \qquad \kappa = \tfrac25 \ \text{(3D, sphere)},$$
 
-with $R_i = d_i/2$. The design doc does not state SoftPack's rule for $I_i$, but its
-constants imply these values: the matched stiffness ratio
-$k_t/k_n = 1/(1 + mR^2/I)$ is 1/3 for disks and 2/7 for spheres
-([§13](Friction-models)), which needs $mR^2/I = 2$ and $5/2$.
+with $R_i = d_i/2$. **SoftPack choice**: it is the rule behind the constants the design already uses, since the matched stiffness ratio
+$k_t/k_n = 1/(1 + mR^2/I)$ is 1/3 and 2/7 ([§13](Friction-models)), which needs $mR^2/I = 2$ and $5/2$.
+
+- `EqualMass` uses the same $\kappa$: it sets the mass by hand, and the particle is still a uniform disk or sphere.
+- A user-given $I$ and a thin ring ($\kappa = 1$) are not options: neither keeps the 1/3 and 2/7 constants (a ring gives 1/2), and a ring is not a uniform particle of the stated mass.
 
 ### Effective masses of a contact
 
@@ -139,19 +138,26 @@ for random masses, radii and contact directions.
 
 ### Same shape, any sizes: M_t = M_n/3 or M_n/3.5
 
-With $I = c\,mR^2$, each $R^2/I$ is $1/(c\,m)$, so
+With $I = \kappa\,mR^2$, each $R^2/I$ is $1/(\kappa\,m)$, so
 
-$$\frac{1}{M_t} = \left(1 + \frac1c\right)\left(\frac{1}{m_i} + \frac{1}{m_j}\right) = \frac{1 + 1/c}{M_n}: \qquad M_t = \frac{M_n}{3} \ \text{(disks)}, \qquad M_t = \frac{M_n}{3.5} \ \text{(spheres)}.$$
+$$\frac{1}{M_t} = \left(1 + \frac1\kappa\right)\left(\frac{1}{m_i} + \frac{1}{m_j}\right) = \frac{1 + 1/\kappa}{M_n}: \qquad M_t = \frac{M_n}{3} \ \text{(2D, disks)}, \qquad M_t = \frac{M_n}{3.5} \ \text{(3D, spheres)}.$$
 
-This holds for **any** two disks (or any two spheres), whatever their sizes and masses,
-so under both mass conventions (**SoftPack note**; the design doc states it for equal
-particles). With `stiffness_ratio = :matched`, $k_t/k_n = 1/(1 + 1/c)$
+This holds for **any** two particles of a run, whatever their sizes and masses,
+so under both mass conventions (**SoftPack note**, our derivation, also in §8 of the design doc). With `stiffness_ratio = :matched`, $k_t/k_n = 1/(1 + 1/\kappa)$
 ([§13](Friction-models)), so
 
-$$\omega_t^2 = \frac{k_t}{M_t} = \frac{k_n}{1 + 1/c}\cdot\frac{1 + 1/c}{M_n} = \frac{k_n}{M_n} = \omega_n^2$$
+$$\omega_t^2 = \frac{k_t}{M_t} = \frac{k_n}{1 + 1/\kappa}\cdot\frac{1 + 1/\kappa}{M_n} = \frac{k_n}{M_n} = \omega_n^2$$
 
 at every contact: the tangential and normal vibrations of a contact stay equally fast
 with `Density` masses too.
+
+### At a wall
+
+A wall is flat, rigid and does not rotate, so only the particle's own terms remain: $M_n = m_i$ ([§2](Default-packing)) and
+
+$$\frac{1}{M_t} = \frac{1}{m_i} + \frac{R_i^2}{I_i} = \frac{1 + 1/\kappa}{M_n}, \qquad M_t = \frac{M_n}{3} \ \text{(2D)}, \qquad M_t = \frac{M_n}{3.5} \ \text{(3D)}.$$
+
+The ratio $M_t/M_n$ is the same as in a pair, so `:matched` again gives $\omega_t = \omega_n$ and only the masses differ: $m_i$ at a wall, the reduced mass in a pair. **SoftPack note**, our derivation.
 
 ### Equal masses make contact damping proportional to stiffness
 
@@ -173,8 +179,8 @@ contacts, and so does $b$:
 
 $$\frac{b_\text{ll}}{b_\text{ss}} = \sqrt{\frac{M_{n,\text{ll}}}{M_{n,\text{ss}}}} = r^{D_m/2} \ \text{(ContactDamping)}, \qquad \frac{b_\text{ll}}{b_\text{ss}} = \frac{M_{n,\text{ll}}}{M_{n,\text{ss}}} = r^{D_m} \ \text{(ViscousRate)},$$
 
-with $D_m = 2$ for `:disc` and 3 for `:sphere`. For $r = 1.4$: 1.4 and 1.96 (disc), 1.66
-and 2.74 (sphere). Then $\boldsymbol\Gamma = \sum_c b_c\,k\,\mathbf B_c$ is no longer a
+with $D_m = 2$ in 2D and 3 in 3D. For $r = 1.4$: 1.4 and 1.96 (2D), 1.66
+and 2.74 (3D). Then $\boldsymbol\Gamma = \sum_c b_c\,k\,\mathbf B_c$ is no longer a
 multiple of $\mathbf K_0$, and the modes mix. This is the design doc's statement in §8:
 the proportionality is exact for Hookean contacts and equal masses, while with
 `Density` masses $b$ varies from contact to contact.
@@ -185,7 +191,7 @@ contacts, Hookean, $\zeta = 0.98$):
 | Masses | $b$ per contact | $\lVert\boldsymbol\Gamma - b\mathbf K_0\rVert / \lVert\boldsymbol\Gamma\rVert$ (best $b$) | largest off-diagonal / diagonal modal damping |
 |---|---|---|---|
 | `EqualMass(1.0)` | 1.386 at every contact | $10^{-16}$ | $5\times10^{-16}$ |
-| `Density(1.0; shape = :disc)` | 1.228 to 1.720 | 0.097 | 0.051 |
+| `Density(1.0)` (2D) | 1.228 to 1.720 | 0.097 | 0.051 |
 
 With equal masses the computed decay rates match $b\,\omega_\ell^2/2$ to $10^{-8}$.
 
@@ -212,13 +218,13 @@ exceptions are tests with absolute thresholds on mass-dependent quantities:
 Changing the mass *ratios* is not a rescaling. FIRE and damped dynamics are inertial:
 the path down the energy landscape depends on $\mathbf F_i/m_i$, and with many nearby
 energy minima the path decides which one is reached. In the same check, the
-same start relaxed with `EqualMass(1.0)` and with `Density(1.0; shape = :disc)` masses
+same start relaxed with `EqualMass(1.0)` and with `Density(1.0)` masses (2D)
 (both to $\max_i|\mathbf F_i| < 10^{-12}$) ended in different minima:
 
 | Masses | energy per particle | contacts |
 |---|---|---|
 | `EqualMass(1.0)` | $2.53\times10^{-4}$ | 145 |
-| `Density(1.0; shape = :disc)` | $5.95\times10^{-5}$ | 131 |
+| `Density(1.0)` (2D) | $5.95\times10^{-5}$ | 131 |
 
 with particles up to 1.3 diameters apart between the two end states (**SoftPack
 note**; a quench at fixed $\varphi$, not SoftPack's compression protocol of
@@ -264,45 +270,48 @@ pack(                      # run the packing
 ### Density masses
 
 ```julia
-pack(                                   # run the packing
-    mass = Density(1.0; shape = :disc   # mass = density 1.0 times disc area, closing the Density call
-))                                      # end of the Density and pack calls
+pack(                      # run the packing
+    mass = Density(1.0),   # mass = density 1.0 times disk area (2D) or sphere volume (3D)
+)                          # end of pack call
 ```
 
-**Decision.** The option: mass from a material density times the particle's area
-(`shape = :disc`, the default in 2D) or volume (`shape = :sphere`, the default in 3D).
+**Decision.** The option: mass from a material density times the particle's area in 2D
+(a disk) or volume in 3D (a sphere).
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `mass = Density(1.0; shape = :disc)` — mass from a material density of 1.0 times the particle's area ([Density](#densityshape--)).
+- `mass = Density(1.0)` — mass from a material density of 1.0 times the particle's area (2D) or volume (3D) ([Density](#density)).
 - Density-based mass is the DEM convention: [LAMMPSset] "density/disc value = particle density for a 2d disc or ellipse (mass/distance^2 units)"; [Somfai2005] "The unit of mass is set by asserting that the material of the grains has unit density."
   - That is the reason for the default density 1.0.
   - For spheres, [LAMMPSset] "density value = particle density for a sphere or ellipsoid (mass/distance^3 units)".
-- `shape = :disc` in 2D: **SoftPack choice**, because SoftPack's 2D particles are disks.
-  - `shape = :sphere` in 2D gives the Leiden convention: [Somfai2005] "2D samples containing 600 spheres (their centers being confined to a plane)".
-  - It is also the LAMMPS default: [LAMMPSset] "For 2d, the default is for LAMMPS to model particles with a radius attribute as spheres. However, if the density/disc keyword is used, then they can be modeled as 2d discs (circles)."
-- When to use it: to match DEM or Leiden packings and their dynamics, for example the `LeidenAcceleration` stopping rule, whose $10^{-10}$ is meant for Leiden units (density 1, mean diameter 1; [§5](Convergence-criterion)).
+- No `shape` keyword: **SoftPack choice**, because SoftPack's 2D particles are disks and its 3D particles are spheres.
+  - Every (dimension, shape) pair that can be asked for is valid, so none needs an error.
+  - A shape option can be added later without changing the meaning of any call made today ([Roadmap](Roadmap)).
+- Spheres confined to a plane are not an option, although they are the Leiden 2D convention: [Somfai2005] "2D samples containing 600 spheres (their centers being confined to a plane)".
+  - A Leiden 2D packing therefore matches in sizes but not in masses ([Roadmap](Roadmap)).
+  - It also differs from the LAMMPS default: [LAMMPSset] "For 2d, the default is for LAMMPS to model particles with a radius attribute as spheres. However, if the density/disc keyword is used, then they can be modeled as 2d discs (circles)."
+- When to use it: to match DEM packings, and Leiden packings in 3D, for example the `LeidenAcceleration` stopping rule, whose $10^{-10}$ is meant for Leiden units (density 1, mean diameter 1; [§5](Convergence-criterion)).
   - [Somfai2005] "Our packings are considered to have converged to mechanical equilibrium when all grains have acceleration less than 10^-10 in our reduced units".
-- What it changes: mass ratio 1.96 (disc) or 2.744 (sphere) between the default sizes, a pair-dependent $M_n$, collision time and dashpot, contact damping that is no longer exactly proportional to stiffness, and a different time unit ([Worked numbers](#worked-numbers)).
+- What it changes: mass ratio 1.96 (2D) or 2.744 (3D) between the default sizes, a pair-dependent $M_n$, collision time and dashpot, contact damping that is no longer exactly proportional to stiffness, and a different time unit ([Worked numbers](#worked-numbers)).
 
 ## Worked numbers
 
 Default mixture (diameters 1 and 1.4), stiffness $k = 1$, and $\rho = 1$ for `Density`;
 times in units of $\sqrt{(\text{mass unit})/k}$. $t_\text{col} = \pi\sqrt{M_n/k}$,
 $\Delta t = t_\text{col}/50$ ([§12](Time-step)) and $b = 2\zeta\sqrt{M_n/k}$ at
-$\zeta = 0.98$. Spheres apply to 3D and to `:sphere` in 2D. **SoftPack note**
+$\zeta = 0.98$. Disks apply to 2D and spheres to 3D. **SoftPack note**
 (computed).
 
 | Masses | Pair | $m_i$, $m_j$ | $M_n$ | $M_t$ | $t_\text{col}$ | $t_\text{col}/50$ | $b$ |
 |---|---|---|---|---|---|---|---|
-| `EqualMass(1.0)` | any | 1, 1 | 0.5 | 0.1667 (disks), 0.1429 (spheres) | 2.221 | 0.0444 | 1.386 |
-| `Density`, `:disc` | small–small | 0.7854, 0.7854 | 0.3927 | 0.1309 | 1.969 | 0.0394 | 1.228 |
+| `EqualMass(1.0)` | any | 1, 1 | 0.5 | 0.1667 (2D), 0.1429 (3D) | 2.221 | 0.0444 | 1.386 |
+| `Density`, 2D (disks) | small–small | 0.7854, 0.7854 | 0.3927 | 0.1309 | 1.969 | 0.0394 | 1.228 |
 | | small–large | 0.7854, 1.5394 | 0.5201 | 0.1734 | 2.266 | 0.0453 | 1.413 |
 | | large–large | 1.5394, 1.5394 | 0.7697 | 0.2566 | 2.756 | 0.0551 | 1.720 |
-| `Density`, `:sphere` | small–small | 0.5236, 0.5236 | 0.2618 | 0.0748 | 1.607 | 0.0321 | 1.003 |
+| `Density`, 3D (spheres) | small–small | 0.5236, 0.5236 | 0.2618 | 0.0748 | 1.607 | 0.0321 | 1.003 |
 | | small–large | 0.5236, 1.4368 | 0.3838 | 0.1096 | 1.946 | 0.0389 | 1.214 |
 | | large–large | 1.4368, 1.4368 | 0.7184 | 0.2053 | 2.663 | 0.0533 | 1.661 |
 
-| Quantity | `EqualMass(1.0)` | `Density`, `:disc` | `Density`, `:sphere` |
+| Quantity | `EqualMass(1.0)` | `Density`, 2D | `Density`, 3D |
 |---|---|---|---|
 | large / small mass | 1 | 1.96 | 2.744 |
 | mean mass (50:50) | 1 | 1.1624 | 0.9802 |
@@ -311,16 +320,11 @@ $\zeta = 0.98$. Spheres apply to 3D and to `:sphere` in 2D. **SoftPack note**
 | $b_\text{ll}/b_\text{ss}$, `ViscousRate` | 1 | 1.96 | 2.744 |
 
 The time step uses the smallest effective mass (the small–small pair), so `Density`
-masses shorten it by $\sqrt{0.3927/0.5} = 0.886$ (disc) or $\sqrt{0.2618/0.5} = 0.724$
-(sphere) relative to equal masses.
+masses shorten it by $\sqrt{0.3927/0.5} = 0.886$ (2D) or $\sqrt{0.2618/0.5} = 0.724$
+(3D) relative to equal masses.
 
 ## Open questions
 
-- **Moments of inertia.** The design doc does not state how $I_i$ is set, under either convention.
-  - Uniform bodies ($c = 1/2$ for disks, $2/5$ for spheres) are implied by the §8 and §13 constants.
-- **Spheres in 2D with friction.** With `Density(shape = :sphere)` in 2D the natural inertia is the sphere's, giving $M_t = M_n/3.5$; the doc does not say whether `stiffness_ratio = :matched` then gives 2/7 (spheres) or 1/3 (disks).
-  - Only 2/7 keeps the tangential and normal frequencies equal.
-- **`shape = :disc` in 3D** is not discussed.
 - **The time unit for non-bidisperse sizes.** $\tau$ uses the small-particle mass,
   which is not defined for `UniformPolydisperse` or given diameters
   ([§3](Particle-size-distribution-and-length-unit#open-questions)).
@@ -334,6 +338,7 @@ masses shorten it by $\sqrt{0.3927/0.5} = 0.886$ (disc) or $\sqrt{0.2618/0.5} = 
 - [§11 Outputs](Outputs): stored masses
 - [§12 Time step](Time-step): collision time
 - [§13 Friction models](Friction-models): matched stiffness ratio
+- [§15 Roadmap](Roadmap): other particle shapes
 - [Notation](Notation), [References](References)
 
 ## References

@@ -325,8 +325,8 @@ pack(                             # run the packing with Stokes drag on every pa
 ### Contact kinematics
 
 Two particles $i$ and $j$ touch. They have masses $m_i$, $m_j$, radii $R_i$, $R_j$,
-moments of inertia $I_i$, $I_j$ ($I = mR^2/2$ for a uniform disk, $I = 2mR^2/5$ for a
-uniform sphere), center velocities $\mathbf v_i$, $\mathbf v_j$ and spins
+moments of inertia $I_i$, $I_j$ ($I = \kappa mR^2$ with $\kappa = 1/2$ in 2D, for disks, and $2/5$ in 3D, for
+spheres; [§4](Mass)), center velocities $\mathbf v_i$, $\mathbf v_j$ and spins
 $\boldsymbol\omega_i$, $\boldsymbol\omega_j$ (bold: a spin vector; plain $\omega$ is an
 angular frequency on this page). In 2D the spin is $\boldsymbol\omega_i = \dot\theta_i\,\hat{\mathbf z}$, with $\theta_i$ the rotation angle. The unit normal
 $\hat{\mathbf n}$ points from $i$ to $j$, the 2D unit tangent is $\hat{\mathbf t} = \hat{\mathbf z}\times\hat{\mathbf n} = (-n_y, n_x)$, and the overlap is $\delta = R_i + R_j - r_{ij}$, with $r_{ij}$ the center distance.
@@ -547,7 +547,7 @@ $$
 - The tangential force pushes and spins both particles, so the slip responds like a
   lighter mass than the pair.
 
-Values ($R^2/I = 2/m$ for a uniform disk, $5/(2m)$ for a uniform sphere):
+Values ($R^2/I = 2/m$ for a disk in 2D, $5/(2m)$ for a sphere in 3D):
 
 | Pair | $M_n$ | $M_t$ | $M_n/M_t$ |
 |---|---|---|---|

@@ -71,7 +71,7 @@ pack(                  # run the packing
 
 Symbols used on this page:
 
-- Particles $i$ and $j$ have masses $m_i$, $m_j$, radii $R_i$, $R_j$ and moments of inertia $I_i$, $I_j$.
+- Particles $i$ and $j$ have masses $m_i$, $m_j$, radii $R_i$, $R_j$ and moments of inertia $I_i$, $I_j$ ($I = \kappa m R^2$, [§4](Mass)).
 - $m$ is the small-particle mass.
 - $k$ is the `stiffness` of the contact law ([§2](Default-packing)).
 - $\tau = \sqrt{m/k}$ is the time unit (1 in the default units).
@@ -202,8 +202,8 @@ $M_n$, up to $m_\text{min}$. **SoftPack note.**
 
 With friction the stuck sliding motion is a second oscillator, of frequency
 $\omega_t = \sqrt{k_t/M_t}$ ([§13](Friction-models) derives $M_t$). For uniform
-particles of the same shape, $I = \kappa m R^2$ ($\kappa = 1/2$ for disks, $2/5$ for
-spheres), $R^2/I = 1/(\kappa m)$ and so $M_n/M_t = 1 + 1/\kappa = 1 + mR^2/I$ for every
+particles, $I = \kappa m R^2$ ($\kappa = 1/2$ in 2D, for disks, and $2/5$ in 3D, for
+spheres; [§4](Mass)), $R^2/I = 1/(\kappa m)$ and so $M_n/M_t = 1 + 1/\kappa = 1 + mR^2/I$ for every
 pair. Hence
 
 $$\frac{\omega_t}{\omega_n} = \sqrt{\frac{k_t}{k_n}\left(1 + \frac{mR^2}{I}\right)}.$$
@@ -464,7 +464,7 @@ Default units: $k = 1$, small diameter 1, masses from [§4](Mass).
 | Setting | $m_\text{eff}$ | stiffness | $t_\text{col}$ | $\Delta t = t_\text{col}/50$ |
 |---|---|---|---|---|
 | defaults: `EqualMass(1.0)`, `Hookean(stiffness = 1.0)` | 0.5 | $k_n = 1$ | 2.2214 | 0.044429 |
-| `Density(1.0; shape = :disc)`, small disk mass $\pi/4$ | 0.39270 | $k_n = 1$ | 1.9687 | 0.039374 |
+| `Density(1.0)` (2D), small disk mass $\pi/4$ | 0.39270 | $k_n = 1$ | 1.9687 | 0.039374 |
 | defaults + `CundallStrack()` (`:matched`) | 0.5 | $\omega_t = \omega_n$ | 2.2214 | 0.044429 |
 | defaults + `CundallStrack(stiffness_ratio = 1.0)`, disks | 0.5 | $\omega_t = \sqrt3\,\omega_n$ | 1.2825 | 0.025651 |
 
@@ -492,8 +492,6 @@ as "the largest expected" is not designed yet.
 - FIRE with contact damping: the largest FIRE step, $t_\text{col}/5 = 0.2\,t_\text{col}$, is above the damped network limits (0.05 to 0.10 $t_\text{col}$).
   - The "margin of at least about 2.6" applies to a fixed step at the default fraction.
 - The §8 margins are estimates "to be checked once `DampedDynamics` runs" (design doc).
-- The moment-of-inertia convention, which sets $M_t$ and $\omega_t$, is not stated in
-  the design doc ([§13](Friction-models)).
 
 ## Related pages
 

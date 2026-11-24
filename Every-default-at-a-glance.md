@@ -85,7 +85,7 @@ which writes HDF5 ([§11](Outputs#file-format-hdf5)).
 | `particles_diameters` | `nothing` | diameters drawn from the distribution | a vector, one diameter per particle | **SoftPack choice** | [§3](Particle-size-distribution-and-length-unit#given-diameters) |
 | `contact` | `Hookean(stiffness = 1.0)` | $U(\delta) = \tfrac12 k\delta^2$, $f = k\delta$ while the overlap $\delta > 0$ | `Hertzian(stiffness = 1.0)`: $U = \tfrac25 k\delta^{5/2}$, $f = k\delta^{3/2}$ | [OHern2003] | [§2](Default-packing#hookean-contacts) |
 | `friction` | `nothing` | frictionless: normal forces only | `CundallStrack`, `Mindlin` (next table) | **SoftPack choice** | [§2](Default-packing#frictionless-contacts), [§13](Friction-models) |
-| `mass` | `EqualMass(1.0)` | $m_i = 1$ for every particle | `Density(1.0; shape = :disc)`: $m_i = \rho\,\pi d_i^2/4$ (`:sphere` in 3D: $\rho\,\pi d_i^3/6$) | **SoftPack choice**; [LAMMPSset] for density masses | [§4](Mass#equal-masses) |
+| `mass` | `EqualMass(1.0)` | $m_i = 1$ for every particle | `Density(1.0)`: $m_i = \rho\,\pi d_i^2/4$ in 2D, $\rho\,\pi d_i^3/6$ in 3D | **SoftPack choice**; [LAMMPSset] for density masses | [§4](Mass#equal-masses) |
 | `target` | `Pressure(1e-4)` | $P = \dfrac{1}{D\,\Omega}\sum_{c} \mathbf f^{c}\cdot\boldsymbol\ell^{c} = 10^{-4}$ ($\boldsymbol\ell^c$ the branch vector, $\Omega$ the box area or volume), elastic forces only | any pressure | [Agnolin2007] (stress formula) | [§2](Default-packing#target-pressure) |
 
 With friction on, the friction models' own defaults:
