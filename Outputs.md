@@ -156,6 +156,8 @@ and group layout are not designed yet. Units are SoftPack's reduced units
 | Contact history (tangential springs) | contact | not specified | §6 | – |
 | Box and boundary (`Periodic()` or `Walls(...)`) | packing | $d$ | §6 | – |
 | Algorithm state (FIRE $\Delta t$, $\alpha$, counters) | packing | $\tau$, –, – | §6, [§14](FIRE-settings) | – |
+| `DampedDynamics` integrator (`:centered_velocity_verlet`, `:lagged_velocity_verlet` or `:semi_implicit_euler`) | packing | – | §6, [§8](Damping), [§7](Algorithms-and-combinations#the-integrator-centered-velocity-verlet) | – |
+| Forces and torques of the last evaluation (only for `:lagged_velocity_verlet`) | particle | $k\,d$, $k\,d^2$ | §6, [§8](Damping) | – |
 | State of the compression protocol (accepted state, strain step, counts of accepted and rejected steps, whether drag is on) | packing | –, $d$ | §6, [§2](Default-packing#isotropic-compression) | – |
 | Step count, `converged` flag, restart records (file and step) | packing | – | §6 | `converged` (a result field) |
 | Every setting | packing | – | §6, §7, §11 | – |

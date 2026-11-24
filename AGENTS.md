@@ -64,7 +64,7 @@ Explanation text. Citation: [Author20XX] "exact quote if available."
 3. **Mark every default** — `# (default)` on the value line in code; `**(default)**` in the bullet.
 4. **One bullet per keyword** in order: `pack(...)` first (linked to Interface-and-naming), parent type second (linked to its page), then the specific keyword(s).
 5. **Equation after the keyword bullet** — `$$...$$` on its own line immediately after.
-6. **Hyperlink repeated boilerplate** — `pack(...)` → `[runs the packing](Interface-and-naming)`, `DampedDynamics(...)` → `[velocity-Verlet damped dynamics](Algorithms-and-combinations)`, `FIRE(...)` → `[Fast Inertial Relaxation Engine](FIRE-settings)`.
+6. **Hyperlink repeated boilerplate** — `pack(...)` → `[runs the packing](Interface-and-naming)`, `DampedDynamics(...)` → `[damped dynamics](Algorithms-and-combinations)`, `FIRE(...)` → `[Fast Inertial Relaxation Engine](FIRE-settings)`.
 7. **`---` before each heading and after the last bullet.**
 8. **Defaults must be defended** — cite a paper, a derivation number, or write "**SoftPack choice**" with a one-sentence reason.
 9. **Options (non-defaults)** — no `(default)` marker.

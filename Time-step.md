@@ -5,18 +5,20 @@ Status: design stage (no engine code yet).
 
 ## Summary
 
-`pack()` moves the particles with an explicit integrator, one time step $\Delta t$ at a
+`pack()` moves the particles with an integrator, one time step $\Delta t$ at a
 time. By default the step is 1/50 of the shortest binary collision time,
 $t_\text{col} = \pi\sqrt{m_\text{eff}/k}$, the time two touching particles take to
 bounce off each other. It is computed for the lightest pair of particles and the
 stiffest contact: normal, or tangential with rotation when friction is on, and for
 Hertzian contacts the stiffness at the largest overlap expected. A run-time check warns
-if a contact becomes stiffer than the step resolves. A fixed number can be given
+if a contact becomes stiffer than the step resolves; for `DampedDynamics` it uses the stable
+step of the chosen `integrator` ([§8](Damping)). A fixed number can be given
 instead. `DampedDynamics` keeps the step fixed; `FIRE` starts from it and adapts it
 between 0.02 and 10 times this value ([§14](FIRE-settings)). The factor 1/50 is an
-accuracy rule from the DEM literature. Without damping the integrator would stay
-stable with a step about 13 to 16 times longer (31.8 for a single contact);
-near-critical contact damping lowers that margin to about 2.6 to 3.8
+accuracy rule from the DEM literature. The default centered velocity Verlet stays
+stable with a step about 13 to 16 times longer (31.8 for a single contact), and damping
+does not lower that margin; with the lagged velocity Verlet or the semi-implicit Euler,
+near-critical contact damping lowers it to about 2.6 to 3.8
 ([§8](Damping)).
 
 ## Settings
@@ -139,7 +141,7 @@ relative $2\times10^{-4}$ and the restitution coefficients to 0.3%.
 
 SoftPack's rule uses the undamped time, $\gamma_n = 0$. Two reasons (**SoftPack note**):
 
-- The stability of an explicit integrator is set by the undamped frequency, and damping only lowers the stable step ([below](#stability-with-damping)).
+- The stability of the integrator is set by the undamped frequency, and for the lagged velocity Verlet and the semi-implicit Euler damping only lowers the stable step ([below](#stability-with-damping)).
   - The damped collision time does the opposite: it grows with $\zeta$ (5.0 times longer at the default $\zeta = 0.98$) and does not exist for $\zeta \ge 1$.
   - Using it would lengthen the step exactly when the stable step shrinks.
 - For [Silbert2001]'s own parameters ($k_n = 2\times10^5$, $r_n = 33.5$ and 50, so
@@ -295,6 +297,10 @@ matrix changed $\omega_\text{max}$ by 0.08%.
 
 ### Stability with damping
 
+How damping enters the stable step depends on the `integrator` of `DampedDynamics`: the
+default centered velocity Verlet is limited only by $\omega\Delta t \le 2$, and the lagged
+velocity Verlet and the semi-implicit Euler by the formula below ([§7](Algorithms-and-combinations#integrator-tests)).
+
 [§8](Damping) gives the stable step for one damped oscillator,
 $\omega\Delta t \le 2\left(\sqrt{1+\zeta^2} - \zeta\right)$. It holds when the damping
 force is computed from the velocity of the half step before, which is how velocity
@@ -312,8 +318,8 @@ $$\omega\,\Delta t \le 2\left(\sqrt{1 + \zeta^2} - \zeta\right).$$
 
 (The other condition, determinant $\ge -1$, gives $h \le 1/\zeta$, which is weaker.)
 Semi-implicit Euler with the damping force from the current velocity is the same map.
-If the damping used the centered velocity (an implicit term), the limit would stay at
-$\omega\Delta t < 2$ for every $\zeta$. Checked numerically (largest stable $h$):
+The default centered velocity Verlet uses the centered velocity (an implicit term), and its
+limit stays at $\omega\Delta t < 2$ for every $\zeta$. Checked numerically (largest stable $h$):
 
 | $\zeta$ | lagged velocity | formula | centered velocity |
 |---|---|---|---|
@@ -330,7 +336,7 @@ $\omega_\text{max} = s\,\omega_c$ and $t_\text{col} = \pi/\omega_c$, is
 $\Delta t_\text{max} = 2\left(\sqrt{1+\zeta_s^2} - \zeta_s\right)/(s\,\omega_c)$ with
 $\zeta_s = 0.98\,s$:
 
-| Case | $s = \omega_\text{max}/\omega_c$ | stable step | margin over $t_\text{col}/50$ | margin without damping |
+| Case | $s = \omega_\text{max}/\omega_c$ | stable step, lagged and Euler | margin over $t_\text{col}/50$, lagged and Euler | margin over $t_\text{col}/50$, centered (equal to no damping) |
 |---|---|---|---|---|
 | one contact | 1 | $0.267\,t_\text{col}$ | 13.4 | 31.8 |
 | 2D worst case ($z = 4$) | 2 | $0.0765\,t_\text{col}$ | 3.83 | 15.9 |
@@ -339,7 +345,7 @@ $\zeta_s = 0.98\,s$:
 | 2D test packing, matched friction | 1.84 | $0.0895\,t_\text{col}$ | 4.48 | 17.3 |
 | 3D test packings | 1.90 | $0.0843\,t_\text{col}$ | 4.21 | 16.8 |
 
-The first three rows are the design doc's §8 estimates. **SoftPack note.**
+The first three rows are the design doc's §8 estimates, and the centered margin is the "margin without damping" because damping does not enter its limit. **SoftPack note.**
 
 ## Defaults and their reasons
 
@@ -374,8 +380,8 @@ starting step.
   ([reasons](#collision-time-of-a-hookean-contact)).
 - FIRE step limits: [Guenole2020] list LAMMPS FIRE 2.0 defaults of a maximum step of 10
   times and a minimum step of 0.02 times the starting step.
-- With near-critical contact damping the stable step is smaller.
-  - The default keeps a margin of at least about 2.6 (the $\sqrt z$ worst case in 3D; [table](#stability-with-damping)).
+- Damping does not lower the stable step of the default centered integrator, which keeps a margin of at least about 13 (the $\sqrt z$ worst case in 3D; [table](#stability-with-damping)).
+  - With the lagged velocity Verlet or the semi-implicit Euler, near-critical contact damping lowers that margin to about 2.6.
 
 ## Options
 
@@ -389,8 +395,8 @@ pack(                                           # run the packing
 
 **Option.** Any fraction of the same collision time. A smaller fraction follows each
 collision more closely and costs proportionally more steps; a larger one is cheaper.
-With near-critical contact damping keep the fraction at or below about 1/20
-([§8](Damping), "Time step with damping"). Values in use, converted to the same
+With near-critical contact damping and the lagged velocity Verlet or the semi-implicit
+Euler, keep the fraction at or below about 1/20 ([§8](Damping), "Time step with damping"). Values in use, converted to the same
 measure (our conversions):
 
 | Source | Their step | In collision times |
@@ -482,8 +488,7 @@ as "the largest expected" is not designed yet.
 - How the largest expected Hertzian overlap is estimated, what exactly the run-time
   check compares, and whether it may shorten the step or only warns (the design doc
   says it warns).
-- The integrator of `DampedDynamics` and how its damping force is discretized are not stated.
-  - The §8 stability formula assumes the explicit half-step velocity form ([derivation](#stability-with-damping)); a centered (implicit) damping term would remove the damping penalty.
+- What the run-time check compares for each `DampedDynamics` integrator is the stable step above ($2/\omega$ for the centered one, $2\left(\sqrt{1+\zeta^2}-\zeta\right)/\omega$ for the other two), but how it estimates the highest frequency $\omega_\text{max}$ of a packing is not designed.
 - FIRE with contact damping: the largest FIRE step, $t_\text{col}/5 = 0.2\,t_\text{col}$, is above the damped network limits (0.05 to 0.10 $t_\text{col}$).
   - The "margin of at least about 2.6" applies to a fixed step at the default fraction.
 - The §8 margins are estimates "to be checked once `DampedDynamics` runs" (design doc).
@@ -493,6 +498,7 @@ as "the largest expected" is not designed yet.
 ## Related pages
 
 - [8. Damping](Damping): damping ratios and the stable step with damping.
+- [Centered velocity Verlet](Centered-velocity-Verlet), [Lagged velocity Verlet](Lagged-velocity-Verlet), [Semi-implicit Euler](Semi-implicit-Euler-for-DampedDynamics): the `DampedDynamics` integrators and their stable steps.
 - [13. Friction models](Friction-models): tangential stiffness and $M_t$.
 - [14. FIRE settings](FIRE-settings): how FIRE adapts the step.
 - [4. Mass](Mass), [2. Default packing](Default-packing): masses, stiffness

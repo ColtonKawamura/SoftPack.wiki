@@ -196,7 +196,7 @@ read by $\Phi$ is:
 |---|---|---|---|
 | positions $\mathbf x_i$, rotations $\theta_i$ | yes | yes | the configuration |
 | velocities $\mathbf v_i$, spins $\omega_i$ | yes | yes | inertia: the next position depends on them ([derivation](#velocities)) |
-| half-step state: forces and torques of the last evaluation, or the half-step velocities they used | needed when forces depend on velocity (dashpots, drag) | yes with dashpots (the default) | [LAMMPS half-step note](#the-half-step-velocity) |
+| half-step state: forces and torques of the last evaluation | needed when forces depend on velocity (dashpots, drag) | only with `integrator = :lagged_velocity_verlet` (the centered default and the semi-implicit Euler recompute them) | [LAMMPS half-step note](#the-half-step-velocity) |
 | contact history $\xi_c$, with the list of open contacts | with friction | with friction | the tangential force is $-k_t\xi_c$ ([derivation](#contact-history)) |
 | which contacts are sliding | if a dashpot is switched by it | with friction and tangential dashpots | the tangential dashpot is off while sliding ([§8](Damping)) |
 | $\Delta t$, $\alpha$, $N_+$, $N_-$ | yes | – ($\Delta t$ fixed, from settings) | FIRE's next step depends on them ([derivation](#fires-internal-state)) |
@@ -259,10 +259,11 @@ next half kick differs. This is the LAMMPS caveat the design doc quotes:
 [LAMMPSreadrestart] "the forces they compute depend on atom velocities, which are used at
 half-step values every timestep when forces are computed. When a run restarts, forces
 are initially evaluated with a full-step velocity, which is different than if the run
-had continued." SoftPack's dashpots depend on velocity too, so the file stores the
-integrator's half-step state (design doc). Storing the forces and torques of the last
-evaluation is the safest form of that state: re-evaluating them from stored half-step
-velocities must also reproduce every branch the original evaluation took. In our probe
+had continued." SoftPack's dashpots depend on velocity too, so the file records the
+`DampedDynamics` integrator and stores its state (design doc). For the lagged velocity
+Verlet that state is the forces and torques of the last evaluation, the safest form:
+re-evaluating them from stored half-step velocities must also reproduce every branch the
+original evaluation took. In our probe
 it did not, because a contact that had just been capped at the Coulomb limit was
 re-evaluated as exactly at the limit, which counts as stuck, so its tangential dashpot
 came back on: at the restart step 3 contacts were sliding, none were on re-evaluation,
@@ -272,7 +273,10 @@ and the springs were identical but forces differed by up to $8.8\times10^{-5}$
 Semi-implicit Euler (FIRE's default integrator) reads $\mathbf v^{\,n}$ and
 $\mathbf F(\mathbf x^{\,n})$; without velocity-dependent forces the forces can be
 recomputed from the stored positions bit for bit, so velocities, positions and FIRE's
-scalars are enough.
+scalars are enough. The centered velocity Verlet and the semi-implicit Euler for
+`DampedDynamics` also compute their forces from the stored full-step state and the contact
+history, so their restart stores no half-step state; whether it is bitwise in frictional
+runs is untested, because the probe below used the lagged form.
 
 ### Contact history
 
@@ -399,7 +403,8 @@ packing = pack(restart_packing = "packing.h5")   # continue where it stopped
   - LAMMPS does not do this: [LAMMPSwriterestart] "Although the purpose of restart files is to enable restarting a simulation from where it left off, not all information about a simulation is stored in the file." **SoftPack choice.**
 - Exact continuation is a test requirement: a run stopped and restarted ends with the same packing as one run that was never stopped, on the same machine and versions.
   - [LAMMPSreadrestart] "Restart files are saved in binary format to enable exact restarts, meaning that the trajectories of a restarted run will precisely match those produced by the original run had it continued on."
-  - Velocities and the half-step state are stored because of the granular-pair-style caveat quoted [above](#the-half-step-velocity). **SoftPack choice.**
+  - Velocities are stored, and for the lagged velocity Verlet the forces and torques of the last evaluation too, because of the granular-pair-style caveat quoted [above](#the-half-step-velocity). **SoftPack choice.**
+  - The file records the `DampedDynamics` integrator, and a restart that asks for a different one is refused ([§8](Damping)). **SoftPack choice.**
 - On a different SoftPack or Julia version the restart runs but warns that it may not be
   exact, as LAMMPS does: [LAMMPSreadrestart] "Several things can prevent exact restarts
   due to round-off effects, in which case the trajectories in the 2 runs will slowly
@@ -545,7 +550,7 @@ at a third of its length, restarted from a state with some parts dropped, and ru
 convergence. "Bitwise" means positions, rotations and springs are identical at the same
 final step.
 
-**DampedDynamics** (velocity Verlet, forces from half-step velocities, `ContactDamping`
+**DampedDynamics** (lagged velocity Verlet, forces from half-step velocities, `ContactDamping`
 0.98 in both directions, $\Delta t = t_\text{col}/50 = 0.0444\,\tau$):
 
 | Restart from | Frictional (5,636 steps, $P = 0.02494$) | Frictionless (22,761 steps, $P = 0.004602$) |
@@ -554,6 +559,8 @@ final step.
 | half-step velocities, forces re-evaluated | positions differ by $5.8\times10^{-6}$ (sliding flags re-evaluated, [above](#the-half-step-velocity)) | bitwise |
 | full-step velocities, forces re-evaluated (the LAMMPS case) | positions differ by $6.3\times10^{-6}$ | positions differ by $2.8\times10^{-8}$ |
 | everything except the contact history | different packing: $P$ 10.3% lower, positions differ by 0.107 | – |
+
+The probe ran the lagged velocity Verlet only; the centered velocity Verlet and the semi-implicit Euler were not probed.
 | positions and rotations only | different packing: $P$ 10.3% lower, other contacts, positions differ by 0.108 | same packing: same contacts, $P$ equal to $7\times10^{-9}$, non-rattlers equal to $1.8\times10^{-7}$ after removing a common shift of $2.5\times10^{-4}$ (the one rattler ends elsewhere, and the center of mass is fixed) |
 | full state, pair forces summed in another order | positions differ by $1.8\times10^{-15}$ | positions differ by $3.6\times10^{-15}$ |
 
@@ -587,9 +594,8 @@ $\gamma_t = 0.98\times2\sqrt{k_t\,M_t} = 0.462$ ($M_t = 1/6$) ([§8](Damping)).
 
 - - The design doc's list of stored state does not name the RNG state (needed if anything random happens after step 0), the order of the contact and neighbor lists (needed for bitwise sums), the sliding flags of contacts, the internal state of `RestartTest()`, or whether `drag = StokesDrag(during = :compression)` has already switched off.
   - Each is needed for exact continuation in the case named.
-- "The file stores the integrator's half-step state": which form (half-step velocities, or the last forces and torques) is not designed.
-  - Re-evaluating forces from half-step velocities was not bitwise in our frictional probe.
-- The integrator of `DampedDynamics` is not stated ([§12](Time-step)).
+- Whether a restart of the centered velocity Verlet or the semi-implicit Euler is bitwise in frictional runs is not tested, because the probe used the lagged form.
+  - Their forces are recomputed from the stored state, so the sliding flags and the Coulomb-limit branches may have to be stored too.
 - If `steps_max` is not given on a restart, the design doc does not say whether the
   stored value applies as a new budget (our reading of "a new budget, counted from the
   restart") or what remains of the old one.

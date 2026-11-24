@@ -15,7 +15,9 @@ forces and torques the other. FIRE with friction is allowed but labeled non-stan
 frictional forces depend on the path the contacts slid along, FIRE's path is not a
 physical one, and published frictional packings are made with damped dynamics. Because
 frictional packings depend on how they were made, the algorithm and its damping settings
-are recorded in every output as part of the packing's identity.
+are recorded in every output as part of the packing's identity. `DampedDynamics` also takes an
+`integrator`: the centered velocity Verlet by default, with the lagged velocity Verlet and
+the semi-implicit Euler as options ([below](#dampeddynamicsintegrator--)).
 
 ## Settings
 
@@ -54,6 +56,38 @@ Use for frictional packings (the literature's method: [Xiong2019], [Santos2024],
 
 ---
 
+### `DampedDynamics(integrator = …)`
+
+```julia
+pack(                                             # run the packing
+    algorithm = DampedDynamics(                   # damped dynamics instead of the default FIRE
+        integrator = :centered_velocity_verlet,   # dashpot on the end-of-step velocity (default)
+    )                                             # end of DampedDynamics call
+)                                                 # end of pack call
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
+- `algorithm = DampedDynamics(...)` — [damped dynamics](#damped-dynamics-equation-of-motion), Newton's equations with contact dashpots.
+- `integrator = :centered_velocity_verlet` **(default)** — the dashpot force uses the end-of-step velocity, so the velocity update is implicit ([page](Centered-velocity-Verlet)).
+  - **SoftPack choice**: of the three it is the most accurate, and its stable step does not shrink with damping ([reasons](#the-integrator-centered-velocity-verlet)).
+- `integrator = :lagged_velocity_verlet` — the dashpot force uses the half-step velocity, which is explicit and cheap ([page](Lagged-velocity-Verlet)).
+- `integrator = :semi_implicit_euler` — the dashpot force uses the velocity at the start of the step ([page](Semi-implicit-Euler-for-DampedDynamics)).
+  - FIRE's own `integrator` is a separate setting ([§14](FIRE-settings)).
+
+The three differ only in which velocity $\mathbf v^{\ast}$ the dashpot uses when the new acceleration is computed:
+
+$$
+\mathbf a_{n+1} =
+\frac{
+\mathbf F(\mathbf r_{n+1}) -
+\underbrace{
+\gamma\,\mathbf v^{\ast}
+}_\text{dashpot velocity}
+}{m}
+$$
+
+---
+
 ## Model
 
 ### Symbols
@@ -87,7 +121,7 @@ Use for frictional packings (the literature's method: [Xiong2019], [Santos2024],
 | Removes energy by | mixing $\mathbf v$ toward $\mathbf F$; zeroing $\mathbf v$ when the power $P = \mathbf F\cdot\mathbf v \le 0$ | contact dashpots, optional Stokes drag, Coulomb sliding |
 | Default `damping`, `drag` | `nothing`, `nothing` | `ContactDamping(0.98, 0.98)`, `nothing` |
 | Time step | starts at $t_\text{col}/50$, adapts between 0.02 and 10 times that | fixed, $t_\text{col}/50$ ([§12](Time-step)) |
-| Integrator | semi-implicit Euler (default) or velocity Verlet | not stated in the design doc |
+| Integrator | semi-implicit Euler (default) or velocity Verlet | centered velocity Verlet (default), lagged velocity Verlet or semi-implicit Euler ([`integrator`](#dampeddynamicsintegrator--)) |
 | Is the path a physical trajectory? | no | yes, of a damped mechanical system |
 | Frictionless end state | a stationary point of $U$, a minimum unless it is a saddle | a stationary point of $U$, a minimum unless it is a saddle |
 | Frictional end state | a static state reached along FIRE's path: **non-standard** | a static state reached by damped motion: the literature's method |
@@ -362,6 +396,28 @@ the packing's identity and are recorded in every output ([§11](Outputs)).
   distributions of sliding contacts, different force solutions for a given contact
   network, or even different types of contact networks."
 
+### The integrator: centered velocity Verlet
+
+```julia
+pack(                                             # run the packing
+    algorithm = DampedDynamics(                   # damped dynamics instead of the default FIRE
+        integrator = :centered_velocity_verlet,   # dashpot on the end-of-step velocity
+    )                                             # end of DampedDynamics call
+)                                                 # end of pack call
+```
+
+**Decision.** The default `integrator` of `DampedDynamics` is the [centered velocity Verlet](Centered-velocity-Verlet), and the [lagged velocity Verlet](Lagged-velocity-Verlet) and the [semi-implicit Euler](Semi-implicit-Euler-for-DampedDynamics) are options.
+
+- **SoftPack choice**: it is the most accurate of the three, and its stable step does not shrink as damping grows.
+  - In the one-oscillator test it was second order at $\zeta = 0.01$ to $0.98$, while the other two were first order from $\zeta \approx 0.3$ ([Integrator tests](#integrator-tests)).
+- Its cost is a linear solve over the contacts every step.
+  - [Samiei2013] find that implicit integration in DEM "enables larger time steps" but "the overall speed up is overruled by higher computational costs of the implicit method".
+  - **SoftPack note**: the default is to be checked against that cost on packings, and if the solve dominates, the default changes.
+- The lagged form is how LAMMPS evaluates granular dashpots ([LAMMPSreadrestart]).
+- Related work on velocity Verlet with velocity-dependent forces: [Golshan2023], [CodeAster], [Martys1999] and [GronbechJensen2013].
+- Related work on DEM integrators: [Rougier2004], [Hanley2016], [KruggelEmden2008], [Vyas2025] and [deKlerk2022].
+- We did not find a paper that compares these three for relaxing jammed packings with contact dashpots (a few searches, 2026-11-24).
+
 ## Options
 
 ### DampedDynamics
@@ -387,6 +443,38 @@ settling time from the slowest mode, $\beta_\text{min} = b\,\omega_\text{min}^2/
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `algorithm = DampedDynamics()` — damped dynamics with its default damping and drag ([§8](Damping)).
 - `algorithm = DampedDynamics(damping = ContactDamping(normal = 0.98, tangential = 0.98), drag = nothing)` — the same algorithm with the damping and drag defaults written out ([ContactDamping](Damping#contactdampingnormal--)).
+
+### Lagged velocity Verlet
+
+```julia
+pack(                                           # run the packing
+    algorithm = DampedDynamics(                 # damped dynamics instead of the default FIRE
+        integrator = :lagged_velocity_verlet,   # dashpot on the half-step velocity
+    )                                           # end of DampedDynamics call
+)                                               # end of pack call
+```
+
+**Option.** Velocity Verlet with the dashpot on the half-step velocity, as LAMMPS does ([page](Lagged-velocity-Verlet)). It is explicit and needs no solve, but its stable step shrinks as damping grows and its restart must store the forces and torques of the last evaluation.
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](#damped-dynamics-equation-of-motion).
+- `integrator = :lagged_velocity_verlet` — the dashpot uses $\mathbf v_{n+1/2}$ ([page](Lagged-velocity-Verlet)).
+
+### Semi-implicit Euler
+
+```julia
+pack(                                         # run the packing
+    algorithm = DampedDynamics(               # damped dynamics instead of the default FIRE
+        integrator = :semi_implicit_euler,    # kick with the current force, then drift
+    )                                         # end of DampedDynamics call
+)                                             # end of pack call
+```
+
+**Option.** Kick the velocity with the current force, then drift the positions with the new velocity, the integrator FIRE uses by default ([page](Semi-implicit-Euler-for-DampedDynamics)). It is the cheapest, with no half-step state, but it is first order and has the same damping-limited stable step as the lagged form.
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](#damped-dynamics-equation-of-motion).
+- `integrator = :semi_implicit_euler` — the dashpot uses $\mathbf v_n$ ([page](Semi-implicit-Euler-for-DampedDynamics)).
 
 ### FIRE with damping or drag
 
@@ -443,6 +531,53 @@ damped dynamics, 3.5% lower with FIRE). Without friction the end state is fixed 
 with friction it also depends on the path. **SoftPack note**: one small probe, not a
 statistical study.
 
+### Integrator tests
+
+**SoftPack note**: our own tests of 2026-11-24, with no source. One damped oscillator, $\ddot x = -\omega^2x - 2\zeta\omega\dot x$ with $\omega = 1$, $m = 1$, $x_0 = 1$, $v_0 = 0$, was integrated to $t = 10$ in $N$ steps ($\Delta t = 10/N$) and compared with the exact solution. The stable step is the first $\omega\Delta t$ on a grid of 0.002 where the spectral radius of the update matrix exceeds 1.
+
+| $\zeta$ | formula $2\left(\sqrt{1+\zeta^2}-\zeta\right)$ | lagged | centered | semi-implicit Euler |
+|---|---|---|---|---|
+| 0 | 2.000 | 2.002 | 2.002 | 2.000 |
+| 0.3 | 1.488 | 1.490 | 2.002 | 1.490 |
+| 0.7 | 1.041 | 1.042 | 2.002 | 1.042 |
+| 0.98 | 0.840 | 0.842 | 2.002 | 0.842 |
+| 2 | 0.472 | 0.474 | 2.002 | 0.474 |
+
+The error $\lvert x_N - x_\text{exact}\rvert$ at $t = 10$, with the observed order from $N = 320$ to 640:
+
+| $\zeta$ | $N$ | lagged | centered | semi-implicit Euler |
+|---|---|---|---|---|
+| 0.3 | 160 | $2.2\times10^{-3}$ | $1.1\times10^{-6}$ | $2.5\times10^{-3}$ |
+| 0.3 | 640 | $5.3\times10^{-4}$ | $7.7\times10^{-8}$ | $5.8\times10^{-4}$ |
+| 0.3 | order | 1.03 | 1.96 | 1.04 |
+| 0.98 | 160 | $3.0\times10^{-4}$ | $3.2\times10^{-6}$ | $2.8\times10^{-4}$ |
+| 0.98 | 640 | $7.2\times10^{-5}$ | $2.0\times10^{-7}$ | $7.0\times10^{-5}$ |
+| 0.98 | order | 1.01 | 2.00 | 1.01 |
+| 0.05 | 160 | $6.0\times10^{-3}$ | $5.2\times10^{-4}$ | $1.6\times10^{-2}$ |
+| 0.05 | 640 | $1.4\times10^{-3}$ | $3.2\times10^{-5}$ | $3.9\times10^{-3}$ |
+| 0.01 | 160 | $2.4\times10^{-3}$ | $8.0\times10^{-4}$ | $1.8\times10^{-2}$ |
+| 0.01 | 640 | $4.4\times10^{-4}$ | $5.0\times10^{-5}$ | $4.3\times10^{-3}$ |
+
+- The centered form is second order at every damping, though its observed order is irregular at coarse steps ($N \le 160$).
+- The lagged form and the semi-implicit Euler are first order at $\zeta = 0.3$ and $0.98$, with nearly the same error.
+- At weak damping ($\zeta = 0.05$, $0.01$) the lagged form is 2.5 to 10 times more accurate than the semi-implicit Euler.
+- The lagged form and the semi-implicit Euler have the same stable step, and for the lagged form it is the central-difference formula with the damping lagged ([CodeAster], §6.2).
+
+A network of 24 degrees of freedom ($\mathbf M = \mathbf I$, a random positive semidefinite $\mathbf K$ scaled to $\omega_\text{max} = 1$) was run with the same update matrices, on a grid of 0.01:
+
+| Damping matrix | formula, slowest bound over the modes | lagged | centered | semi-implicit Euler |
+|---|---|---|---|---|
+| $\boldsymbol\Gamma = b\mathbf K$, $b = 0$ | 2.000 | 2.01 | 2.01 | 2.01 |
+| $b = 0.3$ | 1.722 | 1.73 | 2.01 | 1.73 |
+| $b = 1$ | 1.236 | 1.24 | 2.01 | 1.24 |
+| $b = 2$ | 0.828 | 0.83 | 2.01 | 0.83 |
+| random positive semidefinite $\boldsymbol\Gamma$, 4 matrices | – | 0.95, 0.97, 1.86, 0.94 | 2.01 in all four | the same as lagged |
+
+- With $\boldsymbol\Gamma = b\mathbf K$ the modes decouple, so each follows the one-oscillator bound and the fastest mode sets the step.
+- The centered limit stayed at $2/\omega_\text{max}$ for the four non-proportional matrices, which is a test and not a proof.
+- Both tests are linear: Hertzian and Mindlin contacts, clipped dashpots and the Coulomb limit were not tested.
+- The test scripts are not in the repository.
+
 ## Open questions
 
 - The interface contract (positions/rotations in, forces/torques out) does not cover what contact dashpots need: slip and separation speeds, each contact's stiffness (for the Hertz critical value), its sliding flag (the tangential dashpot is off while sliding) and the total force (`coulomb_limit = :total`).
@@ -450,7 +585,10 @@ statistical study.
   - Where the dashpots are computed (algorithm or force model) is not designed.
 - How FIRE treats rotations: whether the power, the norm $\lvert\mathbf v\rvert$ and the mixing use spins directly (different units from velocities) or scaled by a radius or by $\sqrt{I/m}$.
   - Our probe mixed them directly.
-- The integrator of `DampedDynamics` is not stated ([§12](Time-step)).
+- How the centered velocity Verlet's linear solve is done (the method, its tolerance, any preconditioner) is not designed.
+  - Whether its cost outweighs the longer step on packings is not measured; a benchmark of the three integrators is planned.
+- Whether both the lagged velocity Verlet and the semi-implicit Euler are worth keeping is open, because at moderate damping they have the same stable step and nearly the same error ([Integrator tests](#integrator-tests)).
+- How the run-time check of [§12](Time-step) estimates the highest frequency of a packing for each integrator is not designed.
 - How "non-standard" is recorded: the algorithm and settings are in every output (§7,
   §11), but whether `pack()` also warns or sets a flag for FIRE + friction is not stated.
 - §7 allows every combination, but `Mindlin` needs `Hertzian` contacts (§13).
@@ -466,15 +604,27 @@ statistical study.
 - [§12 Time step](Time-step): $t_\text{col}/50$ and stability.
 - [§13 Friction models](Friction-models): the tangential spring, $k_t$, $M_t$.
 - [§14 FIRE settings](FIRE-settings): FIRE 2.0 step by step.
+- [Centered velocity Verlet](Centered-velocity-Verlet), [Lagged velocity Verlet](Lagged-velocity-Verlet), [Semi-implicit Euler](Semi-implicit-Euler-for-DampedDynamics): the three `DampedDynamics` integrators.
 - [Notation](Notation), [References](References).
 
 ## References
 
 - **[Agnolin2007]** Ivana Agnolin, Jean-Noël Roux (2007). *Internal states of model isotropic granular packings. I. Assembling process, geometry, and contact networks*. Physical Review E **76**, 061302. [doi:10.1103/physreve.76.061302](https://doi.org/10.1103/physreve.76.061302).
 - **[Bitzek2006]** Erik Bitzek, Pekka Koskinen, Franz Gähler, Michael Moseler, Peter Gumbsch (2006). *Structural Relaxation Made Simple*. Physical Review Letters **97**, 170201. [doi:10.1103/physrevlett.97.170201](https://doi.org/10.1103/physrevlett.97.170201).
+- **[CodeAster]** Code_Aster developers. *Algorithmes d'intégration directe de l'opérateur DYNA_VIBRA / BASE_CALCUL='PHYS', manual R5.05.02*. <https://code-aster.org/doc/v16/man_r/r5/r5.05.02.pdf>. Accessed 2026-11-24.
+- **[deKlerk2022]** David N. de Klerk, Thomas Shire, Zhiwei Gao, Andrew T. McBride, Christopher J. Pearce, Paul Steinmann (2022). *A variational integrator for the Discrete Element Method*. Journal of Computational Physics **462**, 111253. [doi:10.1016/j.jcp.2022.111253](https://doi.org/10.1016/j.jcp.2022.111253).
+- **[Golshan2023]** Shahab Golshan, Peter Münch, Rene Gassmöller, Martin Kronbichler, Bruno Blais (2023). *Lethe-DEM: an open-source parallel discrete element solver with load balancing*. Computational Particle Mechanics **10**, 77--96. [doi:10.1007/s40571-022-00478-6](https://doi.org/10.1007/s40571-022-00478-6).
+- **[GronbechJensen2013]** Niels Grønbech-Jensen, Oded Farago (2013). *A simple and effective Verlet-type algorithm for simulating Langevin dynamics*. Molecular Physics **111**, 983--991. [doi:10.1080/00268976.2012.760055](https://doi.org/10.1080/00268976.2012.760055).
 - **[Guenole2020]** Julien Guénolé, Wolfram G. Nöhring, Aviral Vaid, Frédéric Houllé, Zhuocheng Xie, Aruna Prakash, Erik Bitzek (2020). *Assessment and optimization of the fast inertial relaxation engine (fire) for energy minimization in atomistic simulations and its implementation in lammps*. Computational Materials Science **175**, 109584. [doi:10.1016/j.commatsci.2020.109584](https://doi.org/10.1016/j.commatsci.2020.109584).
+- **[Hanley2016]** K. J. Hanley, C. O'Sullivan (2016). *Analytical study of the accuracy of discrete element simulations*. International Journal for Numerical Methods in Engineering **109**, 29--51. [doi:10.1002/nme.5275](https://doi.org/10.1002/nme.5275).
 - **[Henkes2010]** S. Henkes, M. van Hecke, W. van Saarloos (2010). *Critical jamming of frictional grains in the generalized isostaticity picture*. EPL (Europhysics Letters) **90**, 14003. [doi:10.1209/0295-5075/90/14003](https://doi.org/10.1209/0295-5075/90/14003).
+- **[KruggelEmden2008]** H. Kruggel-Emden, M. Sturm, S. Wirtz, V. Scherer. *Selection of an appropriate time integration scheme for the discrete element method (DEM)*. Computers & Chemical Engineering. [doi:10.1016/j.compchemeng.2007.11.002](https://doi.org/10.1016/j.compchemeng.2007.11.002).
+- **[LAMMPSreadrestart]** LAMMPS developers. *LAMMPS documentation: read_restart command*. <https://docs.lammps.org/read_restart.html>. Accessed 2026-11-19.
+- **[Martys1999]** N. S. Martys and others (1999). *Velocity Verlet algorithm for dissipative-particle-dynamics-based models of suspensions*. Physical Review E **59**, 3733. [doi:10.1103/PhysRevE.59.3733](https://doi.org/10.1103/PhysRevE.59.3733).
+- **[Rougier2004]** E. Rougier, A. Munjiza, N. W. M. John (2004). *Numerical comparison of some explicit time integration schemes used in DEM, FEM/DEM and molecular dynamics*. International Journal for Numerical Methods in Engineering **61**, 856--879. [doi:10.1002/nme.1092](https://doi.org/10.1002/nme.1092).
+- **[Samiei2013]** K. Samiei, B. Peters, M. Bolten, A. Frommer (2013). *Assessment of the potentials of implicit integration method in discrete element modelling of granular matter*. Computers & Chemical Engineering **49**, 183--193. [doi:10.1016/j.compchemeng.2012.10.009](https://doi.org/10.1016/j.compchemeng.2012.10.009).
 - **[Santos2024]** A. P. Santos, Ishan Srivastava, Leonardo E. Silbert, Jeremy B. Lechman, Gary S. Grest (2024). *Protocol-dependent frictional granular jamming simulations: cyclical, compression, and expansion*. Frontiers in Soft Matter **3**, 1326756. [doi:10.3389/frsfm.2023.1326756](https://doi.org/10.3389/frsfm.2023.1326756).
 - **[Silbert2001]** Leonardo E. Silbert, Deniz Ertaş, Gary S. Grest, Thomas C. Halsey, Dov Levine, Steven J. Plimpton (2001). *Granular flow down an inclined plane: Bagnold scaling and rheology*. Physical Review E **64**, 051302. [doi:10.1103/physreve.64.051302](https://doi.org/10.1103/physreve.64.051302).
 - **[Somfai2007]** Ellák Somfai, Martin van Hecke, Wouter G. Ellenbroek, Kostya Shundyak, Wim van Saarloos (2007). *Critical and noncritical jamming of frictional grains*. Physical Review E **75**, 020301. [doi:10.1103/physreve.75.020301](https://doi.org/10.1103/physreve.75.020301).
+- **[Vyas2025]** Dhairya R. Vyas, Julio M. Ottino, Richard M. Lueptow, Paul B. Umbanhowar (2025). *Improved velocity-Verlet algorithm for the discrete element method*. Computer Physics Communications **310**, 109524. [doi:10.1016/j.cpc.2025.109524](https://doi.org/10.1016/j.cpc.2025.109524).
 - **[Xiong2019]** Fansheng Xiong, Philip Wang, Abram H. Clark, Thibault Bertrand, Nicholas T. Ouellette, Mark D. Shattuck, Corey S. O’Hern (2019). *Comparison of shear and compression jammed packings of frictional disks*. Granular Matter **21**, 109. [doi:10.1007/s10035-019-0964-9](https://doi.org/10.1007/s10035-019-0964-9).

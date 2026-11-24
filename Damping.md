@@ -12,6 +12,7 @@ Status: design stage (no engine code yet).
 - For Hookean contacts and equal masses these choices make the damping matrix exactly proportional to the unstressed stiffness matrix, so every vibration mode decays on its own, at a rate that goes as the square of its frequency: the lowest‑frequency modes are the last to die.
 - FIRE removes energy with its own velocity rules and has no damping by default.
 - The options are raw damping rates (`ViscousRate`), one dashpot on the full relative velocity (`RelativeVelocityDamping`), Stokes drag on velocity and spin (`StokesDrag`), and LAMMPS's switches (`attractive = true`, `coulomb_limit = :total`, `tangential = 0`).
+- With `DampedDynamics` the stable step with damping depends on the `integrator`: the default centered velocity Verlet keeps $\omega\,\Delta t \le 2$ at every damping ratio, and the lagged velocity Verlet and the semi-implicit Euler lose stable step as damping grows ([Derivation 10](#10-time-step-with-damping)).
 - Damping settings are part of the preparation protocol and are recorded in every output ([§7](Algorithms-and-combinations)).
 
 ## Settings
@@ -35,7 +36,7 @@ pack(                                           # run the packing with the dampi
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations), and the equation of motion is
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations), and the equation of motion is
 
 $$M\ddot{\mathbf{q}} + \Gamma\dot{\mathbf{q}} + K\mathbf{q} = 0$$
 
@@ -73,7 +74,7 @@ pack(                                           # run the packing with the norma
 
 - `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
 
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations); each contact pair gets a dashpot force in addition to the spring force.
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations); each contact pair gets a dashpot force in addition to the spring force.
 
 - `damping = ContactDamping(...)` — place one dashpot per contact in each active direction (normal always; tangential when friction is on).
 
@@ -122,7 +123,7 @@ pack(                               # run the packing with the tangential ratio 
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = ContactDamping(...)` — contact dashpots; see [`ContactDamping(normal = …)`](#contactdampingnormal--) for the full parameter list.
 - `tangential = 0.98` **(default)** — set the tangential dashpot to 98% of its critical value,
 
@@ -145,7 +146,7 @@ pack(                                           # run the packing with the slidi
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = ContactDamping(...)` — contact dashpots.
 - `tangential_mass = :with_rotation` **(default)** — compute $M_t$ using the full sliding mass including particle spin,
 
@@ -168,7 +169,7 @@ pack(                               # run the packing with the dashpot unable to
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = ContactDamping(...)` — contact dashpots.
 - `attractive = false` **(default)** — clip the normal force so the dashpot cannot pull,
 
@@ -191,7 +192,7 @@ pack(                                   # run the packing with the elastic frict
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = ContactDamping(...)` — contact dashpots.
 - `coulomb_limit = :elastic` **(default)** — apply the Coulomb limit to elastic tangential forces only,
 
@@ -212,7 +213,7 @@ pack(                             # run the packing with no Stokes drag
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `drag = nothing` **(default)** — no Stokes drag on particle velocities or spins.
   - Energy leaves only through contacts; no drag on uniform drift; low-frequency modes ring rather than creep (Derivation 4). **SoftPack choice.**
 
@@ -254,7 +255,7 @@ pack(                             # run the packing with fixed-rate dashpots
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = ViscousRate(...)` — fixed-coefficient dashpots: $\gamma = M_n r$ in each direction (pair mass, as LAMMPS does).
   - Differs from `ContactDamping` in that the coefficient is fixed rather than a fraction of critical.
 - `normal = 0.5` — normal dashpot rate $r_n = 0.5$ in units of $1/\tau$, $\tau = \sqrt{m/k}$.
@@ -279,7 +280,7 @@ pack(                                        # run the packing with relative-vel
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = RelativeVelocityDamping(...)` — one dashpot on the full relative velocity of two centers (no spin, no torque),
 
 $$\mathbf{F}_{ij} = -\gamma(\mathbf{v}_i - \mathbf{v}_j), \qquad \gamma = M_n r$$
@@ -306,7 +307,7 @@ pack(                             # run the packing with Stokes drag on every pa
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `drag = StokesDrag(...)` — global Stokes drag: force $\mathbf{F} = -a_v m \mathbf{v}$ and torque $\mathbf{T} = -a_s I \boldsymbol\omega$ on every particle (the mass-proportional $a\mathbf{M}$ Rayleigh term, Derivation 4).
 - `velocity = rate` — **required; no default.**
   - The right size depends on the packing's soft-mode frequencies (which change with pressure and system size).
@@ -991,20 +992,27 @@ $\omega\Delta t$ gives:
 | 0.98 | 0.840 | 0.840 | 2 | 4.760 | 2 |
 | 1.96 | 0.481 | 0.481 | 2 | 8.321 | 2 |
 
-So the doc's bound holds for the lagged-velocity family (velocity Verlet as in LAMMPS,
-leapfrog, explicit semi-implicit Euler). A rule that treats the dashpot implicitly is
-not limited by damping at all, or gains stability from it (the implicit semi-implicit
-Euler limit is $2(\sqrt{1+\zeta^2} + \zeta)$ instead). The design doc does not name
-`DampedDynamics`'s integrator; its restart rule stores "the integrator's half-step
-state" ([§6](A-packing-that-does-not-converge)), which fits the lagged family.
-**SoftPack note** (our derivation and check).
+So this formula holds for the lagged-velocity family (velocity Verlet as in LAMMPS,
+leapfrog, explicit semi-implicit Euler): `integrator = :lagged_velocity_verlet`
+([page](Lagged-velocity-Verlet)) and `integrator = :semi_implicit_euler`
+([page](Semi-implicit-Euler-for-DampedDynamics)). A rule that treats the dashpot
+implicitly is not limited by damping at all, or gains stability from it (the implicit
+semi-implicit Euler limit is $2(\sqrt{1+\zeta^2} + \zeta)$ instead). The default
+`integrator = :centered_velocity_verlet` ([page](Centered-velocity-Verlet)) is the
+"velocity Verlet, dashpot on the full-step velocity" column, with the limit 2 at every
+$\zeta$. Only the lagged form needs a half-step state at a restart, its last forces and
+torques ([§6](A-packing-that-does-not-converge)). **SoftPack note** (our derivation and check).
 
-**One contact.** With $t_\text{col} = \pi/\omega_c$ ([§12](Time-step)) and $\zeta = 0.98$,
-$\omega_c\Delta t \le 0.8403$, so $\Delta t \le 0.8403\,t_\text{col}/\pi = 0.2675\,t_\text{col}$,
-13.4 times the default step $t_\text{col}/50$.
+**One contact.** With $t_\text{col} = \pi/\omega_c$ ([§12](Time-step)) and $\zeta = 0.98$, the
+lagged form and the semi-implicit Euler need $\omega_c\Delta t \le 0.8403$, so
+$\Delta t \le 0.8403\,t_\text{col}/\pi = 0.2675\,t_\text{col}$, 13.4 times the default step
+$t_\text{col}/50$. The default centered form needs only $\omega_c\Delta t \le 2$, so
+$\Delta t \le 2\,t_\text{col}/\pi = 0.6366\,t_\text{col}$, 31.8 times the default step.
 
 **A packing.** With $\boldsymbol\Gamma = b\,\mathbf K_0$ each mode is its own oscillator with
-$\zeta_\ell = \zeta\omega_\ell/\omega_c$ (Derivation 4), so each needs $\omega_\ell\Delta t \le 2(\sqrt{1+\zeta_\ell^2} - \zeta_\ell)$. The left side grows and the right side shrinks with
+$\zeta_\ell = \zeta\omega_\ell/\omega_c$ (Derivation 4), so for the lagged form and the Euler each
+needs $\omega_\ell\Delta t \le 2(\sqrt{1+\zeta_\ell^2} - \zeta_\ell)$, and for the centered
+form each needs only $\omega_\ell\Delta t \le 2$. The left side grows and the right side shrinks with
 $\omega_\ell$, so the fastest mode sets the step. How fast can it be? For equal masses and
 Hookean contacts, mass-weighted,
 
@@ -1020,21 +1028,22 @@ contact adds $\omega_c^2[(\hat{\mathbf h}\cdot\mathbf u)^2 + (\hat{\mathbf g}\cd
 orthogonal unit vectors $\hat{\mathbf h}$, $\hat{\mathbf g}$ supported on the two particles.
 The design doc's estimate puts the mean contact number in place of $z_\text{max}$:
 
-| Case | $\omega_\text{max}/\omega_c$ | $\zeta$ of the fastest mode | Stable $\Delta t$ | Margin over $t_\text{col}/50$ |
-|---|---|---|---|---|
-| One contact | 1 | 0.98 | $0.2675\,t_\text{col}$ | 13.4 |
-| Design-doc estimate, 2D, $z = 4$ | 2 | 1.96 | $0.0765\,t_\text{col}$ | 3.8 |
-| Design-doc estimate, 3D, $z = 6$ | 2.449 | 2.40 | $0.0520\,t_\text{col}$ | 2.6 |
-| Bound with $z_\text{max} = 6$ (2D test packings) | 2.449 | 2.40 | $0.0520\,t_\text{col}$ | 2.6 |
-| Bound with $z_\text{max} = 12$ (3D test packing) | 3.464 | 3.39 | $0.0265\,t_\text{col}$ | 1.3 |
-| Measured, 64 disks, frictionless | 1.667 | 1.63 | $0.108\,t_\text{col}$ | 5.4 |
-| Measured, 64 disks, friction, rotations | 1.852 | 1.82 | $0.088\,t_\text{col}$ | 4.4 |
-| Measured, 127 spheres ($z = 7.6$), frictionless | 1.844 | 1.81 | $0.089\,t_\text{col}$ | 4.5 |
-| Measured, 127 spheres, friction ($k_t = \tfrac27k_n$), rotations | 2.102 | 2.06 | $0.070\,t_\text{col}$ | 3.5 |
+| Case | $\omega_\text{max}/\omega_c$ | $\zeta$ of the fastest mode | Stable $\Delta t$, lagged and Euler | Margin over $t_\text{col}/50$ | Stable $\Delta t$, centered | Margin over $t_\text{col}/50$ |
+|---|---|---|---|---|---|---|
+| One contact | 1 | 0.98 | $0.2675\,t_\text{col}$ | 13.4 | $0.6366\,t_\text{col}$ | 31.8 |
+| Design-doc estimate, 2D, $z = 4$ | 2 | 1.96 | $0.0765\,t_\text{col}$ | 3.8 | $0.3183\,t_\text{col}$ | 15.9 |
+| Design-doc estimate, 3D, $z = 6$ | 2.449 | 2.40 | $0.0520\,t_\text{col}$ | 2.6 | $0.2599\,t_\text{col}$ | 13.0 |
+| Bound with $z_\text{max} = 6$ (2D test packings) | 2.449 | 2.40 | $0.0520\,t_\text{col}$ | 2.6 | $0.2599\,t_\text{col}$ | 13.0 |
+| Bound with $z_\text{max} = 12$ (3D test packing) | 3.464 | 3.39 | $0.0265\,t_\text{col}$ | 1.3 | $0.1838\,t_\text{col}$ | 9.2 |
+| Measured, 64 disks, frictionless | 1.667 | 1.63 | $0.108\,t_\text{col}$ | 5.4 | $0.3819\,t_\text{col}$ | 19.1 |
+| Measured, 64 disks, friction, rotations | 1.852 | 1.82 | $0.088\,t_\text{col}$ | 4.4 | $0.3438\,t_\text{col}$ | 17.2 |
+| Measured, 127 spheres ($z = 7.6$), frictionless | 1.844 | 1.81 | $0.089\,t_\text{col}$ | 4.5 | $0.3452\,t_\text{col}$ | 17.3 |
+| Measured, 127 spheres, friction ($k_t = \tfrac27k_n$), rotations | 2.102 | 2.06 | $0.070\,t_\text{col}$ | 3.5 | $0.3029\,t_\text{col}$ | 15.1 |
 
 - For the measured 2D networks the stable step was also found by iterating the full
   linear update of the damped network; it matches the per-mode formula at
   $\omega_\text{max}$ to four digits.
+- The centered columns are $2/\omega_\text{max}$, exact for `ContactDamping` with its defaults because the modes decouple, and a test on random networks supports it for non-proportional damping ([Integrator tests](Algorithms-and-combinations#integrator-tests)). **SoftPack note.**
 - The doc's 0.08 and 0.05 $t_\text{col}$ are estimates, not bounds: the strict bound uses
   $z_\text{max}$.
   - The measured packings are more stable than the estimates.
@@ -1116,7 +1125,7 @@ pack(                               # run the packing with the normal ratio
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = ContactDamping(...)` — contact dashpots; see [`ContactDamping(normal = …)`](Damping#contactdampingnormal--) for the full parameter list.
 - `normal = 0.98` **(default)** — set the normal dashpot to 98% of the contact's critical value,
 
@@ -1139,7 +1148,7 @@ pack(                               # run the packing with the tangential ratio
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = ContactDamping(...)` — contact dashpots.
 - `tangential = 0.98` **(default)** — set the tangential dashpot to 98% of its critical value,
 
@@ -1162,7 +1171,7 @@ pack(                                           # run the packing with the slidi
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = ContactDamping(...)` — contact dashpots.
 - `tangential_mass = :with_rotation` **(default)** — compute $M_t$ using the full sliding mass including particle spin,
 
@@ -1185,7 +1194,7 @@ pack(                               # run the packing with the dashpot unable to
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = ContactDamping(...)` — contact dashpots.
 - `attractive = false` **(default)** — clip the normal force so the dashpot cannot pull,
 
@@ -1208,7 +1217,7 @@ pack(                                   # run the packing with the elastic frict
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = ContactDamping(...)` — contact dashpots.
 - `coulomb_limit = :elastic` **(default)** — apply the Coulomb limit to elastic tangential forces only,
 
@@ -1229,7 +1238,7 @@ pack(                             # run the packing with no Stokes drag
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `drag = nothing` **(default)** — no Stokes drag on particle velocities or spins. **SoftPack choice.**
 
 Contact damping acts on relative motion only: it adds no drag on uniform drift, no extra time scale, and does not make low-frequency modes creep (Derivation 4). The cost is slower settling of particles with few contacts and of pure rolling (Derivation 8). [Shimada2026] add drag because "Without these single-particle dissipative interactions, dissipation occurs only when particles are in contact with each other. As a result, particles with fewer contacts dissipate energy more slowly."
@@ -1276,7 +1285,7 @@ pack(                               # run the packing with moderate contact damp
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = ContactDamping(...)` — contact dashpots.
 - `normal = 0.2`, `tangential = 0.2` — $\zeta \approx 0.18$ gives restitution $e = 0.57$ with the default `attractive = false` (Derivation 1).
   - The design doc converts [Santos2024]'s `ViscousRate` defaults to $\zeta \approx 0.18$ for equal-mass Hookean contacts.
@@ -1297,7 +1306,7 @@ pack(                               # run the packing with tangential damping of
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = ContactDamping(...)` — contact dashpots.
 - `normal = 0.98` — the normal dashpot at its default ratio ([`ContactDamping(normal = …)`](#contactdampingnormal--)).
 - `tangential = 0` — disable the tangential dashpot; the normal dashpot remains.
@@ -1321,7 +1330,7 @@ pack(                                  # run the packing with the pair-mass tang
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = ContactDamping(...)` — contact dashpots.
 - `tangential = 0.98` — the tangential dashpot at its default ratio ([`ContactDamping(tangential = …)`](#contactdampingtangential--)).
 - `tangential_mass = :pair` — compute $\gamma_{t,\text{crit}} = 2\sqrt{k_t M_n}$ using the translational pair mass $M_n$ instead of the sliding mass $M_t$.
@@ -1341,7 +1350,7 @@ pack(                             # run the packing with no contact dashpots
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = nothing` — remove all contact dashpots.
   - With the default `drag = nothing`, nothing removes energy, so pair it with a drag setting ([`DampedDynamics(drag = …)`](#dampeddynamicsdrag--)).
   - `FIRE(damping = nothing)` is FIRE's own default, where FIRE's velocity rules remove the energy ([FIRE: no damping](#fire-no-damping)).
@@ -1361,7 +1370,7 @@ pack(                               # run the packing with a pulling dashpot all
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = ContactDamping(...)` — contact dashpots.
 - `attractive = true` — allow the normal dashpot to produce a tensile force, $F_n = F_n^\text{el} - \gamma_n v_n$, which may be negative when particles separate.
   - This is LAMMPS behavior without `limit_damping` [LAMMPSgran].
@@ -1383,7 +1392,7 @@ pack(                             # run the packing with fixed-rate dashpots
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = ViscousRate(...)` — fixed-coefficient dashpots: $\gamma = M_n r$ in each direction (pair mass, as LAMMPS does).
 - `normal = 0.5`, `tangential = 0.5` — rates $r_n = r_t = 0.5$ in units of $1/\tau$, $\tau = \sqrt{m/k}$.
   - These are [Santos2024]'s values.
@@ -1405,7 +1414,7 @@ pack(                                        # run the packing with relative-vel
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = RelativeVelocityDamping(...)` — one dashpot on the full relative velocity of two centers (no spin, no torque),
 
 $$\mathbf{F}_{ij} = -\gamma(\mathbf{v}_i - \mathbf{v}_j), \qquad \gamma = M_n r$$
@@ -1429,7 +1438,7 @@ pack(                                 # run the packing with the total-force fri
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = ContactDamping(...)` — contact dashpots.
 - `coulomb_limit = :total` — cap the total tangential force at $\mu$ times the total normal force,
 
@@ -1454,7 +1463,7 @@ pack(                             # run the packing with Stokes drag on every pa
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `drag = StokesDrag(...)` — global Stokes drag: force $\mathbf{F} = -a_v m \mathbf{v}$ and torque $\mathbf{T} = -a_s I \boldsymbol\omega$ (the mass-proportional $a\mathbf{M}$ Rayleigh term, Derivation 4).
 - `velocity = rate` — **required; no default.**
   - The right size depends on the packing's soft-mode frequencies (which change with pressure and system size).
@@ -1480,7 +1489,7 @@ pack(                                  # run the packing with drag only while co
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `drag = StokesDrag(...)` — global Stokes drag.
 - `velocity = rate` — the drag rate on velocity, required with no default ([`StokesDrag(velocity, spin, during)`](#stokesdragvelocity-spin-during)).
 - `during = :compression` — drag on, for velocity and spin together, in every minimization of the compression protocol until the pressure is first within `pressure_tolerance` of the target, then switched off ([§2](Default-packing#isotropic-compression)).
@@ -1503,7 +1512,7 @@ pack(                             # run the packing with spin drag only
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = DampedDynamics(...)` — [velocity-Verlet damped dynamics](Algorithms-and-combinations).
+- `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `drag = StokesDrag(...)` — global Stokes drag with zero velocity component.
 - `velocity = 0`, `spin = rate` — add drag only on particle spin, leaving translation undamped.
   - Contact dashpots do not damp pure rolling ($v_t = 0$ when a particle rolls without slipping; [Derivation 8](#8-spin-and-rolling)).
@@ -1539,7 +1548,7 @@ contact damping. **SoftPack note.**
 ## Open questions
 
 - The time-step margins are, in the design doc's words, "estimates, to be checked once `DampedDynamics` runs".
-  - The design doc does not name `DampedDynamics`'s integrator; the stability bound holds for the lagged-velocity family ([Derivation 10](#10-time-step-with-damping)).
+  - The bound $\omega\,\Delta t \le 2$ of the default centered integrator was tested only on linear networks, and the damping penalty applies to the lagged and Euler options ([Derivation 10](#10-time-step-with-damping)).
 - `StokesDrag(velocity)` has no default; no source gives a value.
 - Where `during = :compression` switches the drag off is a SoftPack choice with no
   source.
@@ -1553,10 +1562,12 @@ contact damping. **SoftPack note.**
   at every contact.
 - [§5 Convergence criterion](Convergence-criterion): the force test that the slowest
   modes must pass.
-- [§6 A packing that does not converge](A-packing-that-does-not-converge): restarts
-  store the integrator's half-step state because dashpots depend on velocity.
+- [§6 A packing that does not converge](A-packing-that-does-not-converge): the lagged
+  velocity Verlet stores its half-step state in a restart because dashpots depend on velocity.
 - [§7 Algorithms and combinations](Algorithms-and-combinations): `DampedDynamics` and
-  FIRE; damping as part of the protocol.
+  FIRE; damping as part of the protocol; the `integrator` setting.
+- [Centered velocity Verlet](Centered-velocity-Verlet), [Lagged velocity Verlet](Lagged-velocity-Verlet),
+  [Semi-implicit Euler](Semi-implicit-Euler-for-DampedDynamics): the three integrators, each with its stable step.
 - [§12 Time step](Time-step): $t_\text{col}$ and the default step.
 - [§13 Friction models](Friction-models): `stiffness_ratio = :matched` and the
   Coulomb coefficient.

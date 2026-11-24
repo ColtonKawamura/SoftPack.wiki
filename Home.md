@@ -19,7 +19,10 @@ Status: design stage (no engine code yet). The pages describe the planned interf
 | 4 | [Mass](Mass) | `EqualMass` and `Density`, effective masses |
 | 5 | [Convergence criterion](Convergence-criterion) | Force, torque, pressure and kinetic-energy tests |
 | 6 | [A packing that does not converge](A-packing-that-does-not-converge) | Time limits, restarts, restart files |
-| 7 | [Algorithms and combinations](Algorithms-and-combinations) | FIRE and damped dynamics, allowed combinations |
+| 7 | [Algorithms and combinations](Algorithms-and-combinations) | FIRE and damped dynamics, allowed combinations, the `DampedDynamics` integrator |
+| 7a | [Centered velocity Verlet](Centered-velocity-Verlet) | `DampedDynamics` integrator, the default |
+| 7b | [Lagged velocity Verlet](Lagged-velocity-Verlet) | `DampedDynamics` integrator, dashpot on the half-step velocity |
+| 7c | [Semi-implicit Euler](Semi-implicit-Euler-for-DampedDynamics) | `DampedDynamics` integrator, the cheapest |
 | 8 | [Damping](Damping) | Contact dashpots, Stokes drag, critical damping, Rayleigh damping, mode decay |
 | 9 | [Rattler rules](Rattler-rules) | Which particles are rattlers and how they are removed |
 | 10 | [Reproducibility](Reproducibility) | Seeds and random-number generators |
