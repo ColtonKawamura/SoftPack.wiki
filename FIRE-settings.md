@@ -315,7 +315,7 @@ are listed in [notation.md](Notation)).
 | $\alpha$ | mixing coefficient, between 0 and 1 |
 | $N_+$, $N_-$ | counts of consecutive steps with $P > 0$ and with $P \le 0$ |
 | $i$ | step index, counted from the start of the run |
-| $\tau = \sqrt{m/k}$ | time unit ([§2](Default-packing), [§12](Time-step)) |
+| $\tau = \sqrt{m_\text{ref}/k}$ | time unit ([§2](Default-packing), [§12](Time-step)) |
 
 The vectors are global: FIRE uses one power, one $\alpha$ and one $\Delta t$ for the
 whole packing, not one per particle.

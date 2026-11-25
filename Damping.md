@@ -258,7 +258,7 @@ pack(                             # run the packing with fixed-rate dashpots
 - `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = ViscousRate(...)` — fixed-coefficient dashpots: $\gamma = M_n r$ in each direction (pair mass, as LAMMPS does).
   - Differs from `ContactDamping` in that the coefficient is fixed rather than a fraction of critical.
-- `normal = 0.5` — normal dashpot rate $r_n = 0.5$ in units of $1/\tau$, $\tau = \sqrt{m/k}$.
+- `normal = 0.5` — normal dashpot rate $r_n = 0.5$ in units of $1/\tau$, $\tau = \sqrt{m_\text{ref}/k}$.
 - `tangential = 0.5` — tangential dashpot rate $r_t = 0.5$ in units of $1/\tau$.
 
 $$\gamma_n = M_n r_n, \qquad \gamma_t = M_n r_t$$
@@ -1396,7 +1396,7 @@ pack(                             # run the packing with fixed-rate dashpots
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = ViscousRate(...)` — fixed-coefficient dashpots: $\gamma = M_n r$ in each direction (pair mass, as LAMMPS does).
-- `normal = 0.5`, `tangential = 0.5` — rates $r_n = r_t = 0.5$ in units of $1/\tau$, $\tau = \sqrt{m/k}$.
+- `normal = 0.5`, `tangential = 0.5` — rates $r_n = r_t = 0.5$ in units of $1/\tau$, $\tau = \sqrt{m_\text{ref}/k}$.
   - These are [Santos2024]'s values.
 
 For equal masses ($M_n = m/2$): $\zeta_n = 0.177$, restitution 0.606 with `attractive = false`. With $k_t = k_n$ and equal rates (Santos's setup) the damping is exactly stiffness-proportional. Takes the same `attractive` and `coulomb_limit` keywords.

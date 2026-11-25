@@ -10,9 +10,11 @@ chooses the law the diameters are drawn from; `particles_diameters` gives the
 diameters themselves. Each distribution fixes the length unit through its own
 defaults: `Bidisperse` makes the small diameter 1 (the jamming convention),
 `UniformPolydisperse` makes the mean diameter 1 (the Leiden convention), and
-`Monodisperse` makes its one diameter 1. The default is the 50:50 mixture of two
+`Monodisperse` makes its one diameter 1. That diameter is the reference diameter
+$d_\text{ref}$, the one particle scale the other sections use; for `particles_diameters` it is
+the mean of the list. The mean of the diameters actually drawn is $\langle d\rangle$. The default is the 50:50 mixture of two
 diameters in the ratio 1.4 used in 2D jamming studies. Every output stores each
-particle's diameter. This page gives each distribution's formulas and moments, shows
+particle's diameter, $d_\text{ref}$ and $\langle d\rangle$. This page gives each distribution's formulas and moments, shows
 how the choice of length unit changes the numbers a user types, and works out the
 values for the defaults.
 
@@ -35,7 +37,7 @@ pack(                                           # run the packing
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `particles_size_distribution = Bidisperse(...)` **(default)** — 50:50 mixture of two diameters in a fixed ratio, with $N_s = f\,N$ particles small, where $f$ = `fraction_small`.
   - The two-size mixture prevents crystallization in 2D [OHern2003].
-- `diameter_small = 1.0` **(default)** — the small diameter, which also sets the length unit:
+- `diameter_small = 1.0` **(default)** — the small diameter, which also sets the length unit and is $d_\text{ref}$:
 
 $$d_i \in \{d_s,\; r\,d_s\}, \qquad d_s = \texttt{diameter\_small}.$$
 
@@ -69,11 +71,15 @@ $$p(d) = \frac{1}{2s\,d_\text{mean}} \quad \text{for } d_\text{mean}(1-s) \le d 
 
 Use it to match Leiden frictional packings [Somfai2005], [Shundyak2007].
 
-- `diameter_mean = 1.0` **(default)** — the mean diameter, which also sets the length unit: $\langle d\rangle = d_\text{mean}$.
+- `diameter_mean = 1.0` **(default)** — the mean diameter, which also sets the length unit: $d_\text{ref} = d_\text{mean}$.
   - [Somfai2005] "Our unit of length is the average grain diameter."
   - [Shundyak2007] "our units are such that the mass density, the average particle diameter, and the Young's modulus of the grains are 1."
 - `spread = 0.2` **(default)** — half-width over mean, $s = \texttt{spread}$; polydispersity (standard deviation over mean) is $s/\sqrt{3}$.
   - [Somfai2005] "diameters are uniformly distributed between 0.8 and 1.2 times their average."
+- The drawn diameters are not rescaled to make their sample mean exactly $d_\text{mean}$: **SoftPack choice**.
+  - The sample mean scatters around $d_\text{mean}$ with standard deviation $d_\text{mean}\,s/\sqrt{3N}$, which is $0.0072\,d_\text{mean}$ for $N = 256$ and $s = 0.2$.
+  - The output stores the realized mean $\langle d\rangle$.
+  - [Somfai2005] write only "the average grain diameter", which does not say whether it is the sample or the distribution mean.
 
 ---
 
@@ -91,7 +97,7 @@ pack(                                             # run the packing
 - `particles_size_distribution = Monodisperse(...)` — every particle has the same diameter.
   - An option, not the default: equal disks crystallize in 2D, which the bidisperse default avoids.
   - [OHern2003] studied "the same bidisperse mixture as well as monodisperse systems" in 3D.
-- `diameter = 1.0` **(default)** — the one diameter, which also sets the length unit. **SoftPack choice.**
+- `diameter = 1.0` **(default)** — the one diameter, which also sets the length unit and is $d_\text{ref}$. **SoftPack choice.**
 
 ---
 
@@ -313,6 +319,7 @@ both.
   to another code's particles.
 - The length unit is then whatever unit the given diameters are in; with $k = 1$ the
   pressure unit follows from it as above.
+- The reference diameter $d_\text{ref}$ is the mean of the given diameters: **SoftPack choice**, because no cited paper defines a scale for an arbitrary list and the mean is the Leiden convention for polydisperse packings.
 
 ## Worked numbers
 
@@ -338,11 +345,6 @@ deviation $0.1155/\sqrt{256} = 0.0072$.
 
 ## Open questions
 
-- **Sample mean or distribution mean.** For `UniformPolydisperse` the length unit is
-  the distribution's mean; the doc does not say whether drawn diameters are rescaled so
-  that their sample mean is exactly 1.
-- **The small diameter without a bidisperse mixture.** Other sections define scales from the small particle: the `KineticEnergy` tolerance uses the small diameter ([§5](Convergence-criterion)) and the time unit $\tau$ uses the small-particle mass ([§8](Damping)).
-  - For `UniformPolydisperse` and given diameters the doc does not say which diameter or mass these mean.
 - Checks on `particles_diameters` (positive values, length at least 2) are not
   specified.
 

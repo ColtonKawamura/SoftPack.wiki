@@ -10,8 +10,8 @@ a 50:50 mixture of two diameters in the ratio 1.4, with Hookean (linear spring)
 contacts of stiffness 1, compressed until the contact pressure is $10^{-4}$, and
 relaxed with the FIRE minimizer. It starts from random, non-touching particles at packing
 fraction 0.25 in a periodic box and shrinks the box isotropically, minimizing after every
-step, until the pressure reaches the target. The small diameter, the contact stiffness and the
-particle mass are the units of length, force and mass. The target pressure is then a
+step, until the pressure reaches the target. The reference diameter (the small diameter here), the contact stiffness and the
+reference mass are the units of length, force and mass. The target pressure is then a
 pure number, and it says how deeply the particles overlap: about $10^{-4}$ of a
 diameter. This page defines the contact law, the packing fraction, the contact number
 and the pressure; derives how pressure, contact force, overlap and distance to jamming
@@ -195,9 +195,9 @@ pack(                        # run the packing
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `mass = EqualMass(1.0)` **(default)** — give every particle the same mass $m = 1$, the mass unit; the time unit follows as,
+- `mass = EqualMass(1.0)` **(default)** — give every particle the same mass $m = 1$, the mass unit $m_\text{ref}$; the time unit follows as,
 
-$$\tau = \sqrt{\frac{m}{k}} = 1$$
+$$\tau = \sqrt{\frac{m_\text{ref}}{k}} = 1$$
 
 **SoftPack choice.** Equal unit mass completes the reduced unit system: with $d = 1$, $k = 1$, and $m = 1$, every other unit has value 1 as well. Mass does not enter the force-balance equations of a static packing, but mass ratios change which packing an inertial algorithm reaches ([§4](Mass)).
 
@@ -367,8 +367,8 @@ here), as the design doc writes it.
 
 ### Units
 
-SoftPack's reduced units are the small diameter $d = 1$, the stiffness $k = 1$ and
-the particle mass $m = 1$ ([§4](Mass)). Every other unit follows from these
+SoftPack's reduced units are the reference diameter $d_\text{ref} = 1$ (the small diameter of the default mixture, [§3](Particle-size-distribution-and-length-unit)), the stiffness $k = 1$ and
+the reference mass $m_\text{ref} = 1$ ([§4](Mass#reference-mass)). Every other unit follows from these
 three by dimensional analysis (**SoftPack note**):
 
 | Quantity | Unit, Hookean ($\alpha = 2$) | Unit, any $\alpha$ |
@@ -377,9 +377,9 @@ three by dimensional analysis (**SoftPack note**):
 | force | $k\,d$ | $k\,d^{\alpha-1}$ |
 | energy | $k\,d^{2}$ | $k\,d^{\alpha}$ |
 | pressure (force per $\text{length}^{D-1}$) | $k\,d^{2-D}$: $k$ in 2D, $k/d$ in 3D | $k\,d^{\alpha-D}$ |
-| time | $\tau = \sqrt{m/k}$ | $\sqrt{m\,d^{2-\alpha}/k}$ |
+| time | $\tau = \sqrt{m_\text{ref}/k}$ | $\sqrt{m_\text{ref}\,d^{2-\alpha}/k}$ |
 
-With $d = k = m = 1$ every one of these units has the value 1, so the numbers do not
+With $d_\text{ref} = k = m_\text{ref} = 1$ (the table writes $d$ and $m$ for them) every one of these units has the value 1, so the numbers do not
 change; the table says what a number means.
 
 ## Derivations
@@ -662,8 +662,8 @@ pack(                                   # run the packing
 ))                                      # end of the Hookean and pack calls
 ```
 
-**Decision.** $k = 1$ sets the force unit. With the small diameter $d = 1$ as the
-length unit, the target pressure is the dimensionless pressure $\hat P$, which says how
+**Decision.** $k = 1$ sets the force unit. With the reference diameter $d_\text{ref} = 1$
+(written $d$ below) as the length unit ([§3](Particle-size-distribution-and-length-unit)), the target pressure is the dimensionless pressure $\hat P$, which says how
 deeply the particles overlap.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).

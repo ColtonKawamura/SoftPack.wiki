@@ -97,10 +97,18 @@ $$\frac{1}{M_n} = \frac{1}{m_i} + \frac{1}{m_j}, \qquad \frac{1}{M_t} = \frac{1}
 $M_n$ is the pair (reduced) mass, written $m_\text{eff}$ in the rate conventions
 ([Notation](Notation)).
 
+### Reference mass
+
+- The reference mass $m_\text{ref}$ is the mass unit: the `EqualMass` value (1 by default), or the mean mass $\frac1N\sum_i m_i$ for `Density`.
+  - **SoftPack choice**: no cited paper sets a mass or time scale from a small or smallest particle.
+  - [OHern2003] give every particle the same mass, so $m_\text{ref}$ is that mass.
+  - [Somfai2005] "The speed of sound of the pressure waves inside the grains becomes unity (for zero Poisson ratio). This sets our unit of time", a scale of the grain material and not of one grain.
+- The time step is different: it uses the smallest effective mass, a stability bound and not a unit ([§12](Time-step)).
+
 ### Time unit and contact time scales
 
-- Time unit: $\tau = \sqrt{m/k}$, with $k$ the contact stiffness and $m$ the
-  small-particle mass ([§8](Damping)).
+- Time unit: $\tau = \sqrt{m_\text{ref}/k}$, with $k$ the contact stiffness and $m_\text{ref}$ the
+  reference mass ([§8](Damping)).
 - Contact angular frequency and collision time of a Hookean contact
   ([§12](Time-step)): $\omega_c = \sqrt{k/M_n}$, $t_\text{col} = \pi\sqrt{M_n/k}$.
 - Contact dashpot at damping ratio $\zeta$ (`ContactDamping`, [§8](Damping)):
@@ -197,7 +205,7 @@ With equal masses the computed decay rates match $b\,\omega_\ell^2/2$ to $10^{-8
 
 ### Scaling all masses only rescales time
 
-Multiply every mass by the same factor $\lambda$. Measuring time in $\tau = \sqrt{m/k}$,
+Multiply every mass by the same factor $\lambda$. Measuring time in $\tau = \sqrt{m_\text{ref}/k}$,
 which grows by $\sqrt\lambda$, removes $\lambda$ from Newton's equations
 $m_i\ddot{\mathbf r}\_i = \mathbf F_i$. Every other time in SoftPack's defaults is tied
 to $\tau$: the time step is a fraction of $t_\text{col} \propto \sqrt{M_n}$
@@ -315,19 +323,13 @@ $\zeta = 0.98$. Disks apply to 2D and spheres to 3D. **SoftPack note**
 |---|---|---|---|
 | large / small mass | 1 | 1.96 | 2.744 |
 | mean mass (50:50) | 1 | 1.1624 | 0.9802 |
-| time unit $\tau = \sqrt{m_\text{small}/k}$ | 1 | 0.886 | 0.724 |
+| time unit $\tau = \sqrt{m_\text{ref}/k}$, $m_\text{ref}$ the mean mass | 1 | 1.078 | 0.990 |
 | $b_\text{ll}/b_\text{ss}$, `ContactDamping` | 1 | 1.4 | 1.657 |
 | $b_\text{ll}/b_\text{ss}$, `ViscousRate` | 1 | 1.96 | 2.744 |
 
 The time step uses the smallest effective mass (the small–small pair), so `Density`
 masses shorten it by $\sqrt{0.3927/0.5} = 0.886$ (2D) or $\sqrt{0.2618/0.5} = 0.724$
 (3D) relative to equal masses.
-
-## Open questions
-
-- **The time unit for non-bidisperse sizes.** $\tau$ uses the small-particle mass,
-  which is not defined for `UniformPolydisperse` or given diameters
-  ([§3](Particle-size-distribution-and-length-unit#open-questions)).
 
 ## Related pages
 

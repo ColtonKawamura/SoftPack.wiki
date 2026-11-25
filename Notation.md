@@ -1,8 +1,9 @@
 # Notation
 
 Every symbol used in the design doc and the wiki, with its units in SoftPack's
-reduced units (small diameter $d = 1$, contact stiffness $k = 1$, particle mass
-$m = 1$; see [§2](Default-packing) and [§4](Mass)). Each page also defines
+reduced units (reference diameter $d_\text{ref} = 1$, contact stiffness $k = 1$, reference mass
+$m_\text{ref} = 1$; see [§3](Particle-size-distribution-and-length-unit), [§2](Default-packing) and [§4](Mass)).
+The Units columns write $d$ and $m$ for one $d_\text{ref}$ and one $m_\text{ref}$. Each page also defines
 its symbols where they first appear.
 
 ## Conventions
@@ -23,7 +24,8 @@ its symbols where they first appear.
 |---|---|---|
 | $D$ | spatial dimension (2 or 3) | – |
 | $N$ | number of particles | – |
-| $d$ | small-particle diameter (the length unit) | $d$ |
+| $d_\text{ref}$ | reference diameter, the length unit and the one particle scale ([§3](Particle-size-distribution-and-length-unit)): the small diameter for `Bidisperse`, the mean diameter for `UniformPolydisperse`, the one diameter for `Monodisperse`, the mean of the list for `particles_diameters`; 1 by default | $d$ |
+| $\langle d\rangle$ | mean of the particles' diameters, $\frac1N\sum_i d_i$: 1.2 for the default mixture, $d_\text{ref}$ for `Monodisperse`, $d_\text{ref}$ up to sampling scatter for `UniformPolydisperse` | $d$ |
 | $d_i$, $R_i$ | diameter and radius of particle $i$ | $d$ |
 | $r_{ij}$ | center-to-center distance of particles $i$ and $j$ | $d$ |
 | $\delta_{ij}$ | overlap, $\delta_{ij} = (d_i + d_j)/2 - r_{ij}$ (a contact if $\delta_{ij} > 0$) | $d$ |
@@ -58,13 +60,14 @@ its symbols where they first appear.
 
 | Symbol | Meaning | Units |
 |---|---|---|
-| $m$, $m_i$ | particle mass (the mass unit for `EqualMass`) | $m$ |
+| $m_\text{ref}$ | reference mass, the mass unit and the one mass scale ([§4](Mass#reference-mass)): the `EqualMass` value, or the mean mass for `Density` and given masses; 1 by default | $m$ |
+| $m$, $m_i$ | particle mass; $m$ is the common mass of `EqualMass` | $m$ |
 | $I_i$ | moment of inertia of particle $i$, $I_i = \kappa\,m_i R_i^2$ | $m\,d^2$ |
 | $\kappa$ | inertia coefficient of a uniform particle: $1/2$ for a disk (2D), $2/5$ for a sphere (3D). [Agnolin2007]'s Hertz stiffness parameter $\kappa$ in [§2](Default-packing) is a different quantity, in their notation | – |
 | $M_n$ | normal effective mass, $1/M_n = 1/m_i + 1/m_j$ | $m$ |
 | $M_t$ | tangential effective mass, $1/M_t = 1/m_i + 1/m_j + R_i^2/I_i + R_j^2/I_j$ | $m$ |
 | $m_\text{eff}$ | pair (normal) effective mass in the rate conventions, equal to $M_n$ | $m$ |
-| $\tau$ | time unit, $\tau = \sqrt{m/k}$ | $\tau$ |
+| $\tau$ | time unit, $\tau = \sqrt{m_\text{ref}/k}$ | $\tau$ |
 | $t_\text{col}$ | binary collision time ([§12](Time-step)) | $\tau$ |
 | $\Delta t$ | integration time step | $\tau$ |
 
@@ -112,7 +115,7 @@ These clash between sources. Each page says which meaning it uses.
 |---|---|
 | $\alpha$ | contact-law exponent; FIRE mixing parameter ([§14](FIRE-settings)); a tensor index in $\sigma_{\alpha\beta}$ |
 | $\sigma$ | stress tensor $\sigma_{\alpha\beta}$; contact distance $\sigma_{ij}$ in [OHern2003]'s potential |
-| $d$ | small diameter; the dimension in [OHern2003]'s quotes (SoftPack writes $D$) |
+| $d$ | one $d_\text{ref}$ in the Units columns; the dimension in [OHern2003]'s quotes (SoftPack writes $D$) |
 | $P$ | pressure; the FIRE power $\mathbf F\cdot\mathbf v$ in some sources ([§14](FIRE-settings) says which) |
 | $\beta$ | mode decay rate $\beta_\ell$; a tensor index in $\sigma_{\alpha\beta}$ |
 | $\boldsymbol\omega$ | particle spin (bold, a vector); $\omega$ (plain) an angular frequency |

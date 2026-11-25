@@ -141,7 +141,7 @@ pack(                             # run the packing
 | $\gamma_n$, $\gamma_t$ | normal and tangential dashpot coefficients (force per velocity, [§8](Damping)) |
 | $\Delta t$ | time step; for FIRE the current, adapted step ([§14](FIRE-settings)) |
 | $\alpha$, $N_+$, $N_-$ | FIRE's mixing coefficient and its counts of consecutive downhill and uphill steps |
-| $\tau = \sqrt{m/k}$ | time unit ([§12](Time-step)) |
+| $\tau = \sqrt{m_\text{ref}/k}$ | time unit ([§12](Time-step)) |
 
 ### Run outcomes
 

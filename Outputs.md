@@ -172,6 +172,7 @@ and group layout are not designed yet. Units are SoftPack's reduced units
 | Diameter $d_i$ | particle | $d$ | §3, §11 | `diameter` |
 | Original particle id | particle | – | §11 | – |
 | Mass $m_i$ | particle | $m$ | §4 | – |
+| Reference diameter $d_\text{ref}$, reference mass $m_\text{ref}$ and mean diameter $\langle d\rangle$ | packing | $d$, $m$, $d$ | §3, §4 | – |
 | Velocity | particle | $d/\tau$ | §6 | – |
 | Rotation angle and spin | particle | rad, $\text{rad}/\tau$ | §6 | – |
 | Rattler flag | particle | true/false | §11 (`rattlers_file`) | – |
@@ -205,15 +206,15 @@ the particles that remain.
 
 ### Units
 
-The defaults set the units: small diameter $d = 1$ (the mean diameter for
+The defaults set the units: reference diameter $d_\text{ref} = 1$ (the small diameter for `Bidisperse`, the mean diameter for
 `UniformPolydisperse`, [§3](Particle-size-distribution-and-length-unit)), contact
-stiffness $k = 1$ ([§2](Default-packing)) and particle mass $m = 1$
-([§4](Mass)). For Hookean contacts, where $f = k\,\delta$, the derived units are:
+stiffness $k = 1$ ([§2](Default-packing)) and reference mass $m_\text{ref} = 1$
+([§4](Mass#reference-mass)). The table writes $d$ and $m$ for $d_\text{ref}$ and $m_\text{ref}$. For Hookean contacts, where $f = k\,\delta$, the derived units are:
 
 | Quantity | Unit |
 |---|---|
 | Length, position, diameter, overlap $\delta$ | $d$ |
-| Time | $\tau = \sqrt{m/k}$ |
+| Time | $\tau = \sqrt{m_\text{ref}/k}$ |
 | Velocity | $d/\tau$ |
 | Spin | $1/\tau$ (radians per $\tau$) |
 | Force | $k\,d$ |

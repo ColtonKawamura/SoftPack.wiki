@@ -148,7 +148,7 @@ pack(                              # run the packing
 | $D$ | dimension (2 or 3) |
 | $d_i$, $R_i = d_i/2$ | diameter and radius of particle $i$ |
 | $\langle d\rangle = \frac1N\sum_i d_i$ | mean diameter |
-| $d$ | small diameter, the length unit of `Bidisperse` (§3) |
+| $d_\text{ref}$ | reference diameter, the length unit (§3): the small diameter for `Bidisperse` |
 | $m_i$, $I_i$ | mass and moment of inertia of particle $i$ |
 | $c$ | a contact between two particles; $N_c$ is the number of contacts |
 | $\delta_c$ | overlap of contact $c$ |
@@ -160,7 +160,7 @@ pack(                              # run the packing
 | $\mathbf F_i$, $\mathbf T_i$ | net elastic force and net elastic torque on particle $i$ |
 | $\epsilon_F$, $\epsilon_P$, $\epsilon_K$ | `tolerance` of `RelativeForce`, `pressure_tolerance`, `tolerance` of `KineticEnergy` |
 | $a_\text{tol}$ | `tolerance` of `LeidenAcceleration` (an acceleration) |
-| $k$, $\tau$ | contact stiffness and time unit $\tau = \sqrt{m/k}$ |
+| $k$, $\tau$ | contact stiffness and time unit $\tau = \sqrt{m_\text{ref}/k}$ |
 | $\varphi$, $z$ | packing fraction and contacts per particle |
 
 ### Net force and torque
@@ -498,6 +498,7 @@ pressure test below applied after it, as for every option. One rule for friction
 - The torque scale $\langle f_n\rangle\langle d\rangle$ follows [Gilabert2007]'s force times diameter.
   - Their $a$ is the largest diameter: [Gilabert2007] "The maximum diameter, a, will be used as unit of length."
   - Using the mean diameter for polydisperse packings is a **SoftPack choice**.
+  - The energy scale $d_\text{ref}^{D}$ and this torque scale $\langle d\rangle$ differ for the default mixture (1 and 1.2). **SoftPack note.**
 - `tolerance = 1e-8`, tighter than the $10^{-4}$ above: provisional **SoftPack choice**, to be timed on frictional packings.
   - The worked numbers below show what it buys (contact forces to about $10^{-6}\langle f_n\rangle$) and where `Float64` limits it.
 - During the compression ([§2](Default-packing#isotropic-compression)) the same test ends the minimization after every step, with a floor on the scale $\langle f_n\rangle$.
@@ -587,7 +588,7 @@ pack(                                              # run the packing
 ```
 
 **Decision.** The option's default: the `RelativeForce` test holds and the mean kinetic
-energy per particle is below $\epsilon_K\,P_\text{target}\,d^{D}$ ($N$ the number of particles, $d$ the small diameter, $D$ the
+energy per particle is below $\epsilon_K\,P_\text{target}\,d_\text{ref}^{D}$ ($N$ the number of particles, $d_\text{ref}$ the reference diameter ([§3](Particle-size-distribution-and-length-unit)), $D$ the
 dimension). At the defaults the bound is $10^{-12}$ per particle.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
@@ -677,9 +678,7 @@ adjusting the packing fraction.
 - `Float64` floor: at low pressure and large $N$ the default tolerance can be below what `Float64` positions allow (table above).
   - The design doc does not say what happens then; the run would end at `steps_max` with `converged = false`. **SoftPack note.**
 - `LeidenAcceleration`: whether angular accelerations $|\mathbf T_i|/I_i$ also count.
-- `KineticEnergy`: whether spin energy counts, and what "the small diameter" $d$ is for
-  `UniformPolydisperse` or user-given diameters (the torque test uses
-  $\langle d\rangle$ instead).
+- `KineticEnergy`: whether spin energy counts.
 - `RestartTest`: how long to watch, and what "does not grow back" means numerically.
 - Whether `KineticEnergy` and `RestartTest` need a keyword for their `RelativeForce` tolerance (none for now).
 - The `RunState` type and the names of its fields are provisional ([§11](Outputs#the-state-a-user-function-receives)).

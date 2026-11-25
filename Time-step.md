@@ -55,7 +55,7 @@ pack(                  # run the packing
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `timestep = 0.02` — a fixed step in the simulation's time unit ($\tau = \sqrt{m/k}$, equal to 1 in the default units).
+- `timestep = 0.02` — a fixed step in the simulation's time unit ($\tau = \sqrt{m_\text{ref}/k}$, equal to 1 in the default units).
   - Use to reproduce another code's step exactly or to keep the same step across runs whose collision times differ.
   - The run-time stiffness check still warns if a contact needs a shorter step.
 
@@ -72,9 +72,9 @@ pack(                  # run the packing
 Symbols used on this page:
 
 - Particles $i$ and $j$ have masses $m_i$, $m_j$, radii $R_i$, $R_j$ and moments of inertia $I_i$, $I_j$ ($I = \kappa m R^2$, [§4](Mass)).
-- $m$ is the small-particle mass.
+- $m_\text{ref}$ is the reference mass ([§4](Mass#reference-mass)).
 - $k$ is the `stiffness` of the contact law ([§2](Default-packing)).
-- $\tau = \sqrt{m/k}$ is the time unit (1 in the default units).
+- $\tau = \sqrt{m_\text{ref}/k}$ is the time unit (1 in the default units).
 - $M_n$ and $M_t$ are the normal and tangential effective masses of a contact
   ([§8](Damping), [§13](Friction-models)):
 
@@ -197,6 +197,8 @@ with equality for two particles of the smallest mass $m_\text{min}$. The shortes
 collision time is therefore between two of the lightest particles,
 $m_\text{eff} = m_\text{min}/2$. A light particle hitting a heavy one has a larger
 $M_n$, up to $m_\text{min}$. **SoftPack note.**
+
+The smallest mass sets the step because stability needs the shortest collision time. It is not the time unit, which uses $m_\text{ref}$ ([§4](Mass#reference-mass)). **SoftPack note.**
 
 ### The tangential contact frequency
 
@@ -424,7 +426,7 @@ pack(                 # run the packing
 )                     # end of pack call
 ```
 
-**Option.** A fixed step in the simulation's time unit ($\tau = \sqrt{m/k}$, which is
+**Option.** A fixed step in the simulation's time unit ($\tau = \sqrt{m_\text{ref}/k}$, which is
 1 in the default units). With equal masses 1 and $k = 1$, `timestep = 0.02` is
 [Santos2024]'s $\Delta t = 0.02\tau$. When to use it: to reproduce another code's
 step exactly, or to keep the same step across runs whose collision times differ. The
@@ -459,7 +461,7 @@ step exceeds the damped limits in the table above (see
 
 ## Worked numbers
 
-Default units: $k = 1$, small diameter 1, masses from [§4](Mass).
+Default units: $k = 1$, $d_\text{ref} = 1$, $m_\text{ref}$ from [§4](Mass#reference-mass).
 
 | Setting | $m_\text{eff}$ | stiffness | $t_\text{col}$ | $\Delta t = t_\text{col}/50$ |
 |---|---|---|---|---|
