@@ -942,6 +942,8 @@ $$
   exceed $\mu F_n^\text{el}$ before the contact slips.
   - Only the sliding force is held at
   the limit.
+  - The dashpot lags a slip by one step, because the algorithm reads the sliding flag stored at the end of the previous step ([§7](Algorithms-and-combinations#the-tangential-spring-and-the-coulomb-limit)), so the same overshoot can occur in the first step of a slip.
+  - The limit uses $F_n^\text{el}$, so for a separating contact ($v_n > 0$) the sliding force $\mu F_n^\text{el}$ is larger than $\mu$ times the total normal force.
 
 ### 10. Time step with damping
 

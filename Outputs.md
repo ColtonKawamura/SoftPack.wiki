@@ -153,7 +153,7 @@ and group layout are not designed yet. Units are SoftPack's reduced units
 | Rotation angle and spin | particle | rad, $\text{rad}/\tau$ | §6 | – |
 | Rattler flag | particle | true/false | §11 (`rattlers_file`) | – |
 | Contacts (the pair $i$, $j$) | contact | – | §11 | – |
-| Contact history (tangential springs) | contact | not specified | §6 | – |
+| Contact history (tangential springs) and sliding flags | contact | not specified | §6, §7 | – |
 | Box and boundary (`Periodic()` or `Walls(...)`) | packing | $d$ | §6 | – |
 | Algorithm state (FIRE $\Delta t$, $\alpha$, counters) | packing | $\tau$, –, – | §6, [§14](FIRE-settings) | – |
 | `DampedDynamics` integrator (`:centered_velocity_verlet`, `:lagged_velocity_verlet` or `:semi_implicit_euler`) | packing | – | §6, [§8](Damping), [§7](Algorithms-and-combinations#the-integrator-centered-velocity-verlet) | – |

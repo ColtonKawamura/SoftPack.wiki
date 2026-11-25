@@ -187,7 +187,7 @@ last file written by `save_atomic`.
 A step reads the state and nothing else, $\mathbf s_{n+1} = \Phi(\mathbf s_n)$, so a run
 that resumes from an exact copy of $\mathbf s_n$ repeats the remaining steps exactly.
 The design doc lists what the file holds (§6, §11): every particle including rattlers;
-positions, velocities, rotations and spins; the contact history; the box; FIRE's step,
+positions, velocities, rotations and spins; the contact history with its sliding flags; the box; FIRE's step,
 mixing coefficient and counters; the state of the compression protocol; the step count;
 every setting; and the SoftPack and Julia versions. For the two algorithms the state
 read by $\Phi$ is:
@@ -198,7 +198,7 @@ read by $\Phi$ is:
 | velocities $\mathbf v_i$, spins $\omega_i$ | yes | yes | inertia: the next position depends on them ([derivation](#velocities)) |
 | half-step state: forces and torques of the last evaluation | needed when forces depend on velocity (dashpots, drag) | only with `integrator = :lagged_velocity_verlet` (the centered default and the semi-implicit Euler recompute them) | [LAMMPS half-step note](#the-half-step-velocity) |
 | contact history $\xi_c$, with the list of open contacts | with friction | with friction | the tangential force is $-k_t\xi_c$ ([derivation](#contact-history)) |
-| which contacts are sliding | if a dashpot is switched by it | with friction and tangential dashpots | the tangential dashpot is off while sliding ([§8](Damping)) |
+| which contacts are sliding | if a dashpot is switched by it | with friction and tangential dashpots | the tangential dashpot is off while the flag is set ([§8](Damping)); it is stored with $\xi_c$ ([§7](Algorithms-and-combinations#the-tangential-spring-and-the-coulomb-limit)) |
 | $\Delta t$, $\alpha$, $N_+$, $N_-$ | yes | – ($\Delta t$ fixed, from settings) | FIRE's next step depends on them ([derivation](#fires-internal-state)) |
 | step count $n$ | yes (`delay_initial` tests $n < N_\text{delay}$) | yes (records, output intervals) | [derivation](#fires-internal-state) |
 | box and boundary; compression-protocol state: accepted state, strain step $\epsilon$, counts of accepted and rejected steps, whether drag is on | yes | yes | the next compression step starts from the accepted state ([§2](Default-packing#isotropic-compression)) |
@@ -206,7 +206,7 @@ read by $\Phi$ is:
 | order of the force sums (contact or neighbor list) | yes | yes | floating-point sums depend on order ([derivation](#summation-order)) |
 
 The last five rows are **SoftPack notes** (our derivation): the design doc's list does not
-name the sliding flags, the RNG state or the summation order (see
+name the RNG state or the summation order (see
 [Open questions](#open-questions)).
 
 ## Derivations
@@ -592,10 +592,10 @@ $\gamma_t = 0.98\times2\sqrt{k_t\,M_t} = 0.462$ ($M_t = 1/6$) ([§8](Damping)).
 
 ## Open questions
 
-- - The design doc's list of stored state does not name the RNG state (needed if anything random happens after step 0), the order of the contact and neighbor lists (needed for bitwise sums), the sliding flags of contacts, the internal state of `RestartTest()`, or whether `drag = StokesDrag(during = :compression)` has already switched off.
+- - The design doc's list of stored state does not name the RNG state (needed if anything random happens after step 0), the order of the contact and neighbor lists (needed for bitwise sums), the internal state of `RestartTest()`, or whether `drag = StokesDrag(during = :compression)` has already switched off.
   - Each is needed for exact continuation in the case named.
 - Whether a restart of the centered velocity Verlet or the semi-implicit Euler is bitwise in frictional runs is not tested, because the probe used the lagged form.
-  - Their forces are recomputed from the stored state, so the sliding flags and the Coulomb-limit branches may have to be stored too.
+  - Their forces are recomputed from the stored state, which includes the sliding flags ([§7](Algorithms-and-combinations#the-tangential-spring-and-the-coulomb-limit)).
 - If `steps_max` is not given on a restart, the design doc does not say whether the
   stored value applies as a new budget (our reading of "a new budget, counted from the
   restart") or what remains of the old one.

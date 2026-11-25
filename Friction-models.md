@@ -125,6 +125,8 @@ it is $+k_t\xi_t\hat{\mathbf t}$, and each acts at the contact point, so both pa
 also feel a torque, $R_i k_t\xi_t$ on $i$ and $R_j k_t\xi_t$ on $j$ (about
 $\hat{\mathbf z}$).
 
+**Contact history rules.** $\xi_t$ is set to 0 when the two particles stop overlapping, is projected onto the new tangent plane at every evaluation, and is clipped at the Coulomb cap, which sets the sliding flag; the rules and their reasons are in [§7](Algorithms-and-combinations#the-tangential-spring-and-the-coulomb-limit).
+
 **Coulomb limit.** The elastic tangential force is capped at $\mu$ times the elastic
 normal force,
 
@@ -482,8 +484,6 @@ $\arctan 0.5 = 26.565°$, $\theta_\text{min} = 126.870°$ ([§9](Rattler-rules))
 - `Mindlin` history: Eq. (A4) holds only for $\lvert F_t\rvert \ll \mu F_n$ (quote
   above), and how the stored tangential force is handled when a contact unloads is not
   designed.
-- Contact rotation: the stored $\xi_t$ must stay in the tangent plane as the pair rotates ([Silbert2001]'s Eq. (5) has a term for this, and 3D adds a second tangential direction).
-  - Not designed yet.
 - FIRE with friction is allowed but non-standard ([§7](Algorithms-and-combinations)).
 
 ## Related pages

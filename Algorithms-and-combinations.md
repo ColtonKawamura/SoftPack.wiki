@@ -10,8 +10,10 @@ Status: design stage (no engine code yet).
 dynamics; damped dynamics is Newton's equations with dashpots. Any algorithm can be
 combined with any contact law, friction model, target, convergence test and rattler
 rule. To make that possible, force models (the normal law plus friction, holding the
-contact history) and algorithms exchange only positions and rotations one way and
-forces and torques the other. FIRE with friction is allowed but labeled non-standard:
+contact history) and algorithms exchange positions and rotations one way and forces
+and torques the other, and the force model also hands out a table with a row per
+contact ([below](#interface-between-force-models-and-algorithms)); velocities never
+go into the force model. FIRE with friction is allowed but labeled non-standard:
 frictional forces depend on the path the contacts slid along, FIRE's path is not a
 physical one, and published frictional packings are made with damped dynamics. Because
 frictional packings depend on how they were made, the algorithm and its damping settings
@@ -188,7 +190,7 @@ the Cundall–Strack update over one step is
 
 $$\xi^\text{trial} = \xi + v_t\,\Delta t, \qquad \xi \leftarrow \begin{cases}\xi^\text{trial} & k_t\,\lvert\xi^\text{trial}\rvert \le \mu\,F_n^\text{el} \quad \text{(stuck)},\\ \operatorname{sign}(\xi^\text{trial})\,\mu F_n^\text{el}/k_t & \text{otherwise (sliding)},\end{cases}$$
 
-with $\xi = 0$ when the contact forms and when it opens. The elastic tangential force is
+with $\xi = 0$ when the contact forms and when the particles stop overlapping. The elastic tangential force is
 $F_t^\text{el} = -k_t\xi$, so the cap is the Coulomb limit
 $\lvert F_t^\text{el}\rvert \le \mu F_n^\text{el}$ (`coulomb_limit = :elastic`,
 [§8](Damping)). In terms of positions alone, $v_t\Delta t$ is the relative
@@ -201,27 +203,55 @@ The sources:
 - [Xiong2019], for the same Cundall–Strack model in 2D: the displacement "is set to zero
   when the pair of disks i and j is no longer in contact".
 
-In 3D, $\xi$ is a vector in the tangent plane and is rotated with the contact
-([Silbert2001]'s Eq. 5); in 2D the scalar $\xi$ along $\hat{\mathbf t}$ needs no rotation.
+The contact history follows these rules (decided in the design doc's [§7](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md#the-contact-table-and-the-contact-history)):
+
+- Reset: $\xi$ is created at 0 when the contact forms ($\delta > 0$) and set to 0 when the two particles stop overlapping ($\delta \le 0$), not when the total normal force reaches zero.
+  - With the default `attractive = false` the total normal force of a damped collision at $\zeta = 0.98$ reaches zero while $\delta > 0$ ([§8](Damping)), and a reset there would erase the spring while the particles still overlap.
+  - LAMMPS also zeroes the history of every pair that is not touching (our reading of `pair_granular.cpp`, 2026-11-24).
+- Cap: the clip is at $\mu F_n^\text{el}$ with $F_n^\text{el} = k_n\delta$ under `coulomb_limit = :elastic` (the default), and at $\mu F_n$ with the total normal force under `:total`.
+  - Under `:elastic`, a contact whose total normal force is clipped to zero while it still overlaps still carries tangential force.
+- Slip and sticking: while the update is clipped $\xi$ sits at the cap, and when a later update is not clipped the contact sticks again with $\xi$ continuing from that value.
+- Sliding flag: it is set when the update is clipped and cleared when it is not, stored with $\xi$ for every contact (wall contacts included) and saved in the restart state ([§6](A-packing-that-does-not-converge)).
+  - The algorithm reads the flag stored at the end of the previous step, so $\boldsymbol\Gamma$ is fixed before the centered solve.
+  - The tangential dashpot therefore lags a slip by one step: it is still on in the first step of a slip and still off in the first step after the contact sticks again (**SoftPack note**).
+  - The flag from the cap in the current evaluation would remove the lag and, with `:elastic`, needs only positions, but with `:total` it would depend on the dashpot and need iteration (**SoftPack note**).
+- Rotation: every evaluation first projects $\xi$ onto the new tangent plane, which removes its component along the new normal in 3D ([Silbert2001]'s Eq. 5) and multiplies the scalar $\xi$ by $\cos\Delta\theta_c$ in 2D, second order in the contact's rotation per step, so one code path serves both dimensions.
+  - Whether the projected vector is rescaled to its old length (LAMMPS does) is not designed.
 
 ### Interface between force models and algorithms
 
-The design doc's contract: "Force models (normal law plus friction, holding the contact
-history) and algorithms only exchange positions/rotations and forces/torques."
+The design doc's contract ([§7](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md#the-contact-table-and-the-contact-history)): force models (normal law plus friction, holding the contact history) and algorithms exchange positions/rotations and forces/torques, the force model also hands out a table with a row per contact, and velocities never go into the force model.
 
-| Direction or owner | What | In the design doc | Notes |
-|---|---|---|---|
-| algorithm → force model | positions $\mathbf x_i$, rotations $\theta_i$ (and the box) | yes | the force model derives overlaps, normals and slip increments $\Delta\xi$ from them |
-| force model → algorithm | forces $\mathbf F_i$, torques $T_i$ | yes | the algorithm integrates them |
-| held by the force model | contact list and history $\xi$ per contact (created at 0, capped, reset on separation) | yes | part of the restart state ([§6](A-packing-that-does-not-converge)) |
-| held by the algorithm | velocities, spins; FIRE's $\Delta t$, $\alpha$, $N_\pm$ | implied (§6, §14) | part of the restart state |
-| needed by contact dashpots | slip and separation speeds $v_t$, $v_n$; each contact's $k_n(\delta)$ (Hertz critical value), sliding flag (dashpot off while sliding), total force (for `coulomb_limit = :total`) | not covered | see [Open questions](#open-questions) |
-| needed by the run | per-contact normal forces and branch vectors (pressure, [§2](Default-packing); $\langle f_n\rangle$, [§5](Convergence-criterion)), contact network ([§9](Rattler-rules)) | not covered | outputs of the force model beyond forces and torques |
+| Direction or owner | What | Notes |
+|---|---|---|
+| algorithm → force model | positions $\mathbf x_i$, rotations $\theta_i$ (and the box) | the force model derives overlaps, normals and slip increments $\Delta\xi$ from them |
+| force model → algorithm | forces $\mathbf F_i$, torques $T_i$ | the algorithm integrates them |
+| force model → algorithm, convergence test, rattler rules | the [contact table](#the-contact-table), one row per contact | rebuilt at every force evaluation, not stored in a restart |
+| held by the force model | contact list, history $\xi$ and sliding flag per contact | part of the restart state ([§6](A-packing-that-does-not-converge)) |
+| held by the algorithm | velocities, spins, damping settings; FIRE's $\Delta t$, $\alpha$, $N_\pm$ | part of the restart state ([§6](A-packing-that-does-not-converge), [§14](FIRE-settings)) |
 
-The first three rows are the decision. The last three are what other sections require
-(**SoftPack note**): `damping` is a setting of the algorithm (§8), but a contact dashpot
-needs contact-level data that only the force model has, and velocities that only the
-algorithm has.
+A contact dashpot needs contact data that only the force model has and velocities that only the algorithm has (**SoftPack note**). The force model hands out the data and the algorithm adds the velocities, so `damping` stays a setting of the algorithm ([§8](Damping)). The other option, passing velocities into the force model, keeps the contact law in one place but moves damping out of the algorithm, ties the force model to the velocity each integrator uses, and still leaves the matrix $\boldsymbol\Gamma$ and the pressure and rattler data to be handed out.
+
+### The contact table
+
+One row per contact, a wall contact counting like a pair contact ([§2](Default-packing#walls)). The columns, with what needs each:
+
+| Column | Needed by |
+|---|---|
+| the two particles (a particle and a wall for a wall contact) | the contact network of the rattler rules ([§9](Rattler-rules)); which velocities a dashpot uses |
+| unit normal $\hat{\mathbf n}$ | the directions of the dashpot forces; the friction cone of the rattler rules ([§9](Rattler-rules)) |
+| lever arms $R_i$, $R_j$ | the slip speed and the rotational rows of $\boldsymbol\Gamma$ ([§8](Damping)) |
+| branch vector $\boldsymbol\ell$ (a wall contact: from the particle's center to the wall, length $h$) | the pressure ([§2](Default-packing)) |
+| normal stiffness $k_n(\delta)$ and tangential stiffness $k_t$ | the critical dashpot values ([§8](Damping)); for `Hertzian` and `Mindlin` they change with the overlap |
+| elastic normal force $F_n^\text{el}$ | the pressure ([§2](Default-packing)), $\langle f_n\rangle$ ([§5](Convergence-criterion)), the force floor of the rattler rules ([§9](Rattler-rules)) |
+| sliding flag | the tangential dashpot is off while it is set ([§8](Damping)) |
+
+- The algorithm forms $\gamma_n$ and $\gamma_t$ from its damping setting, the two stiffnesses and the masses and moments of inertia it holds, and the relative speeds from its velocities, $\hat{\mathbf n}$ and the lever arms.
+  - A wall contact uses the particle mass alone, $M_n = m_i$.
+- The centered velocity Verlet also assembles $\boldsymbol\Gamma$ from the rows, because it solves $\left(\mathbf M + \tfrac{\Delta t}{2}\boldsymbol\Gamma\right)\mathbf v_{n+1} = \ldots$ every step ([page](Centered-velocity-Verlet)).
+  - $\boldsymbol\Gamma$ changes with the sliding flags, so the flags are read before the solve.
+  - The lagged velocity Verlet and the semi-implicit Euler only evaluate each dashpot with the velocity they use.
+- The table is not part of the restart state, because it is a function of the positions, the box and the contact history.
 
 ## Derivations
 
@@ -343,9 +373,10 @@ pack(                                                          # run the packing
 
 **Decision.** Every combination of algorithm, contact law, friction model, target,
 convergence test and rattler rule is allowed in one `pack()`. Force models and
-algorithms only exchange positions/rotations and forces/torques. **SoftPack choice**: the
+algorithms exchange positions/rotations, forces/torques and a table with a row per
+contact, and velocities never go into the force model. **SoftPack choice**: the
 pieces are small types swapped by dispatch ([§1](Interface-and-naming)), and a
-narrow interface keeps each one independent of the others. One exception in the design
+small, fixed interface keeps each one independent of the others. One exception in the design
 doc itself: `Mindlin` needs `Hertzian` contacts ([§13](Friction-models)).
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
@@ -580,9 +611,11 @@ A network of 24 degrees of freedom ($\mathbf M = \mathbf I$, a random positive s
 
 ## Open questions
 
-- The interface contract (positions/rotations in, forces/torques out) does not cover what contact dashpots need: slip and separation speeds, each contact's stiffness (for the Hertz critical value), its sliding flag (the tangential dashpot is off while sliding) and the total force (`coulomb_limit = :total`).
-  - Nor does it cover the per-contact data the pressure, the convergence test and the rattler rules need.
-  - Where the dashpots are computed (algorithm or force model) is not designed.
+- How `coulomb_limit = :total` works with the contact table is not designed: its tangential cap uses the total normal force, which includes the normal dashpot that the algorithm computes.
+  - One way is a second call to the force model that passes the normal dashpot forces back.
+- Whether the contact history is rescaled to its old length after it is projected onto the new tangent plane (LAMMPS does) is not designed.
+- How large the one-step lag of the sliding flag makes the tangential overshoot on packings is not measured.
+- The cost of writing and reading the contact table, and of assembling $\boldsymbol\Gamma$ from it every step, is not measured.
 - How FIRE treats rotations: whether the power, the norm $\lvert\mathbf v\rvert$ and the mixing use spins directly (different units from velocities) or scaled by a radius or by $\sqrt{I/m}$.
   - Our probe mixed them directly.
 - How the centered velocity Verlet's linear solve is done (the method, its tolerance, any preconditioner) is not designed.
