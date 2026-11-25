@@ -16,8 +16,10 @@ multi-dimensional (snapshots, matrices) are tagged `array_order = "column-major"
 `pack()` warns about them at the start of the run. Compression is off by default; gzip
 (level 4) is the only option. When a rattler rule runs (the default), the main datasets
 hold only the remaining particles, with their original ids; `rattlers_file = true`
-writes a second file with every particle and a rattler flag. CSV is the alternative
-format. Snapshots and a movie can be recorded during the run; both are off by default.
+writes a second file, named after the main file, with every particle and a rattler
+flag. `write_packing` stops with an error if a file already exists, unless
+`overwrite = true`, and writes each file through a temporary file that it renames.
+CSV is the alternative format. Snapshots and a movie can be recorded during the run; both are off by default.
 The word is "particles" throughout: in the API, in the files and in the docs.
 
 ## Settings
@@ -58,8 +60,9 @@ write_packing(                       # write the packing to disk
 - `rattlers_file = false` **(default)** — write one file containing only the remaining (non-rattler) particles, with their original ids.
   - Setting `rattlers_file = true` also writes a second file with every particle and a rattler flag, in the same layout.
   - Original ids let a reader match a particle across the two files and the restart state.
-  - With `rattlers = nothing` there is one file with every particle.
-  - The second file's name and path are not designed yet ([Open questions](#open-questions)).
+  - The second file is named after the main file: `packing.h5` gives `packing_rattlers.h5`, in the same directory.
+  - With `rattlers = nothing` there is one file with every particle and no rattler flag.
+  - With `rattlers = nothing` and `rattlers_file = true`, `write_packing` warns that no rattler rule was run and writes both files.
   - For details, see [Rattlers file](#rattlers-file-rattlers_file) and [A second file with every particle](#a-second-file-with-every-particle).
 
 ---
@@ -80,6 +83,26 @@ write_packing(                       # write the packing to disk
   - Option: `compression = :gzip` uses gzip level 4, lossless, readable by every HDF5 installation.
   - Packing files are small by default; compression pays off for large outputs (snapshots, dense matrices, very large packings).
   - For details, see [Compression](#compression-compression) and [gzip compression](#gzip-compression).
+
+---
+
+### `write_packing(overwrite = …)`
+
+```julia
+packing = pack()               # run the packing; the result stays in memory
+write_packing(                 # write the packing to disk
+    "packing.h5",              # output path; HDF5 file
+    packing; overwrite = false # the Packing to write; an existing file is an error (default)
+)                              # end of write_packing call
+```
+
+- `pack(...)` — [runs the packing](Interface-and-naming).
+- `write_packing(...)` — write the packing to disk.
+- `overwrite = false` **(default)** — stop with an error if a file it would write already exists.
+  - Both paths (the main file and, with `rattlers_file = true`, the second file) are checked before anything is written.
+  - A silent overwrite could destroy a file that `restart_packing` still needs.
+  - The periodic saves of `restart_file` are not affected, since they rewrite their own file.
+  - For details, see [Overwrite](#overwrite-overwrite) and [Safe writes](#safe-writes).
 
 ---
 
@@ -358,12 +381,19 @@ write_packing(                       # write the packing to disk
 the main datasets hold only the remaining particles, with their original ids.
 `rattlers_file = true` also writes a second file with every particle and a rattler
 flag, in the same layout. With `rattlers = nothing` there is one file with every
-particle.
+particle and no rattler flag.
 
 - `write_packing(...)` — write the packing to disk.
 - `rattlers_file = false` — the default: the main file holds only the remaining particles ([settings](#write_packingrattlers_file--)).
+- The default is `false` because the second file doubles the output. **SoftPack choice.**
 - **SoftPack choice.** Original ids let a reader match a particle in the main file to
   the same particle in the rattlers file and in the restart state.
+- The second file's path is the main path with `_rattlers` before the extension, in the same directory, so the two files sit side by side. **SoftPack choice.**
+  - `packing.h5` gives `packing_rattlers.h5`, and a path without an extension gets `_rattlers` at the end.
+  - There is no separate keyword for the second path.
+- With `rattlers = nothing` and `rattlers_file = true`, `write_packing` warns and writes both files. **SoftPack choice.**
+  - The warning says no rattler rule was run, so the flag marks no particle.
+  - The second file then holds the same particles as the main file, with the flag false for every particle.
 
 ### Compression (`compression`)
 
@@ -384,6 +414,35 @@ write_packing(                       # write the packing to disk
   Int32) and no chunking/compression is being used."
 - `compression = :gzip` uses level 4 unless a level is given: [h5py] "compression_opts
   sets the compression level and may be an integer from 0 to 9, default is 4."
+
+### Overwrite (`overwrite`)
+
+```julia
+write_packing(                 # write the packing to disk
+    "packing.h5",              # output path; HDF5 file
+    packing; overwrite = false # the Packing to write; an existing file is an error
+)                              # end of write_packing call
+```
+
+**Decision.** `write_packing` stops with an error if a file it would write already
+exists, unless `overwrite = true`.
+
+- `write_packing(...)` — write the packing to disk.
+- `overwrite = false` — the default: an existing file is never replaced silently ([settings](#write_packingoverwrite--)).
+- A silent overwrite could destroy a file that `restart_packing` still needs ([§6](A-packing-that-does-not-converge)). **SoftPack choice.**
+  - A run restarted from `packing.h5` that writes back to `packing.h5` has to say `overwrite = true`.
+- Both paths are checked before anything is written, so the error never leaves a new main file next to an old second file.
+- The periodic saves of `restart_file` are not affected, since they rewrite their own file at every save ([§6](A-packing-that-does-not-converge)).
+
+### Safe writes
+
+**Decision.** `write_packing` writes each file to a temporary file in the same directory as its path, then renames it over the path.
+
+- A job killed during a write leaves any existing file intact, as for `restart_file` ([§6](A-packing-that-does-not-converge)). **SoftPack choice.**
+- The temporary file sits in the same directory because a rename is atomic only within one file system.
+- With two files, both temporary files are written first and then renamed one after the other.
+  - A kill between the two renames can leave the new main file next to an old or missing second file.
+  - The window is short, since only the two renames happen inside it.
 
 ### Snapshots and movie
 
@@ -427,11 +486,12 @@ write_packing(                      # write the packing to disk
 **Option.** Writes the main file (remaining particles) and a second file with every
 particle plus a rattler flag. Use it to look at rattlers or to apply another rule with
 `find_rattlers(packing, rule)` ([§9](Rattler-rules)) outside Julia. The second
-file's name is not designed.
+file is named after the main file.
 
 - `write_packing(...)` — write the packing to disk.
 - `rattlers_file = true` — also write a second file with every particle and a rattler flag.
-  - The second file's name is not designed yet ([Open questions](#open-questions)).
+  - The second file is named after the main file: `packing.h5` gives `packing_rattlers.h5`, in the same directory.
+  - With `rattlers = nothing`, `write_packing` warns that no rattler rule was run and writes both files with no particle flagged.
   - For details, see [Rattlers file](#rattlers-file-rattlers_file) and [§9 Rattler rules](Rattler-rules).
 
 ### gzip compression
@@ -451,6 +511,24 @@ large outputs: snapshots, dense matrices, very large packings.
 - `compression = :gzip` — gzip level 4, lossless, readable by every HDF5 installation.
   - It costs memory mapping ([derivation](#why-compressed-datasets-cannot-be-memory-mapped)).
   - For details, see [Compression](#compression-compression).
+
+### Overwrite an existing file
+
+```julia
+write_packing(                # write the packing to disk
+    "packing.h5",             # output path; HDF5 file
+    packing; overwrite = true # the Packing to write; replace the file if it exists
+)                             # end of write_packing call
+```
+
+**Option.** Replaces an existing file instead of stopping with an error. The write
+still goes through a temporary file, so a job killed during it leaves the old file
+intact.
+
+- `write_packing(...)` — write the packing to disk.
+- `overwrite = true` — replace an existing file at either path.
+  - Use it to write a restarted run back to the file it started from.
+  - For details, see [Overwrite](#overwrite-overwrite) and [Safe writes](#safe-writes).
 
 ### Snapshots and movie
 
@@ -516,17 +594,12 @@ line gives. For $\delta = 10^{-4}\,d$: $P = 1.0001\times10^{-4}\,k$, the default
 - **CSV.** Column names, number of files, and whether a CSV output can be restarted.
   - The design doc says every file holds the full restart state; a CSV layout for that is not designed.
 - **Compression level.** How a level other than 4 is given.
-- **Rattlers file.** Its name or path, and what `rattlers_file = true` does when
-  `rattlers = nothing`.
 - **Stress and pressure.** Whether the file stores $P$, $\sigma_{\alpha\beta}$, $z$ and
   $\varphi$, or only what is needed to compute them.
 - **Snapshots.** What a frame holds (positions only, or rotations and forces too),
   whether snapshots are kept in the `Packing` and written by `write_packing` or
   written during the run (`Snapshots` takes no path), and how `Movie` chooses GIF or
   video.
-- **Safe writes.** `restart_file` writes to a temporary file and renames it
-  ([§6](A-packing-that-does-not-converge)); whether `write_packing` does the same
-  is not specified.
 
 ## Related pages
 

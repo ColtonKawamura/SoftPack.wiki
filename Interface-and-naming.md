@@ -74,7 +74,8 @@ write_packing(                  # write one Packing to disk
     "my_packing.h5",            # output path; HDF5 is the default format
     my_packing;                 # Packing returned by pack(); ; starts the keyword arguments
     rattlers_file = true,       # also write a second file with every particle, rattlers flagged (default false)
-    compression = :gzip         # lossless gzip, level 4 (default nothing = uncompressed)
+    compression = :gzip,        # lossless gzip, level 4 (default nothing = uncompressed)
+    overwrite = true            # replace the files if they exist (default false = error)
 )                               # end of write_packing call
 ```
 
@@ -92,12 +93,17 @@ write_packing(                  # write one Packing to disk
   - By default a rattler rule runs, so the main file holds only the remaining particles, with their original ids.
   - The second file has the same layout as the main file.
   - The original ids match a particle across the two files and the restart state.
-  - **Where the second file goes is not designed yet:** its name and path are an open question ([Open questions](Outputs#open-questions)).
-  - With `rattlers = nothing` there is one file with every particle.
+  - The second file is named after the main file: `my_packing.h5` gives `my_packing_rattlers.h5`, in the same directory.
+  - With `rattlers = nothing` there is one file with every particle and no rattler flag.
+  - With `rattlers = nothing` and `rattlers_file = true`, `write_packing` warns that no rattler rule was run and writes both files.
   - For details, see [Rattlers file](Outputs#rattlers-file-rattlers_file), [A second file with every particle](Outputs#a-second-file-with-every-particle) and [§9 Rattler rules](Rattler-rules).
 - `compression = :gzip` — compresses the datasets with lossless gzip at level 4 (default `nothing`, uncompressed).
   - Every HDF5 installation can read the result.
   - It gives up memory mapping ([why](Outputs#why-compressed-datasets-cannot-be-memory-mapped)).
+- `overwrite = true` — replaces the files if they already exist (default `false`, which stops with an error).
+  - Both paths are checked before anything is written.
+  - Each file is written to a temporary file and then renamed, so a job killed during a write leaves an existing file intact.
+  - For details, see [Overwrite](Outputs#overwrite-overwrite) and [Safe writes](Outputs#safe-writes).
   - Packing files are small by default, so compression pays off mainly for snapshots, dense matrices and very large packings.
   - For details, see [Compression](Outputs#compression-compression) and [gzip compression](Outputs#gzip-compression).
 

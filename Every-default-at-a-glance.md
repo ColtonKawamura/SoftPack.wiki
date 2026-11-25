@@ -59,7 +59,7 @@ pack(                                                                # run the p
 )                                                                    # end of pack call
 ```
 
-and, for files, `write_packing(path, packing; rattlers_file = false, compression = nothing)`,
+and, for files, `write_packing(path, packing; rattlers_file = false, compression = nothing, overwrite = false)`,
 which writes HDF5 ([§11](Outputs#file-format-hdf5)).
 
 - `pack(...)` — [runs the packing](Interface-and-naming) with every default written out.
@@ -71,9 +71,10 @@ which writes HDF5 ([§11](Outputs#file-format-hdf5)).
   - Damped dynamics: [Damping (damped dynamics)](#damping-damped-dynamics).
   - Rattlers: [Rattlers](#rattlers).
   - Seed and outputs: [Reproducibility and outputs](#reproducibility-and-outputs).
-- `write_packing(path, packing; rattlers_file = false, compression = nothing)` — the file call, written with its defaults ([§11](Outputs#file-format-hdf5)).
+- `write_packing(path, packing; rattlers_file = false, compression = nothing, overwrite = false)` — the file call, written with its defaults ([§11](Outputs#file-format-hdf5)).
   - `rattlers_file = false` — write only the remaining particles ([Rattlers file](Outputs#rattlers-file-rattlers_file)).
   - `compression = nothing` — leave the datasets uncompressed ([Compression](Outputs#compression-compression)).
+  - `overwrite = false` — stop with an error if a file already exists ([Overwrite](Outputs#overwrite-overwrite)).
 
 ## Particles and contacts
 
@@ -183,6 +184,7 @@ The options' sources: `TwoContact` [Ishima2023], `ForceFloor` [Shundyak2007],
 | file format (`write_packing`) | HDF5 | one binary file, read natively by Julia, Python and MATLAB | CSV | [HDF5jl], [h5py], [MATLABh5read] | [§11](Outputs#file-format-hdf5) |
 | `write_packing` `rattlers_file` | `false` | the file holds the packing without rattlers only | `true`: a second file with every particle | **SoftPack choice** | [§11](Outputs#rattlers-file-rattlers_file) |
 | `write_packing` `compression` | `nothing` | uncompressed, so datasets can be memory-mapped | `:gzip` (level 4) | [HDF5jl], [h5py] | [§11](Outputs#compression-compression) |
+| `write_packing` `overwrite` | `false` | an existing file stops the write with an error | `true`: replace the existing file | **SoftPack choice** | [§11](Outputs#overwrite-overwrite) |
 | `snapshots`, `movie` | `nothing`, `nothing` | nothing recorded during the run | `Snapshots(every = interval)`, `Movie(path; every = interval)` | **SoftPack choice** | [§11](Outputs#snapshots-and-movie) |
 
 ## Related pages
