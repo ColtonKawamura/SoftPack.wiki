@@ -212,7 +212,9 @@ acceleration must be below $a_\text{tol}$. For the translational part this is
 
 $$\max_i \frac{\left|\mathbf F_i\right|}{m_i} < a_\text{tol}.$$
 
-It replaces the force test of `RelativeForce`.
+It replaces the force test of `RelativeForce`. With friction the rotational part counts
+too: the angular acceleration $|\mathbf T_i|/I_i$, times $d$ for units, must be below the
+same threshold (**SoftPack note**: the paper states the translational rule only).
 
 **`KineticEnergy`.** With $\epsilon_K$ = `tolerance`, the `RelativeForce` test (default
 tolerance) must hold and the mean kinetic energy per particle must satisfy
@@ -691,7 +693,6 @@ adjusting the packing fraction.
 - `tolerance = 1e-8` is provisional, to be timed on frictional packings (design doc).
 - `Float64` floor: at low pressure and large $N$ the default tolerance can be below what `Float64` positions allow (table above).
   - The design doc does not say what happens then; the run would end at `steps_max` with `converged = false`. **SoftPack note.**
-- `LeidenAcceleration`: whether angular accelerations $|\mathbf T_i|/I_i$ also count.
 - Whether `KineticEnergy` and `RestartTest` need a keyword for their `RelativeForce` tolerance (none for now).
 - The `RunState` type and the names of its fields are provisional ([§11](Outputs#the-state-a-user-function-receives)).
 - How `LeidenAcceleration`, `KineticEnergy` and `RestartTest` behave as the stop rule after every compression step ([§2](Default-packing#isotropic-compression)) has not been run; only `RelativeForce` was probed.
