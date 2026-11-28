@@ -5,8 +5,10 @@ Status: design stage (no engine code yet).
 
 ## Summary
 
-A run can end in three ways: it converges, it runs out of steps (`steps_max`, or FIRE's
-`uphill_max`), or something outside `pack()` stops it (a cluster time limit, a crash).
+A run can end in three ways: it converges, it stops inside the compression protocol
+(`steps_max`, FIRE's `uphill_max`, a trial at packing fraction 1 that cannot shrink, a
+strain step below $10^{-14}$, or a pressure that leaves the band after the drag phase), or
+something outside `pack()` stops it (a cluster time limit, a crash).
 `pack()` never throws away an unfinished packing and never saves it silently. By
 default it prints a warning and returns the packing with `converged = false`
 (`failure_action = :warn`); `failure_action = :error` throws instead. Any packing
@@ -151,6 +153,7 @@ pack(                             # run the packing
 | converged | the `convergence` option of [§5](Convergence-criterion) holds and the pressure is in the band | returns the packing with `converged = true` | written at the stop |
 | not converged: step budget | `steps_max` steps done in this call | `:warn`: warning, returns `converged = false`; `:error`: throws | written at the stop |
 | not converged: FIRE uphill limit | more than `uphill_max = 2000` consecutive uphill FIRE steps ([§14](FIRE-settings)) | as for the step budget | written at the stop |
+| not converged: target out of reach | the trial would reach packing fraction 1, the strain step falls below $10^{-14}$, or the pressure leaves the band after the drag phase | as for the step budget; `stop_reason` names it (`:packing_fraction_max`, `:strain_step_min` or `:pressure_left_band`) | written at the stop |
 | stopped from outside | time limit, crash, killed process | nothing is returned | the last complete periodic save |
 
 The same as pseudocode. The checks run in this order: the step, then the test of
