@@ -175,8 +175,9 @@ an integrator step and adjusts it with the power $P = \mathbf F\cdot\mathbf v$:
 - $P \le 0$ (uphill): move back half a step, $\mathbf x \leftarrow \mathbf x - \tfrac12\Delta t\,\mathbf v$,
   set $\mathbf v = 0$, halve $\Delta t$ (not below 0.02 times the start), reset $\alpha = 0.25$.
 
-[Guenole2020] "the velocities are reset to zero at the beginning of the pseudo-dynamic
-run and also periodically during the run in FIRE 2.0". How the power, the norm
+[Guenole2020] "Since the velocities are reset to zero at the beginning of the pseudo-dynamic
+run and also periodically during the run in FIRE 2.0, it turns out that both integrators
+are almost identical". How the power, the norm
 $\lvert\mathbf v\rvert$ and the mixing treat spins, which have different units from
 velocities, is not designed ([Open questions](#open-questions)).
 
@@ -536,7 +537,7 @@ Default damping constants (Hookean, $m = k = 1$, [§8](Damping)):
 | $b = \gamma_n/k = \gamma_t/k_t = 2\zeta/\omega_c$ | $1.386\,\tau$ |
 | $t_\text{col}$, $\Delta t = t_\text{col}/50$ | $2.221\,\tau$, $0.0444\,\tau$ |
 
-Our probe (Python, not SoftPack code; set-up as in
+The restart probe (Python, not SoftPack code; 64 disks; set-up as in
 [§6 Worked numbers](A-packing-that-does-not-converge#worked-numbers): 64 disks,
 packing fraction 0.85 in a fixed periodic box, Hookean, `CundallStrack` $\mu = 0.5$ when
 frictional, tolerance $10^{-6}$), all runs from the same random start:

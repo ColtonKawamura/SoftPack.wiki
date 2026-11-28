@@ -119,7 +119,7 @@ pack(                             # run the packing
 - `every = 10^5` — **required; no default.**
   - Number of steps or a wall-clock duration (`every = Hour(1)`).
   - **SoftPack choice**: the right interval depends on the run length and the job time limit.
-  - A wall-clock interval bounds the work lost to a job kill at most one `every` for any system size ([derivation](#work-lost-when-a-job-is-killed)).
+  - A wall-clock interval bounds the work lost to a job kill at one `every` plus the duration of one save, for any system size ([derivation](#work-lost-when-a-job-is-killed)).
 
 ---
 
@@ -494,7 +494,7 @@ pack(                                                         # run the packing
 - `restart_file = RestartFile("restart.h5"; every = Hour(1))` — save every hour of wall-clock time.
 - `every` has **no default** and must be given: the right interval depends on how long the run is and on the job's time limit.
   - **SoftPack choice**, as for `Snapshots`.
-- A wall-clock interval bounds the work lost when a job is killed (at most `every`) for any system size ([derivation](#work-lost-when-a-job-is-killed)). **SoftPack choice.**
+- A wall-clock interval bounds the work lost when a job is killed (one `every` plus the duration of one save) for any system size ([derivation](#work-lost-when-a-job-is-killed)). **SoftPack choice.**
   - Saving does not change the trajectory, so the packing is the same whether or not, and how often, it is saved; this requires a read-only save ([derivation](#summation-order)).
 - One file, never half-written: each save goes to a temporary file that is then renamed over `path`.
   - LAMMPS gets the same safety by alternating between two files: [LAMMPSrestart] "If two filenames are specified, only 2 restart files will be created, with those names. LAMMPS will toggle between the 2 names as it writes successive restart files." **SoftPack choice.**
@@ -541,7 +541,7 @@ design doc's rules).
 
 ## Worked numbers
 
-Our probe (Python, not SoftPack code): 64 disks, 50:50 mixture of diameters 1 and 1.4,
+The restart probe (Python, not SoftPack code): 64 disks, 50:50 mixture of diameters 1 and 1.4,
 packing fraction 0.85 in a periodic box (a fixed box, not the compression protocol of
 [§2](Default-packing#isotropic-compression)), Hookean $k = 1$, $m = 1$, $I = mR^2/2$, random start. With friction:
 `CundallStrack` with $\mu = 0.5$, $k_t = k/3$. Convergence: the relative force and torque
@@ -559,10 +559,10 @@ final step.
 | half-step velocities, forces re-evaluated | positions differ by $5.8\times10^{-6}$ (sliding flags re-evaluated, [above](#the-half-step-velocity)) | bitwise |
 | full-step velocities, forces re-evaluated (the LAMMPS case) | positions differ by $6.3\times10^{-6}$ | positions differ by $2.8\times10^{-8}$ |
 | everything except the contact history | different packing: $P$ 10.3% lower, positions differ by 0.107 | – |
-
-The probe ran the lagged velocity Verlet only; the centered velocity Verlet and the semi-implicit Euler were not probed.
 | positions and rotations only | different packing: $P$ 10.3% lower, other contacts, positions differ by 0.108 | same packing: same contacts, $P$ equal to $7\times10^{-9}$, non-rattlers equal to $1.8\times10^{-7}$ after removing a common shift of $2.5\times10^{-4}$ (the one rattler ends elsewhere, and the center of mass is fixed) |
 | full state, pair forces summed in another order | positions differ by $1.8\times10^{-15}$ | positions differ by $3.6\times10^{-15}$ |
+
+The probe ran the lagged velocity Verlet only; the centered velocity Verlet and the semi-implicit Euler were not probed.
 
 **FIRE** (FIRE 2.0, LAMMPS defaults, semi-implicit Euler, no damping; with friction the
 power, mixing and half step back act on positions and rotations together, our choice
@@ -580,10 +580,12 @@ for the probe):
 
 What the tables show (**SoftPack note**, one small probe, not a statistical study):
 
-- Only the full state gives a bitwise continuation, for both algorithms.
+- Only the full state gives a bitwise continuation in general, for both algorithms.
+  - Two partial states also came out bitwise: a frictionless restart from half-step velocities, and a FIRE restart whose step count is reset where no uphill step follows within 20 steps.
+  - In each, the dropped state had no effect on the trajectory, so nothing was lost by not storing it.
 - Frictionless: a restart that drops part of the state ends in the same energy minimum, within the convergence tolerance, after a different number of steps.
   - The result is then equal only up to the tolerance, not bitwise, and the step count differs.
-- Frictional: dropping velocities, the contact history or FIRE's state gives a different static packing, with a pressure up to 10% different.
+- Frictional: dropping velocities, the contact history or FIRE's state gives a different static packing, with a pressure about 10% different (10.3% here).
   - The end state depends on the path ([§7](Algorithms-and-combinations)), so the restart state decides which packing is produced.
 
 Default numbers used above: $t_\text{col} = \pi\sqrt{0.5} = 2.221\,\tau$,

@@ -43,7 +43,7 @@ pack(                              # run the packing
 
 $$\max_i \left|\mathbf F_i\right| < \epsilon_F\,\langle f_n\rangle$$
 
-Provisional **SoftPack choice**, to be timed on frictional packings. The [Agnolin2007] and [Gilabert2007] papers use $10^{-4}$; the tighter value resolves individual contact forces to about $10^{-6}\langle f_n\rangle$ and energy to about $10^{-13}$ of the per-particle elastic energy. The relative form is scale-free: `tolerance = 1e-8` means the same thing for any `stiffness`, `mass`, length unit, and for Hooke or Hertz contacts (**SoftPack note**, checked numerically on a 64-disk configuration).
+Provisional **SoftPack choice**, to be timed on frictional packings. The [Agnolin2007] and [Gilabert2007] papers use $10^{-4}$; the tighter value resolves individual contact forces to about $10^{-6}\langle f_n\rangle$ ($73.6\,\epsilon_F = 7\times10^{-7}$ in the worst case, derived under [Contact forces are known less precisely than net forces](#derivations)) and energy to about $10^{-13}$ of the per-particle elastic energy. The relative form is scale-free: `tolerance = 1e-8` means the same thing for any `stiffness`, `mass`, length unit, and for Hooke or Hertz contacts (**SoftPack note**, checked numerically on a 64-disk configuration).
 
 ---
 
@@ -116,7 +116,7 @@ pack(                              # run the packing
 
 $$\frac{1}{N}\sum_i \tfrac12 m_i\left|\mathbf v_i\right|^2 < \epsilon_K\,P_\text{target}\,d^{D}$$
 
-The [Agnolin2007] value; [Xiong2019] stop on a maximum per-disk kinetic energy of $10^{-20}$ (SoftPack's test uses the mean, which is never larger). Used alone this test can pass while forces are far from balanced — in one FIRE probe, unbalanced forces up to $0.22\langle f_n\rangle$ passed the kinetic-energy test 5,000 steps before the force test passed. That is why this option also requires the `RelativeForce` test, at its default tolerance $10^{-8}$ and with no keyword of its own (another pair of tolerances is a user function), as [Agnolin2007] combine it with the force and stress bounds. $P_\text{target}$ replaces the measured $P$ because $P$ is 0 before the first contact; at the target the two agree to $\epsilon_P$, and [Agnolin2007]'s $P$ is the prescribed value.
+The [Agnolin2007] value; [Xiong2019] stop on a maximum per-disk kinetic energy of $10^{-20}$ (SoftPack's test uses the mean, which is never larger). Used alone this test can pass while forces are far from balanced — in one FIRE probe, unbalanced forces up to $0.22\langle f_n\rangle$ passed the kinetic-energy test 5,446 steps before the force test passed (1,425 against 6,871; derivation below). That is why this option also requires the `RelativeForce` test, at its default tolerance $10^{-8}$ and with no keyword of its own (another pair of tolerances is a user function), as [Agnolin2007] combine it with the force and stress bounds. $P_\text{target}$ replaces the measured $P$ because $P$ is 0 before the first contact; at the target the two agree to $\epsilon_P$, and [Agnolin2007]'s $P$ is the prescribed value.
 
 ---
 
@@ -220,13 +220,21 @@ tolerance) must hold and the mean kinetic energy per particle must satisfy
 $$\frac{1}{N}\sum_i E_i^\text{kin} < \epsilon_K\,P_\text{target}\,d^{D}, \qquad E_i^\text{kin} = \tfrac12 m_i\left|\mathbf v_i\right|^2,$$
 
 with $\mathbf v_i$ the velocity of particle $i$ and $P_\text{target}$ in place of the
-measured $P$, which is 0 before the first contact. Whether the spin energy
-$\tfrac12 I_i\,\omega_i^2$ ($\omega_i$ the spin) is included is not stated in the design
-doc; see [Open questions](#open-questions).
+measured $P$, which is 0 before the first contact. The spin energy
+$\tfrac12 I_i\,\omega_i^2$ ($\omega_i$ the spin) counts too, in 2D and in 3D.
+
+**SoftPack note.** The test needs drag. Contact dashpots enter through $\mathbf K_0$, so a
+particle touching nothing is a zero mode and is not damped at all; with `drag = nothing`
+its drift never stops and the test never passes. Use
+`drag = StokesDrag(velocity = rate)`, or a force test, which does not see a uniform drift
+([§8](Damping), Derivation 4).
 
 **`RestartTest`.** The `RelativeForce` test (default tolerance) ends every minimization.
 Once, on the final packing, set every velocity to zero, keep running, and accept if
-neither the kinetic energy nor the unbalanced forces grow back.
+neither the kinetic energy nor the unbalanced forces grow back. Three settings say what
+"grow back" means: `watch` (steps of relaxation, 2000), `growth` (allowed factor on the
+largest unbalanced force, 2.0) and `energy_tolerance` (the kinetic-energy scale, 1e-8,
+as for `KineticEnergy`).
 
 **Any function.** `pack()` calls `my_test(state)` with a read-only `RunState`
 ([§11](Outputs#the-state-a-user-function-receives)) and a `true` ends the current
@@ -355,8 +363,10 @@ contact forces by
 $$\frac{|\delta\mathbf f|}{|\mathbf F|} = \frac{\sqrt{k\,\langle v_\ell|\mathbf K_0|v_\ell\rangle}}{m\,\omega_\ell^2} \approx \frac{\sqrt{k/m}}{\omega_\ell},$$
 
 with $\mathbf K_0$ the unstressed stiffness matrix (the approximation drops the stress
-term of $\mathbf K$). For the softest mode of the probe packing this factor is 73.6
-(formula and a finite-difference test agree to 6 digits), and the largest single
+term of $\mathbf K$). For the softest mode of the probe packing ($\omega_\text{min} = 0.0170/\tau$)
+the approximation gives $\sqrt{k/m}/\omega_\text{min} = 58.8$, and the full formula gives 73.6
+(the eigenvector part is not exactly the mode's stiffness; a finite-difference test agrees
+with 73.6 to 6 digits), and the largest single
 contact-force change is 55.6 times the largest net-force residual. With
 $\epsilon_F = 10^{-8}$, individual contact forces are therefore resolved to about
 $6\times10^{-7}\langle f_n\rangle$ even in this worst case. With a tolerance of $10^{-4}$ (the
@@ -613,7 +623,9 @@ pack(                            # run the packing
 
 **Decision.** The option: the `RelativeForce` test ends every minimization, and once,
 on the final packing, zero all velocities and check that the kinetic energy and the
-unbalanced forces do not grow back. It has no settings.
+unbalanced forces do not grow back. Three settings say what "grow back" means: `watch`
+(steps of relaxation, 2000), `growth` (allowed factor on the largest unbalanced force,
+2.0) and `energy_tolerance` (the kinetic-energy scale, 1e-8, as for `KineticEnergy`).
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `convergence = RestartTest()` — end every minimization with the `RelativeForce` test, then once zero all velocities and accept only if nothing grows back ([RestartTest](#restarttest)).
@@ -621,10 +633,11 @@ unbalanced forces do not grow back. It has no settings.
   - They conclude: [Agnolin2007] "We have thus a stable equilibrium state."
 - What it adds: a stability check.
   - It tells a minimum from a saddle, which no force test can, and bounds the excess energy $\Delta U$ (derivation above).
-- How long to watch is not set; the quarter period of the softest mode is the natural
-  scale ([Open questions](#open-questions)).
+- The default `watch = 2000` steps is about the quarter period of the softest mode on the
+  probe (2,100 steps measured), which is the natural scale; `growth = 2.0` and
+  `energy_tolerance = 1e-8` are **SoftPack choices**.
 - When it runs: once, on the final packing, after the force test and the pressure band hold with drag off ([§2](Default-packing#isotropic-compression)).
-  - Once, because the watch takes about 2,100 steps on the probe packing and has no threshold that could end a minimization (**SoftPack choice**).
+  - Once, because the watch takes about 2,100 steps on the probe packing and ends only by the force test (**SoftPack choice**).
   - If anything grows back, the packing is not accepted and the run continues from the state where the watch ended (**SoftPack choice**).
   - Every step of the watch counts toward `steps_max`.
 
@@ -649,8 +662,9 @@ rules, §9).
 
 ## Worked numbers
 
-The probe is our own 2D frictionless check (Python, FIRE 2.0 with the LAMMPS
-defaults, all-pairs forces), not SoftPack code: $N = 256$, the default 50:50 mixture
+The convergence probe is our own 2D frictionless check (Python, FIRE 2.0 with the LAMMPS
+defaults, all-pairs forces), not SoftPack code, and is not the 64-disk restart probe of
+[§6](A-packing-that-does-not-converge#worked-numbers): $N = 256$, the default 50:50 mixture
 of diameters 1 and 1.4, Hookean $k = 1$, $m = 1$, brought to the target pressure by
 adjusting the packing fraction.
 
@@ -678,8 +692,6 @@ adjusting the packing fraction.
 - `Float64` floor: at low pressure and large $N$ the default tolerance can be below what `Float64` positions allow (table above).
   - The design doc does not say what happens then; the run would end at `steps_max` with `converged = false`. **SoftPack note.**
 - `LeidenAcceleration`: whether angular accelerations $|\mathbf T_i|/I_i$ also count.
-- `KineticEnergy`: whether spin energy counts.
-- `RestartTest`: how long to watch, and what "does not grow back" means numerically.
 - Whether `KineticEnergy` and `RestartTest` need a keyword for their `RelativeForce` tolerance (none for now).
 - The `RunState` type and the names of its fields are provisional ([§11](Outputs#the-state-a-user-function-receives)).
 - How `LeidenAcceleration`, `KineticEnergy` and `RestartTest` behave as the stop rule after every compression step ([§2](Default-packing#isotropic-compression)) has not been run; only `RelativeForce` was probed.

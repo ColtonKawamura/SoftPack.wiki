@@ -6,6 +6,23 @@ $m_\text{ref} = 1$; see [§3](Particle-size-distribution-and-length-unit), [§2]
 The Units columns write $d$ and $m$ for one $d_\text{ref}$ and one $m_\text{ref}$. Each page also defines
 its symbols where they first appear.
 
+The units depend on the contact law through the exponent $\alpha$ of
+$U(\delta) = (k/\alpha)\,\delta^{\alpha}$ ($\alpha = 2$ for Hooke, $5/2$ for Hertz;
+[§2](Default-packing#contact-law)). The columns give the general form and then the
+Hookean value; the Hertzian one follows by setting $\alpha = 5/2$:
+
+| Quantity | General | Hooke ($\alpha = 2$) | Hertz ($\alpha = 5/2$) |
+|---|---|---|---|
+| force | $k\,d^{\alpha-1}$ | $k\,d$ | $k\,d^{3/2}$ |
+| energy | $k\,d^{\alpha}$ | $k\,d^2$ | $k\,d^{5/2}$ |
+| pressure, stress | $k\,d^{\alpha-D}$ | $k\,d^{2-D}$ | $k\,d^{5/2-D}$ |
+| time | $\sqrt{m\,d^{2-\alpha}/k}$ | $\sqrt{m/k}$ | $\sqrt{m\,d^{-1/2}/k}$ |
+
+At the default $k = d = 1$ every column reads 1, which is why a run quotes numbers
+without a unit and a comparison between the two laws can be made at the same target
+pressure. Away from it the same target number means a different overlap, and so
+different physics, under the two laws. **SoftPack note.**
+
 ## Conventions
 
 - **$\gamma$ is a dashpot coefficient**, force per velocity. It is never a rate.
@@ -40,8 +57,8 @@ its symbols where they first appear.
 |---|---|---|
 | $k$ | contact stiffness constant (the force unit for Hookean contacts) | $k$ |
 | $\alpha$ | contact-law exponent, $U(\delta) = (k/\alpha)\,\delta^{\alpha}$: 2 for Hooke, 5/2 for Hertz | – |
-| $U$ | contact potential energy | $k\,d^{2}$ (Hooke) |
-| $f_{ij}$, $f_n$ | normal contact force, $f = k\,\delta^{\alpha-1}$ | $k\,d$ (Hooke) |
+| $U$ | contact potential energy | $k\,d^{\alpha}$: $k\,d^2$ (Hooke) |
+| $f_{ij}$, $f_n$ | normal contact force, $f = k\,\delta^{\alpha-1}$ | $k\,d^{\alpha-1}$: $k\,d$ (Hooke) |
 | $\langle f_n\rangle$ | mean normal contact force over all contacts | $k\,d$ |
 | $k_n$, $k_t$ | normal and tangential contact stiffness | $k$ |
 | $F_n^\text{el}$, $F_t^\text{el}$ | elastic normal and tangential contact forces | $k\,d$ |
@@ -52,9 +69,9 @@ its symbols where they first appear.
 
 | Symbol | Meaning | Units |
 |---|---|---|
-| $\sigma_{\alpha\beta}$ | stress tensor (virial form, [§2](Default-packing)) | $k\,d^{2-D}$ |
-| $P$ | pressure, $P = \tfrac1D\operatorname{tr}\boldsymbol\sigma$ | $k\,d^{2-D}$ |
-| $P_\text{target}$ | target pressure | $k\,d^{2-D}$ |
+| $\sigma_{\alpha\beta}$ | stress tensor (virial form, [§2](Default-packing)) | $k\,d^{\alpha-D}$: $k\,d^{2-D}$ (Hooke) |
+| $P$ | pressure, $P = \tfrac1D\operatorname{tr}\boldsymbol\sigma$ | $k\,d^{\alpha-D}$: $k\,d^{2-D}$ (Hooke) |
+| $P_\text{target}$ | target pressure | $k\,d^{\alpha-D}$: $k\,d^{2-D}$ (Hooke) |
 
 ## Mass and time
 
@@ -67,7 +84,7 @@ its symbols where they first appear.
 | $M_n$ | normal effective mass, $1/M_n = 1/m_i + 1/m_j$ | $m$ |
 | $M_t$ | tangential effective mass, $1/M_t = 1/m_i + 1/m_j + R_i^2/I_i + R_j^2/I_j$ | $m$ |
 | $m_\text{eff}$ | pair (normal) effective mass in the rate conventions, equal to $M_n$ | $m$ |
-| $\tau$ | time unit, $\tau = \sqrt{m_\text{ref}/k}$ | $\tau$ |
+| $\tau$ | time unit, $\tau = \sqrt{m_\text{ref}\,d_\text{ref}^{2-\alpha}/k}$: $\sqrt{m_\text{ref}/k}$ (Hooke) | $\tau$ |
 | $t_\text{col}$ | binary collision time ([§12](Time-step)) | $\tau$ |
 | $\Delta t$ | integration time step | $\tau$ |
 
@@ -75,7 +92,7 @@ its symbols where they first appear.
 
 | Symbol | Meaning | Units |
 |---|---|---|
-| $\gamma$, $\gamma_n$, $\gamma_t$ | dashpot coefficient (normal, tangential): force per velocity | $\sqrt{k m}$ |
+| $\gamma$, $\gamma_n$, $\gamma_t$ | dashpot coefficient (normal, tangential): force per velocity | $\sqrt{k m}$ (Hooke) |
 | $\gamma_\text{crit}$ | critical coefficient, $\gamma_\text{crit} = 2\sqrt{k M}$ for that direction | $\sqrt{k m}$ |
 | $\zeta$ | damping ratio, $\zeta = \gamma/\gamma_\text{crit}$ | – |
 | $r$, $r_n$, $r_t$ | contact damping rate, $\gamma = m_\text{eff}\,r$ (`ViscousRate`, `RelativeVelocityDamping`) | $1/\tau$ |
@@ -116,7 +133,7 @@ These clash between sources. Each page says which meaning it uses.
 | $\alpha$ | contact-law exponent; FIRE mixing parameter ([§14](FIRE-settings)); a tensor index in $\sigma_{\alpha\beta}$ |
 | $\sigma$ | stress tensor $\sigma_{\alpha\beta}$; contact distance $\sigma_{ij}$ in [OHern2003]'s potential |
 | $d$ | one $d_\text{ref}$ in the Units columns; the dimension in [OHern2003]'s quotes (SoftPack writes $D$) |
-| $P$ | pressure; the FIRE power $\mathbf F\cdot\mathbf v$ in some sources ([§14](FIRE-settings) says which) |
+| $P$ | pressure. FIRE's power $\mathbf F\cdot\mathbf v$ is $W$ here; the FIRE papers and LAMMPS call it $P$ ([§14](FIRE-settings)) |
 | $\beta$ | mode decay rate $\beta_\ell$; a tensor index in $\sigma_{\alpha\beta}$ |
 | $\boldsymbol\omega$ | particle spin (bold, a vector); $\omega$ (plain) an angular frequency |
 | $\gamma$ | SoftPack: coefficient. LAMMPS, [Silbert2001] and [Santos2024]: a rate (our $r$) |

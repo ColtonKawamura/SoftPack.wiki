@@ -909,13 +909,13 @@ $\varphi \approx 0.84$, $z \approx 4$ and random pairing ($\langle\ell\rangle = 
 | box area at $\varphi = 0.84$ | 354.25 (side 18.82) |
 | box volume for $N = 256$ in 3D at $\varphi = 0.64$ | 392.07 (side 7.32) |
 | $N_c = zN/2$ at $z = 4$ (before rattler removal) | 512 |
-| $\sum_c f_n^c\ell^c = D\,\Omega\,P$ | 0.0708 |
+| $\sum_c f_n^c\ell^c = D\,\Omega\,P$ | 0.0709 (2 $\times$ 354.25 $\times\,10^{-4}$) |
 | mean contact force $\langle f\rangle$ (estimate) | $1.15\times10^{-4}$ |
 | mean overlap $\langle\delta\rangle$, Hookean (estimate) | $1.15\times10^{-4}$ |
 | same from the monodisperse formula, $\pi P/(z\varphi)$ | $0.94\times10^{-4}$ |
 | $z\varphi/\pi$ near jamming, 2D / 3D | 1.07 / 1.22 |
 | $\varphi - \varphi_c$ at $p = 10^{-4}$ from [OHern2003] Table I (2D bidisperse, harmonic) | $3.2\times10^{-4}$ |
-| affine estimate $\delta/d \approx (\varphi - \varphi_c)/(D\varphi_c)$ from that | $1.9\times10^{-4}$ |
+| affine estimate $\delta/d \approx (\varphi - \varphi_c)/(D\varphi_c)$ from that, at $\varphi_c = 0.84$ | $1.9\times10^{-4}$ |
 | Hertzian: typical overlap $\langle f\rangle^{2/3}$ (estimate) | $2.4\times10^{-3}$ |
 | Hertzian: contact stiffness $\tfrac32 k\delta^{1/2}$ at that overlap | 0.073 |
 | Hookean collision time, equal masses, $\pi\sqrt{M_n/k}$ | $2.22\,\tau$ |

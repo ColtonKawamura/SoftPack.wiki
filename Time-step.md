@@ -74,7 +74,8 @@ Symbols used on this page:
 - Particles $i$ and $j$ have masses $m_i$, $m_j$, radii $R_i$, $R_j$ and moments of inertia $I_i$, $I_j$ ($I = \kappa m R^2$, [§4](Mass)).
 - $m_\text{ref}$ is the reference mass ([§4](Mass#reference-mass)).
 - $k$ is the `stiffness` of the contact law ([§2](Default-packing)).
-- $\tau = \sqrt{m_\text{ref}/k}$ is the time unit (1 in the default units).
+- $\tau = \sqrt{m_\text{ref}\,d_\text{ref}^{2-\alpha}/k}$ is the time unit, $\sqrt{m_\text{ref}/k}$ for
+  Hookean contacts (1 in the default units; [§2](Default-packing#units)).
 - $M_n$ and $M_t$ are the normal and tangential effective masses of a contact
   ([§8](Damping), [§13](Friction-models)):
 
@@ -182,7 +183,7 @@ This is shortest at the largest overlap, which is why the design doc takes the
 stiffness at the largest overlap expected. The estimate is also safe for real
 collisions: for an impact that reaches $\delta_\text{max}$,
 $\pi/\omega_n(\delta_\text{max})$ is 0.78 times the true collision time (the ratio
-$\pi\sqrt{8/15}/2.943 = 0.7795$ is the same for every speed; checked numerically). In
+$\pi\sqrt{8/15}/2.943 = 0.7796$ is the same for every speed; checked numerically). In
 terms of force, $\delta_0 \propto f^{2/3}$ gives $k_n \propto f^{1/3}$ and
 $t_\text{col} \propto f^{-1/6}$: a contact carrying 10 times the mean force needs a
 step only $10^{1/6} = 1.47$ times shorter. **SoftPack note.**
@@ -329,7 +330,7 @@ limit stays at $\omega\Delta t < 2$ for every $\zeta$. Checked numerically (larg
 | 0.5 | 1.2361 | 1.2361 | 2.0000 |
 | 0.98 | 0.8403 | 0.8403 | 2.0000 |
 | 1.96 | 0.4807 | 0.4807 | 2.0000 |
-| 2.40 | 0.3999 | 0.3999 | 2.0000 |
+| 2.40 | 0.3999 | 0.4000 | 2.0000 |
 
 With `ContactDamping` defaults the damping matrix is $b\,\mathbf K_0$
 ([§8](Damping)), so mode $\ell$ has damping ratio $\zeta\,\omega_\ell/\omega_c$:
@@ -407,6 +408,12 @@ measure (our conversions):
 | [Santos2024] | "∆t = 0.02τ", $\tau = \sqrt{m/k_n}$, Hookean, $k_s = k_n$ | normal: $t_\text{col}/111$; tangential (spheres, $\omega_t = \sqrt{3.5}\,\omega_n$): $t_{\text{col},t}/59$ |
 | [Ishima2023] | $\Delta t = 1.0\times10^{-2}\,t_0$, $t_0 = (m/k_N)^{1/2}d^{1/4}$ ($m$, $d$: mass and diameter of their large disks; small disks have diameter $d/1.4$ and mass $m/1.96$), Hertzian, velocity Verlet | two small disks: $t_\text{col} = 1.30\,(\delta/d)^{-1/4}\,t_0$, so from $t_\text{col}/410$ at $\delta/d = 10^{-2}$ to $t_\text{col}/1296$ at $10^{-4}$ |
 | [EDEMtimestep] | "20% of the Rayleigh Time Step is the default value recommended" | not a collision time; not converted |
+
+**SoftPack note.** [Ishima2023] print $t_0 := (m/k_N)^{1/2}d^{1/4}$. With $k_N$ in force per
+length$^{3/2}$ the first factor carries $\text{time}\times\text{length}^{3/4}$, so the diameter
+factor must be $d^{-1/4}$ for $t_0$ to be a time: $t_0 = (m/k_N)^{1/2}d^{-1/4}$. Their runs use
+$d = 1$, where the two forms are equal, so the quoted ratios do not depend on it; the note is
+here so that the row is dimensionally checkable.
 
 [Santos2024] also tested a ten times smaller step: "A time step ∆t = 0.002τ was also
 tested and did not change the results for the pressures studied within the

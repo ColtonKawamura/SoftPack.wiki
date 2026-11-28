@@ -226,7 +226,7 @@ pack(                                # run the packing with the setting below
 
 $$\mathbf x \leftarrow \mathbf x - \tfrac{1}{2}\,\Delta t\,\mathbf v$$
 
-The step back uses $\Delta t$ after any shrink; with $f_\text{dec} = 0.5$ this moves back a quarter of the last displacement ([derivation](#why-half-a-step-back)). [Guenole2020] Table 1, `halfstepback`: "yes activates the inertia correction." The correction places the system closer to the point where $P = 0$.
+The step back uses $\Delta t$ after any shrink; with $f_\text{dec} = 0.5$ this moves back a quarter of the last displacement ([derivation](#why-half-a-step-back)). [Guenole2020] Table 1, `halfstepback`: "yes activates the inertia correction." The correction places the system closer to the point where $W = 0$.
 
 ---
 
@@ -245,7 +245,7 @@ pack(                           # run the packing with the setting below
 - `delay_initial = true` **(default)** — during the first `delay` steps of the run, an uphill event still zeroes the velocities and may step back, but does not shrink $\Delta t$ or reset $\alpha$.
   - For details, see [Initial delay](#initial-delay-delay_initial).
 
-[Guenole2020] Table 1, `initialdelay`: "yes activates the initial delay in modifying ∆t and α." Why it matters: the first step always has $P = 0$ because all velocities start at zero; without the initial delay FIRE would halve $\Delta t$ and reset $\alpha$ at once ([One FIRE 2.0 step](#one-fire-20-step)). The delay before step growth needs no switch: $N_+$ starts at zero, so growth waits `delay` steps regardless.
+[Guenole2020] Table 1, `initialdelay`: "yes activates the initial delay in modifying ∆t and α." Why it matters: the first step always has $W = 0$ because all velocities start at zero; without the initial delay FIRE would halve $\Delta t$ and reset $\alpha$ at once ([One FIRE 2.0 step](#one-fire-20-step)). The delay before step growth needs no switch: $N_+$ starts at zero, so growth waits `delay` steps regardless.
 
 ---
 
@@ -289,7 +289,7 @@ pack(                        # run the packing with the setting below
 - `drag = nothing` **(default)** — no Stokes drag on particle velocities or spins.
   - Both `damping` and `drag` accept the same values as for `DampedDynamics` ([§8](Damping)).
 
-[Guenole2020] "the velocities are reset to zero at the beginning of the pseudo-dynamic run and also periodically during the run in FIRE 2.0."
+[Guenole2020] "Since the velocities are reset to zero at the beginning of the pseudo-dynamic run and also periodically during the run in FIRE 2.0, it turns out that both integrators are almost identical, as also confirmed by preliminary simulations."
 
 ---
 
@@ -297,7 +297,8 @@ pack(                        # run the packing with the setting below
 
 ### Symbols
 
-On this page $P$ is the **power**, not the pressure, and $\alpha$ is FIRE's **mixing
+On this page $W$ is the **power** (the FIRE papers and LAMMPS write $P$, which here is
+the pressure of [§2](Default-packing)), and $\alpha$ is FIRE's **mixing
 coefficient**, not the contact-law exponent of [§2](Default-packing) (both clashes
 are listed in [notation.md](Notation)).
 
@@ -310,10 +311,10 @@ are listed in [notation.md](Notation)).
 | $\mathbf M$ | diagonal mass matrix (particle masses, [§4](Mass)) |
 | $\hat{\mathbf F} = \mathbf F/\lvert\mathbf F\rvert$ | unit vector along the force |
 | $\lvert\cdot\rvert$ | Euclidean norm of the whole stacked vector |
-| $P = \mathbf F\cdot\mathbf v$ | power |
+| $W = \mathbf F\cdot\mathbf v$ | power |
 | $\Delta t$ | current time step; $\Delta t_\text{start}$, $\Delta t_\text{max}$, $\Delta t_\text{min}$ its start, maximum and minimum |
 | $\alpha$ | mixing coefficient, between 0 and 1 |
-| $N_+$, $N_-$ | counts of consecutive steps with $P > 0$ and with $P \le 0$ |
+| $N_+$, $N_-$ | counts of consecutive steps with $W > 0$ and with $W \le 0$ |
 | $i$ | step index, counted from the start of the run |
 | $\tau = \sqrt{m_\text{ref}/k}$ | time unit ([§2](Default-packing), [§12](Time-step)) |
 
@@ -340,14 +341,14 @@ FIRE 2.0 is Algorithm 2 of [Guenole2020] with the integrator of their Appendix A
 Start: $\mathbf v = 0$, $\alpha = \alpha_\text{start}$, $\Delta t = \Delta t_\text{start}$,
 $N_+ = N_- = 0$, $\mathbf F = \mathbf F(\mathbf x)$. Each step $i = 1, 2, \dots$:
 
-**1. Power.** $P = \mathbf F\cdot\mathbf v$.
+**1. Power.** $W = \mathbf F\cdot\mathbf v$.
 
-**2. Downhill ($P > 0$).** $N_+ \leftarrow N_+ + 1$, $N_- \leftarrow 0$. If
+**2. Downhill ($W > 0$).** $N_+ \leftarrow N_+ + 1$, $N_- \leftarrow 0$. If
 $N_+ > N_\text{delay}$:
 
 $$\Delta t \leftarrow \min\left(f_\text{inc}\,\Delta t,\ \Delta t_\text{max}\right), \qquad \alpha \leftarrow f_\alpha\,\alpha .$$
 
-**3. Uphill ($P \le 0$), the restart rule.** $N_+ \leftarrow 0$,
+**3. Uphill ($W \le 0$), the restart rule.** $N_+ \leftarrow 0$,
 $N_- \leftarrow N_- + 1$. If $N_- > N_\text{uphill}$, stop: the run is returned with
 `converged = false` ([§6](A-packing-that-does-not-converge)). Otherwise, unless
 `delay_initial` is on and $i < N_\text{delay}$:
@@ -363,13 +364,13 @@ and evaluate $\mathbf F(\mathbf x)$ again at the moved positions.
 **4. Integrate and mix** (semi-implicit Euler, the default). With $\mathbf v$ and
 $\mathbf F$ the values at the start of this stage:
 
-$$\mathbf v' = \mathbf v + \Delta t\,\mathbf M^{-1}\mathbf F, \qquad \mathbf v_\text{new} = \begin{cases} (1-\alpha)\,\mathbf v' + \alpha\,\lvert\mathbf v\rvert\,\hat{\mathbf F} & P > 0,\\ \mathbf v' & P \le 0,\end{cases} \qquad \mathbf x_\text{new} = \mathbf x + \Delta t\,\mathbf v_\text{new}.$$
+$$\mathbf v' = \mathbf v + \Delta t\,\mathbf M^{-1}\mathbf F, \qquad \mathbf v_\text{new} = \begin{cases} (1-\alpha)\,\mathbf v' + \alpha\,\lvert\mathbf v\rvert\,\hat{\mathbf F} & W > 0,\\ \mathbf v' & W \le 0,\end{cases} \qquad \mathbf x_\text{new} = \mathbf x + \Delta t\,\mathbf v_\text{new}.$$
 
 **5. New forces and convergence.** $\mathbf F \leftarrow \mathbf F(\mathbf x_\text{new})$;
 apply SoftPack's convergence test ([§5](Convergence-criterion)).
 
 The first step always takes the uphill branch: $\mathbf v = 0$ at the start, so
-$P = 0$. With `delay_initial` on this costs nothing (the half step back moves nothing,
+$W = 0$. With `delay_initial` on this costs nothing (the half step back moves nothing,
 and $\Delta t$ and $\alpha$ are kept); without it, FIRE would halve $\Delta t$ on the
 very first step. **SoftPack note**, from Algorithm 2.
 
@@ -380,15 +381,15 @@ x, F = x0, F(x0);  v = 0;  alpha = mixing_coefficient;  dt = dt_start
 dt_max = timestep_max * dt_start;  dt_min = timestep_min * dt_start
 n_down = 0;  n_up = 0
 for i = 1, 2, ..., steps_max
-    P = dot(F, v)
-    if P > 0
+    W = dot(F, v)
+    if W > 0
         n_down += 1;  n_up = 0
         if n_down > delay
             dt = min(timestep_grow * dt, dt_max)
             alpha = mixing_shrink * alpha
         end
         mix = true;  speed = norm(v)            # |v| before the kick
-    else                                        # P <= 0: uphill, restart
+    else                                        # W <= 0: uphill, restart
         n_down = 0;  n_up += 1
         if n_up > uphill_max: return (converged = false)
         if !(delay_initial && i < delay)
@@ -456,8 +457,8 @@ By the chain rule,
 
 $$\frac{dE}{dt} = \nabla E\cdot\dot{\mathbf x} = -\mathbf F\cdot\mathbf v = -P .$$
 
-$P > 0$ means the energy is falling (downhill motion); $P \le 0$ means it is rising or
-the system is at rest. This is why FIRE tests the sign of $P$ and nothing else.
+$W > 0$ means the energy is falling (downhill motion); $W \le 0$ means it is rising or
+the system is at rest. This is why FIRE tests the sign of $W$ and nothing else.
 
 ### The mixing step is an Euler step of the steering term
 
@@ -509,13 +510,15 @@ unchanged. It does not set $\Delta t \leftarrow \max(f_\text{dec}\Delta t, \Delt
 From $\Delta t_\text{start}$ with no growth in between, the allowed shrinks satisfy
 $0.5^n \ge 0.02$, that is $n \le \ln 0.02/\ln 0.5 = 5.64$: five shrinks, down to
 $\Delta t_\text{start}/32 = 0.03125\,\Delta t_\text{start}$. Steps closer to
-$\Delta t_\text{min}$ are reachable only after growth: the smallest value of
-$1.1^a\,0.5^b \ge 0.02$ with $a \le 25$ is $0.02026$. The step never goes below
-$\Delta t_\text{min}$. **SoftPack note** (computed).
+$\Delta t_\text{min}$ are reachable only after growth. With at most $a = 25$ consecutive
+growths the smallest reachable value of $1.1^a\,0.5^b \ge 0.02$ is 0.02026; with more
+growths the sequence gets arbitrarily close to the floor (0.02009 at $a = 39$, and
+$1.1^a\,0.5^b$ is dense in $\ln$ space, so no finite $a$ is a lower bound). The step
+never goes below $\Delta t_\text{min}$. **SoftPack note** (computed).
 
 ### Why half a step back
 
-With semi-implicit Euler the last move was $\mathbf x(t) - \mathbf x(t-\Delta t) = \Delta t\,\mathbf v(t)$. If $P$ turned non-positive during that move, the minimum along
+With semi-implicit Euler the last move was $\mathbf x(t) - \mathbf x(t-\Delta t) = \Delta t\,\mathbf v(t)$. If $W$ turned non-positive during that move, the minimum along
 the direction of motion lies somewhere inside it. [Guenole2020]: "One could correct
 overshoot by moving backwards for one entire step ∆t and then re-starting the motion
 at time t−∆t. This will undo the uphill motion as expected, but could keep the
@@ -734,7 +737,7 @@ the velocities (and steps back), but does not shrink $\Delta t$ or reset $\alpha
 - `delay_initial = true` — the default: the initial delay also applies at the start of the run ([FIRE(delay_initial = …)](#firedelay_initial--)).
 - Table 1 of [Guenole2020], `initialdelay`: "yes activates the initial delay in modifying ∆t and α".
   - Algorithm 2, line 22: "if not (initialdelay and i < N_delay)".
-- Why it matters: the first step always has $P = 0$ (the velocities start at zero), so
+- Why it matters: the first step always has $W = 0$ (the velocities start at zero), so
   without the initial delay FIRE would halve $\Delta t$ and reset $\alpha$ at once
   ([One FIRE 2.0 step](#one-fire-20-step)). **SoftPack note.**
 - The delay before the step can grow needs no switch at the start: $N_+$ starts at 0,
@@ -776,7 +779,7 @@ pack(                                                    # run the packing
 - `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings).
 - `damping = nothing` — the default: no contact dashpots ([FIRE(damping = …, drag = …)](#firedamping---drag--)).
 - `drag = nothing` — the default: no Stokes drag ([FIRE(damping = …, drag = …)](#firedamping---drag--)).
-- FIRE removes energy by steering and by zeroing the velocities: [Guenole2020] "the velocities are reset to zero at the beginning of the pseudo-dynamic run and also periodically during the run in FIRE 2.0".
+- FIRE removes energy by steering and by zeroing the velocities: [Guenole2020] "Since the velocities are reset to zero at the beginning of the pseudo-dynamic run and also periodically during the run in FIRE 2.0, it turns out that both integrators are almost identical, as also confirmed by preliminary simulations.".
   - **SoftPack choice.** Both settings accept the same values as for `DampedDynamics` ([§7](Algorithms-and-combinations): every combination is allowed).
 
 ## Options
@@ -883,7 +886,7 @@ back. This checks the pseudocode, not FIRE's speed on packings. **SoftPack note.
 - **Mixing details.** Which velocity the mixing magnitude uses ($\lvert\mathbf v\rvert$ before the kick, as in LAMMPS, or after it, as in Algorithms 5 and 6 of [Guenole2020]) is not in the design doc.
   - Neither is what happens when $\mathbf F = 0$ ($\hat{\mathbf F}$ undefined; LAMMPS drops the force term when $\lvert\mathbf F\rvert^2 \le 10^{-20}$ [LAMMPSminfire]).
 - **Friction and rotation.** With friction on, FIRE must also move rotations.
-  - Whether the power includes the torques ($P = \sum_i \mathbf F_i\cdot\mathbf v_i + \sum_i \mathbf T_i\cdot\boldsymbol\omega_i$) and how spins enter the global norm $\lvert\mathbf v\rvert$ is not designed.
+  - Whether the power includes the torques ($W = \sum_i \mathbf F_i\cdot\mathbf v_i + \sum_i \mathbf T_i\cdot\boldsymbol\omega_i$) and how spins enter the global norm $\lvert\mathbf v\rvert$ is not designed.
   - FIRE + friction is non-standard ([§7](Algorithms-and-combinations)).
   - [Bitzek2006] warn that the algorithm:
     - "assumes that all degrees of freedom are comparable. All the velocities should be on the same scale, which for hetero-nuclear systems can be roughly achieved by setting all the atom masses equal."
@@ -891,7 +894,7 @@ back. This checks the pseudocode, not FIRE's speed on packings. **SoftPack note.
   - `Density` masses and spins do not.
 - **Displacement cap.** LAMMPS also limits how far any particle moves in one FIRE step [LAMMPSminmodify]: "For the quickmin and fire minimization styles, the dmax setting is how far any atom can move in a single iteration (timestep)" (default `dmax` = 0.1 distance units).
   - The design doc has no such cap.
-- **Damping and drag inside FIRE.** Whether $P$ uses the total force (elastic plus
+- **Damping and drag inside FIRE.** Whether $W$ uses the total force (elastic plus
   dashpot plus drag) or the elastic force only, when `damping` or `drag` is set.
 - **Reaching the target pressure.** FIRE minimizes at a fixed box after every compression step, starting from rest with its counters reset ([§2](Default-packing#isotropic-compression)).
   - Whether the counters should instead carry over from one step to the next has not been tried.

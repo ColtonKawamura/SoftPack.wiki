@@ -82,7 +82,7 @@ pack(                                           # run the packing with the norma
 
 $$\gamma_n = \zeta_n \cdot 2\sqrt{k_n M_n}, \qquad \frac{1}{M_n} = \frac{1}{m_i} + \frac{1}{m_j}$$
 
-Using a ratio rather than a raw coefficient gives the same $\zeta_n$ for Hooke and Hertz contacts alike. [Agnolin2007] "we generally use a strong dissipation, ζ = 0.98, to approach equilibrium faster."
+Using a ratio rather than a raw coefficient gives the same $\zeta_n$ for Hooke and Hertz contacts alike. [Agnolin2007] "The present study being focussed on statics, we generally use a strong dissipation, ζ = 0.98, to approach equilibrium faster."
 
 - `tangential = 0.98` **(default)** — set the tangential dashpot to 98% of the tangential critical value,
 
@@ -100,7 +100,7 @@ A tangential impulse spins both particles, so slip responds like $M_t < M_n$ ($m
 
 $$F_n = \max\!\left(0,\; F_n^\text{el} - \gamma_n v_n\right)$$
 
-[Somfai2005] "We impose that the total radial force never becomes attractive." Without this clip, $\zeta = 0.98$ gives restitution $e \approx 2\times10^{-7}$; with the clip, $e = 0.139$.
+[Somfai2005] "We impose that the total radial force, which now also contains the viscous contribution, never becomes attractive." Without this clip, $\zeta = 0.98$ gives restitution $e \approx 2\times10^{-7}$; with the clip, $e = 0.139$.
 
 - `coulomb_limit = :elastic` **(default)** — apply the Coulomb friction limit to elastic forces only,
 
@@ -175,7 +175,7 @@ pack(                               # run the packing with the dashpot unable to
 
 $$F_n = \max\!\left(0,\; F_n^\text{el} - \gamma_n v_n\right)$$
 
-[Somfai2005] "We impose that the total radial force never becomes attractive." SoftPack's particles are cohesionless; a pulling dashpot is an artifact. The clip changes restitution: at $\zeta = 0.98$, $e = 0.139$ instead of $2\times10^{-7}$. Setting `attractive = true` restores LAMMPS behavior without `limit_damping`.
+[Somfai2005] "We impose that the total radial force, which now also contains the viscous contribution, never becomes attractive." SoftPack's particles are cohesionless; a pulling dashpot is an artifact. The clip changes restitution: at $\zeta = 0.98$, $e = 0.139$ instead of $2\times10^{-7}$. Setting `attractive = true` restores LAMMPS behavior without `limit_damping`.
 
 ---
 
@@ -235,7 +235,7 @@ pack(                        # run the packing with FIRE
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings); steers velocities toward the net force and zeroes them when motion turns uphill.
 - `damping = nothing` **(default)** — no contact dashpots added.
-  - FIRE removes energy through its own velocity-rescaling rules; dashpots are unnecessary [Guenole2020].
+  - FIRE removes energy through its own velocity-rescaling rules, so a run stops without dashpots. **SoftPack choice**: [Guenole2020] state the velocity reset, not that dashpots are unnecessary.
 - `drag = nothing` **(default)** — no Stokes drag.
   - Both keywords accept the same values as `DampedDynamics` if added.
 
@@ -623,6 +623,11 @@ $$
 
   so they creep, relaxing at about $\omega_\ell^2/a$, which also goes to zero with
   $\omega_\ell$.
+- **A particle touching nothing is a zero mode** of $\mathbf K_0$, so the $b$ term gives it no
+  damping and its velocity is constant. **SoftPack note.**
+  - With `drag = nothing` such a particle drifts forever, and a `KineticEnergy()` test can never pass however well the packing is force-balanced.
+  - The force tests do not see a uniform drift, which is why they are the default.
+  - Drag, the $a$ term, damps every particle, free ones included.
 - `StokesDrag` with `spin = velocity` applies $-a\,m_i\mathbf v_i$ and $-a\,I_i\boldsymbol\omega_i$,
   which is exactly $a\mathbf M$.
   - A different spin rate makes the rotational block
@@ -687,7 +692,10 @@ $$
 
 Both parts are positive semidefinite and add to $\mathbf K_0$, so $0 \le \langle v_\ell|\mathbf K_t|v_\ell\rangle \le \omega_\ell^2$, and $\beta_\ell$ lies between $b\,\omega_\ell^2/2$
 and $b_t\,\omega_\ell^2/2$. The lowest modes still die last; exactness and decoupling are
-lost. Two examples for disks: `tangential_mass = :pair` gives $b_t = \sqrt3\,b$, and $k_t = k_n$ (`Mindlin` with $\nu = 0$) with `:with_rotation` gives $b_t = b/\sqrt3$.
+lost. Two examples for disks, both with equal ratios $\zeta_n = \zeta_t$: with the matched
+$k_t = k_n/3$ (`CundallStrack()`'s default), `tangential_mass = :pair` gives
+$b_t = \sqrt3\,b$, while the default `:with_rotation` keeps $b_t = b$ at that ratio; with
+$k_t = k_n$ (`Mindlin` with $\nu = 0$), `:with_rotation` gives $b_t = b/\sqrt3$.
 
 Exactness fails, and the rate is only approximately $b\,\omega_\ell^2/2$, for:
 
@@ -1086,7 +1094,7 @@ where $\Gamma$ is built from the contact dashpots chosen below.
 
 $$\gamma_n = \zeta_n \cdot 2\sqrt{k_n M_n}, \qquad \frac{1}{M_n} = \frac{1}{m_i} + \frac{1}{m_j}$$
 
-Using a ratio rather than a raw coefficient gives the same $\zeta_n$ for Hooke and Hertz contacts alike. [Agnolin2007] "we generally use a strong dissipation, ζ = 0.98, to approach equilibrium faster."
+Using a ratio rather than a raw coefficient gives the same $\zeta_n$ for Hooke and Hertz contacts alike. [Agnolin2007] "The present study being focussed on statics, we generally use a strong dissipation, ζ = 0.98, to approach equilibrium faster."
 
 - `tangential = 0.98` — set the tangential dashpot to 98% of the tangential critical value,
 
@@ -1104,7 +1112,7 @@ A tangential impulse spins both particles, so slip responds like $M_t < M_n$ ($m
 
 $$F_n = \max\!\left(0,\; F_n^\text{el} - \gamma_n v_n\right)$$
 
-[Somfai2005] "We impose that the total radial force never becomes attractive." Without this clip, $\zeta = 0.98$ gives restitution $e \approx 2\times10^{-7}$; with the clip, $e = 0.139$.
+[Somfai2005] "We impose that the total radial force, which now also contains the viscous contribution, never becomes attractive." Without this clip, $\zeta = 0.98$ gives restitution $e \approx 2\times10^{-7}$; with the clip, $e = 0.139$.
 
 - `coulomb_limit = :elastic` — apply the Coulomb friction limit to elastic forces only,
 
@@ -1133,7 +1141,7 @@ pack(                               # run the packing with the normal ratio
 
 $$\gamma_n = \zeta_n \cdot 2\sqrt{k_n M_n}, \qquad \frac{1}{M_n} = \frac{1}{m_i} + \frac{1}{m_j}$$
 
-Using a ratio rather than a raw coefficient gives the same $\zeta_n$ for Hooke and Hertz contacts alike. [Gilabert2007] "We choose its value as a constant fraction ζ of the critical damping coefficient." [Agnolin2007] "we generally use a strong dissipation, ζ = 0.98, to approach equilibrium faster" and "the initial motivation for choosing ζ < 1 is the computational inefficiency of overdamped contacts with ζ > 1." Packing is insensitive: "changes of ζ in the range between 0.7 and 1 have virtually no detectable effect." With `attractive = false`, $\zeta = 0.98$ gives restitution $e = 0.139$ (Derivation 1); collective modes below $1.02\,\omega_c$ stay underdamped at $\zeta_\ell = 0.98\,\omega_\ell/\omega_c$ (Derivation 4).
+Using a ratio rather than a raw coefficient gives the same $\zeta_n$ for Hooke and Hertz contacts alike. [Gilabert2007] "We choose its value as a constant fraction ζ of the critical damping coefficient." [Agnolin2007] "The present study being focussed on statics, we generally use a strong dissipation, ζ = 0.98, to approach equilibrium faster." and "This particular value is admittedly rather arbitrary: the initial motivation for choosing ζ < 1 is the computational inefficiency of overdamped contacts with ζ > 1 in the case of linear contact elasticity." Packing is insensitive: "changes of ζ in the range between 0.7 and 1 have virtually no detectable effect." With `attractive = false`, $\zeta = 0.98$ gives restitution $e = 0.139$ (Derivation 1); collective modes below $1.02\,\omega_c$ stay underdamped at $\zeta_\ell = 0.98\,\omega_\ell/\omega_c$ (Derivation 4).
 
 ---
 
@@ -1262,7 +1270,7 @@ pack(                        # run the packing with FIRE and no damping
 - `algorithm = FIRE(...)` — [Fast Inertial Relaxation Engine](FIRE-settings); steers velocities toward the net force and zeroes them when motion turns uphill.
 - `damping = nothing` **(default)** — no contact dashpots added.
   - FIRE removes energy through its own velocity-rescaling rules; dashpots are unnecessary.
-  - [Guenole2020] "the velocities are reset to zero at the beginning of the pseudo-dynamic run and also periodically during the run in FIRE 2.0."
+  - [Guenole2020] "Since the velocities are reset to zero at the beginning of the pseudo-dynamic run and also periodically during the run in FIRE 2.0, it turns out that both integrators are almost identical, as also confirmed by preliminary simulations."
 - `drag = nothing` **(default)** — no Stokes drag.
   - Both keywords accept the same values as `DampedDynamics` if added.
 
@@ -1273,7 +1281,7 @@ Every option is a setting of `pack()` and combines with any algorithm, contact l
 
 ---
 
-### Moderate contact damping (restitution ≈ 0.5)
+### Moderate contact damping (restitution 0.57)
 
 ```julia
 pack(                               # run the packing with moderate contact damping
@@ -1289,8 +1297,8 @@ pack(                               # run the packing with moderate contact damp
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `algorithm = DampedDynamics(...)` — [damped dynamics](Algorithms-and-combinations).
 - `damping = ContactDamping(...)` — contact dashpots.
-- `normal = 0.2`, `tangential = 0.2` — $\zeta \approx 0.18$ gives restitution $e = 0.57$ with the default `attractive = false` (Derivation 1).
-  - The design doc converts [Santos2024]'s `ViscousRate` defaults to $\zeta \approx 0.18$ for equal-mass Hookean contacts.
+- `normal = 0.2`, `tangential = 0.2` — $\zeta = 0.2$ gives restitution $e = 0.57$ with the default `attractive = false` (Derivation 1).
+  - The design doc converts [Santos2024]'s `ViscousRate` defaults ($r = 0.5$) to $\zeta = 0.177$ for equal-mass Hookean contacts, the same strength to within the rounding of 0.2; that value gives $e = 0.61$.
 
 ---
 

@@ -16,8 +16,10 @@ cited by key and listed in full at the end; **SoftPack choice** marks a default 
 literature source.
 
 Units throughout: reference diameter $d_\text{ref} = 1$ (the small diameter of the default mixture), contact stiffness $k = 1$, reference mass
-$m_\text{ref} = 1$, so lengths are in $d$, forces in $k\,d$ (Hookean), pressures in $k\,d^{2-D}$
-and times in $\tau = \sqrt{m_\text{ref}/k}$ ([§2](Default-packing#units),
+$m_\text{ref} = 1$, so lengths are in $d$, forces in $k\,d^{\alpha-1}$, pressures in $k\,d^{\alpha-D}$
+and times in $\tau = \sqrt{m_\text{ref}\,d_\text{ref}^{2-\alpha}/k}$, with $\alpha = 2$ for Hookean and
+$5/2$ for Hertzian contacts; every one of them is 1 at the default
+([§2](Default-packing#units), [notation.md](Notation),
 [§4](Mass#time-unit-and-contact-time-scales)). Symbols are defined in
 [notation.md](Notation).
 

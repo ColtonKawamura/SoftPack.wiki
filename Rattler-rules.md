@@ -456,14 +456,18 @@ directions of a two-contact particle (computed):
 | 10 | 84.289° | 11.421° | |
 
 Floors in the default units (2D, $k = 1$, small diameter $d = 1$, $P = 10^{-4}$). The
-mean normal force from the 2D relation of [§2](Default-packing),
-$\langle f_n\rangle = \pi P d/(z\phi)$ with $z = 4$ and $\phi = 0.84$, is
-$9.35\times10^{-5}$ (our conversion). Then:
+mean normal force from the 2D relation of [§2](Default-packing), written for the
+bidisperse default,
+$\langle f_n\rangle = \pi P\,\langle d^2\rangle/(z\varphi\langle\ell\rangle)$ with
+$z = 4$, $\varphi = 0.84$, $\langle d^2\rangle = 1.48\,d^2$ and
+$\langle\ell\rangle = 1.2\,d$, is $1.15\times10^{-4}$ (our conversion, the same estimate
+as §2's worked-numbers table). The monodisperse form $\pi P d/(z\varphi)$ would give
+$9.35\times10^{-5}$, 19% lower, because it ignores the mixture. Then:
 
 | Rule | Floor | Value |
 |---|---|---|
-| `ForceFloor(floor = 1e-3)` | $10^{-3}\langle f\rangle$ | $9.35\times10^{-8}$ |
-| `Unresolved(floor = :tolerance)` with `RelativeForce(tolerance = 1e-8)` | $10^{-8}\langle f_n\rangle$ | $9.35\times10^{-13}$ |
+| `ForceFloor(floor = 1e-3)` | $10^{-3}\langle f\rangle$ | $1.15\times10^{-7}$ |
+| `Unresolved(floor = :tolerance)` with `RelativeForce(tolerance = 1e-8)` | $10^{-8}\langle f_n\rangle$ | $1.15\times10^{-12}$ |
 
 Illustration (our test packings, made by plain energy minimization, not by SoftPack's
 protocol): frictionless 256-disk bidisperse packings (diameter ratio 1.4) at packing
