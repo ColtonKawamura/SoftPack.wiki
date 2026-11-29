@@ -1,6 +1,6 @@
 # 12. Time step
 
-Design decision source: [design-references.md §12](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md#12-time-step).
+Design decision source: [DECISIONS.md §12](https://github.com/ColtonKawamura/SoftPack/blob/main/DECISIONS.md#12-time-step).
 Status: pre-release (`0.1.0-DEV`); the engine in `src/` implements the settings on this page.
 
 ## Summary

@@ -22,4 +22,4 @@
 - [Notation](Notation)
 - [References](References)
 
-[Design doc](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md) · [references.bib](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/references.bib)
+[Design doc](https://github.com/ColtonKawamura/SoftPack/blob/main/DECISIONS.md) · [references.bib](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/references.bib)

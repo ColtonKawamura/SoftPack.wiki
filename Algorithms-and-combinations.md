@@ -1,6 +1,6 @@
 # 7. Algorithms and combinations
 
-Design decision source: [design-references.md §7](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md#7-algorithms-and-combinations).
+Design decision source: [DECISIONS.md §7](https://github.com/ColtonKawamura/SoftPack/blob/main/DECISIONS.md#7-algorithms-and-combinations).
 Status: pre-release (`0.1.0-DEV`); the engine in `src/` implements the settings on this page.
 
 ## Summary
@@ -204,7 +204,7 @@ The sources:
 - [Xiong2019], for the same Cundall–Strack model in 2D: the displacement "is set to zero
   when the pair of disks i and j is no longer in contact".
 
-The contact history follows these rules (decided in the design doc's [§7](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md#the-contact-table-and-the-contact-history)):
+The contact history follows these rules (decided in the design doc's [§7](https://github.com/ColtonKawamura/SoftPack/blob/main/DECISIONS.md#the-contact-table-and-the-contact-history)):
 
 - Reset: $\xi$ is created at 0 when the contact forms ($\delta > 0$) and set to 0 when the two particles stop overlapping ($\delta \le 0$), not when the total normal force reaches zero.
   - With the default `attractive = false` the total normal force of a damped collision at $\zeta = 0.98$ reaches zero while $\delta > 0$ ([§8](Damping)), and a reset there would erase the spring while the particles still overlap.
@@ -221,7 +221,7 @@ The contact history follows these rules (decided in the design doc's [§7](https
 
 ### Interface between force models and algorithms
 
-The design doc's contract ([§7](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md#the-contact-table-and-the-contact-history)): force models (normal law plus friction, holding the contact history) and algorithms exchange positions/rotations and forces/torques, the force model also hands out a table with a row per contact, and velocities never go into the force model.
+The design doc's contract ([§7](https://github.com/ColtonKawamura/SoftPack/blob/main/DECISIONS.md#the-contact-table-and-the-contact-history)): force models (normal law plus friction, holding the contact history) and algorithms exchange positions/rotations and forces/torques, the force model also hands out a table with a row per contact, and velocities never go into the force model.
 
 | Direction or owner | What | Notes |
 |---|---|---|

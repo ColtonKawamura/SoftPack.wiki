@@ -1,6 +1,6 @@
 # 6. A packing that does not converge
 
-Design decision source: [design-references.md §6](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md#6-a-packing-that-does-not-converge).
+Design decision source: [DECISIONS.md §6](https://github.com/ColtonKawamura/SoftPack/blob/main/DECISIONS.md#6-a-packing-that-does-not-converge).
 Status: pre-release (`0.1.0-DEV`); the engine in `src/` implements the settings on this page.
 
 ## Summary

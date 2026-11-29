@@ -1,6 +1,6 @@
 # 9. Rattler rules
 
-Design decision source: [design-references.md §9](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md#9-rattler-rules).
+Design decision source: [DECISIONS.md §9](https://github.com/ColtonKawamura/SoftPack/blob/main/DECISIONS.md#9-rattler-rules).
 Status: pre-release (`0.1.0-DEV`); the engine in `src/` implements the settings on this page.
 
 ## Summary

@@ -1,7 +1,7 @@
 # SoftPack wiki
 
 Full documentation of SoftPack's `pack()` design: one page per section of
-[`design-references.md`](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md). The design doc states each
+[`DECISIONS.md`](https://github.com/ColtonKawamura/SoftPack/blob/main/DECISIONS.md). The design doc states each
 decision with its call, its reasons and its sources. The wiki explains them: it
 defines every symbol, derives every formula, works out the numbers for the defaults,
 and gives the full citation for every source.
@@ -50,6 +50,6 @@ Status: pre-release (`0.1.0-DEV`). The engine in `src/` implements the interface
 
 This wiki is its own git repository
 (`https://github.com/ColtonKawamura/SoftPack.wiki.git`). A change to section $N$ of
-[`design-references.md`](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md)
+[`DECISIONS.md`](https://github.com/ColtonKawamura/SoftPack/blob/main/DECISIONS.md)
 updates wiki page $N$ right after it lands on `main`, and [References](References) is
 regenerated whenever `references.bib` changes.

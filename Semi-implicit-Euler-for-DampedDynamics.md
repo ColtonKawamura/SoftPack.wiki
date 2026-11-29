@@ -1,6 +1,6 @@
 # Semi-implicit Euler for DampedDynamics
 
-Design decision source: [design-references.md §8](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md#8-damping).
+Design decision source: [DECISIONS.md §8](https://github.com/ColtonKawamura/SoftPack/blob/main/DECISIONS.md#8-damping).
 Status: pre-release (`0.1.0-DEV`); the engine in `src/` implements the settings on this page.
 
 ## Summary

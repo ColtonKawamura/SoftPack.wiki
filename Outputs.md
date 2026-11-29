@@ -1,6 +1,6 @@
 # 11. Outputs
 
-Design decision source: [design-references.md §11](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md#11-outputs).
+Design decision source: [DECISIONS.md §11](https://github.com/ColtonKawamura/SoftPack/blob/main/DECISIONS.md#11-outputs).
 Status: pre-release (`0.1.0-DEV`); the engine in `src/` implements the settings on this page.
 
 ## Summary

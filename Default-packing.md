@@ -1,6 +1,6 @@
 # 2. Default packing
 
-Design decision source: [design-references.md §2](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md#2-default-packing).
+Design decision source: [DECISIONS.md §2](https://github.com/ColtonKawamura/SoftPack/blob/main/DECISIONS.md#2-default-packing).
 Status: pre-release (`0.1.0-DEV`); the engine in `src/` implements the settings on this page.
 
 ## Summary
