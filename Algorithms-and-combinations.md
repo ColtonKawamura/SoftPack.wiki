@@ -1,7 +1,7 @@
 # 7. Algorithms and combinations
 
 Design decision source: [design-references.md §7](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md#7-algorithms-and-combinations).
-Status: design stage (no engine code yet).
+Status: pre-release (`0.1.0-DEV`); the engine in `src/` implements the settings on this page.
 
 ## Summary
 

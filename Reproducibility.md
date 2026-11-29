@@ -1,7 +1,7 @@
 # 10. Reproducibility
 
 Design decision source: [design-references.md §10](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md#10-reproducibility).
-Status: design stage (no engine code yet).
+Status: pre-release (`0.1.0-DEV`); the engine in `src/` implements the settings on this page.
 
 ## Summary
 

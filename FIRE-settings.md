@@ -1,7 +1,7 @@
 # 14. FIRE settings
 
 Design decision source: [design-references.md §14](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md#14-fire-settings).
-Status: design stage (no engine code yet).
+Status: pre-release (`0.1.0-DEV`); the engine in `src/` implements the settings on this page.
 
 ## Summary
 

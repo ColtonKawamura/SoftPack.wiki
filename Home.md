@@ -6,7 +6,7 @@ decision with its call, its reasons and its sources. The wiki explains them: it
 defines every symbol, derives every formula, works out the numbers for the defaults,
 and gives the full citation for every source.
 
-Status: design stage (no engine code yet). The pages describe the planned interface.
+Status: pre-release (`0.1.0-DEV`). The engine in `src/` implements the interface these pages describe.
 
 ## Pages
 

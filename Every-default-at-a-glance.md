@@ -1,7 +1,7 @@
 # 0. Every default at a glance
 
 Design decision source: [design-references.md §0](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md#0-every-default-at-a-glance).
-Status: design stage (no engine code yet).
+Status: pre-release (`0.1.0-DEV`); the engine in `src/` implements the settings on this page.
 
 ## Summary
 

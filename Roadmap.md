@@ -1,7 +1,7 @@
 # 15. Roadmap: other particle shapes
 
 Design decision source: [design-references.md §15](https://github.com/ColtonKawamura/SoftPack/blob/main/docs/design-references.md#15-roadmap-other-particle-shapes).
-Status: design stage (no engine code yet). Nothing on this page is designed, and none of it is promised for a first release.
+Status: roadmap, not implemented. Nothing on this page is designed, and none of it is promised for a first release.
 
 ## Summary
 
