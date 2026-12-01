@@ -136,6 +136,32 @@ pack(                  # run the packing
   - `path` sets the output file; GIF or video format is chosen by the file extension.
   - For details, see [Snapshots and movie](#snapshots-and-movie).
 
+### The run trace
+
+Every run records its own diagnostics, whether or not a figure asks for them:
+`packing.trace` holds `steps`, `pressure`, `fraction`, `residual`, `acceleration` and
+`energy`, one sample every 20 steps, thinned to 4,000 rows by keeping every other sample
+and doubling the interval when the buffer fills.
+
+- The trace is output, not run state: it is not written to a restart file and it does not
+  change the trajectory.
+- `residual` is $\max_i |F_i| / \langle f_n \rangle$, the force criterion's quantity;
+  `acceleration` is $\max_i |F_i| / m_i$, the Leiden test's quantity.
+- There is no keyword: switching it off would only make a page unreproducible.
+
+### Figures
+
+The plots and pictures on the documentation site are drawn by the package itself.
+`src/plot.jl` writes SVG from an explicit layout (`figure`, `axis!`, `lines!`, `scatter!`,
+`band!`, `text!`, `legend!`, `save`), and a label is written in the same `$...$` spelling
+as the pages; particle pictures come from `render_frame!` in `src/movie.jl`, which carries
+a `rings` keyword for a marked particle.
+
+- Every figure on the site has a run script, a committed CSV and a figure script under
+  `docs/figures/`, so it can be redrawn or remeasured from the repository.
+- There is no plotting library in the dependency list and no Python in the repository.
+- The reference page is `reference/figures.md` on the site.
+
 ---
 
 ## Model
