@@ -73,7 +73,8 @@ pack(                   # run the packing
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `steps_max = 10^7` **(default)** — maximum number of time steps per call; a run that reaches this limit is returned with `converged = false`.
+- `steps_max = 10^7` **(default)** — maximum number of time steps per call, counted from the step the call starts at; a run that reaches this limit is returned with `converged = false`.
+  - A restart gets a fresh budget of that many steps counted from the step it stopped at, whether or not the restart passes one.
 
 **SoftPack choice.** A safety cap, not a convergence test; the run can be continued with `restart_packing` ([§6](A-packing-that-does-not-converge)). The value is twice the $5\times10^{6}$ cap of GranEJulia's packer, which SoftPack replaces and which stopped at a looser force tolerance ($10^{-4}$ vs $10^{-8}$ here). With the default step $\Delta t = 0.0444\,\tau$ ([§12](Time-step)) this is $4.4\times10^{5}\,\tau$ of simulated time.
 

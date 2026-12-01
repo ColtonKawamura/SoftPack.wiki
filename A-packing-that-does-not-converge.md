@@ -466,10 +466,12 @@ for example with a tighter `convergence` tolerance.
 
 #### Settings that may change on a restart
 
-Only run-control settings may change: `steps_max` (a new budget, counted from the
-restart), `failure_action`, `convergence`, `restart_file`, `snapshots` and `movie`. Any
+Only run-control settings may change: `steps_max` (a new budget of that many steps
+counted from the step the restart stopped at, never a cap on the whole run),
+`failure_action`, `convergence`, `restart_file`, `snapshots` and `movie`. Any
 other keyword raises an error, because it would change the protocol halfway through and
-the packing would match neither setting. **SoftPack choice.**
+the packing would match neither setting. An omitted `steps_max` keeps the value stored in
+the file, which is still a fresh budget counted from the resume step. **SoftPack choice.**
 
 These settings decide when to stop and what to record; none of them enters $\Phi$. So a
 restart with a new `steps_max` or `snapshots` still follows the unbroken trajectory, and
@@ -601,9 +603,6 @@ $\gamma_t = 0.98\times2\sqrt{k_t\,M_t} = 0.462$ ($M_t = 1/6$) ([§8](Damping)).
   - Each is needed for exact continuation in the case named.
 - Whether a restart of the centered velocity Verlet or the semi-implicit Euler is bitwise in frictional runs is not tested, because the probe used the lagged form.
   - Their forces are recomputed from the stored state, which includes the sliding flags ([§7](Algorithms-and-combinations#the-tangential-spring-and-the-coulomb-limit)).
-- If `steps_max` is not given on a restart, the design doc does not say whether the
-  stored value applies as a new budget (our reading of "a new budget, counted from the
-  restart") or what remains of the old one.
 - Whether `pack()` catches a scheduler's termination signal to save before it is
   killed; the design doc relies on periodic saves only.
 - Whether `every` in steps counts from the start of the packing or of the call, and
