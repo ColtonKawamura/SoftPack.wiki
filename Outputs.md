@@ -159,6 +159,9 @@ a `rings` keyword for a marked particle.
 
 - Every figure on the site has a run script, a committed CSV and a figure script under
   `docs/figures/`, so it can be redrawn or remeasured from the repository.
+- The benchmark figures follow the same rule: `benchmarks/paper_figures/analyze.jl` reads
+  `paper_benchmarks.csv` and writes the five figures, the fit, friction and finite-size
+  tables, and the scorecard.
 - There is no plotting library in the dependency list and no Python in the repository.
 - The reference page is `reference/figures.md` on the site.
 
