@@ -31,6 +31,7 @@ Status: pre-release (`0.1.0-DEV`). The engine in `src/` implements the interface
 | 13 | [Friction models](Friction-models) | Cundall–Strack and Mindlin, friction coefficient, stiffness ratio |
 | 14 | [FIRE settings](FIRE-settings) | The FIRE 2.0 algorithm and its parameters |
 | 15 | [Roadmap](Roadmap) | Planned particle shapes (cylinders, user-defined) and what the design keeps open |
+| 17 | [Shear-stability check](Shear-stability) | The PRL 2012 test, the extended Hessian, the three verdicts, and what the benchmark found |
 | – | [Notation](Notation) | Every symbol, its meaning and units |
 | – | [References](References) | Full citations for every source |
 

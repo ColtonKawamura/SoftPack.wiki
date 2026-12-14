@@ -19,6 +19,7 @@
 - [§13 Friction models](Friction-models)
 - [§14 FIRE settings](FIRE-settings)
 - [§15 Roadmap](Roadmap)
+- [§17 Shear-stability check](Shear-stability)
 - [Notation](Notation)
 - [References](References)
 
