@@ -408,6 +408,9 @@ than the packing's force tolerance.
   ([§5](Convergence-criterion)), the force tolerance is
   $\epsilon_F\langle f_n\rangle = 10^{-8}\langle f_n\rangle$, with $\epsilon_F$ the
   `tolerance` and $\langle f_n\rangle$ the mean normal contact force.
+- The tolerance is that of the force test the `convergence` option applies ([§5](Convergence-criterion)).
+  - With `KineticEnergy` and `RestartTest` it is `RelativeForce`'s default $10^{-8}$, because their own `tolerance` is a kinetic energy or absent.
+  - `LeidenAcceleration` and a user function replace the force test, so with them `floor = :tolerance` is refused and the floor is given as a number.
 - Why the tolerance is the natural floor: a force below the convergence tolerance cannot be told apart from the residual forces the stopping rule allows.
   - [Agnolin2007] warn that "very small forces on the backbone might be confused with forces below tolerance between rattler and backbone grains, or between two rattlers."
 
@@ -488,8 +491,6 @@ as [Agnolin2007] report for theirs.
   - The design doc also does not say whether `ForceFloor` repeats its removal.
 - $\langle f\rangle$ (this section) and $\langle f_n\rangle$ (§5): whether the floors use
   the normal force or the magnitude of the total contact force is not stated.
-- `floor = :tolerance` assumes the convergence test has a force tolerance.
-  - `LeidenAcceleration` has an acceleration tolerance, and `KineticEnergy`, `RestartTest` and user functions have none.
 - [Agnolin2007] check that the backbone stays rigid after removal: "If one eliminates too many particles, the identified backbone might become floppy (hypostatic)."
   - The design doc has no such check.
 
