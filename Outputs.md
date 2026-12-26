@@ -61,8 +61,8 @@ write_packing(                       # write the packing to disk
   - Setting `rattlers_file = true` also writes a second file with every particle and a rattler flag, in the same layout.
   - Original ids let a reader match a particle across the two files and the restart state.
   - The second file is named after the main file: `packing.h5` gives `packing_rattlers.h5`, in the same directory.
-  - With `rattlers = nothing` there is one file with every particle and no rattler flag.
-  - With `rattlers = nothing` and `rattlers_file = true`, `write_packing` warns that no rattler rule was run and writes both files.
+  - With `rattlers_criteria = nothing` there is one file with every particle and no rattler flag.
+  - With `rattlers_criteria = nothing` and `rattlers_file = true`, `write_packing` warns that no rattler rule was run and writes both files.
   - For details, see [Rattlers file](#rattlers-file-rattlers_file) and [A second file with every particle](#a-second-file-with-every-particle).
 
 ---
@@ -139,14 +139,14 @@ pack(                  # run the packing
 ### The run trace
 
 Every run records its own diagnostics, whether or not a figure asks for them:
-`packing.trace` holds `steps`, `pressure`, `fraction`, `residual`, `acceleration` and
-`energy`, one sample every 20 steps, thinned to 4,000 rows by keeping every other sample
+`packing.trace` holds `indices_step`, `pressures`, `fractions_packing`, `forces_residual`, `accelerations_max` and
+`energies_kinetic_mean`, one sample every 20 steps, thinned to 4,000 rows by keeping every other sample
 and doubling the interval when the buffer fills.
 
 - The trace is output, not run state: it is not written to a restart file and it does not
   change the trajectory.
-- `residual` is $\max_i |F_i| / \langle f_n \rangle$, the force criterion's quantity;
-  `acceleration` is $\max_i |F_i| / m_i$, the Leiden test's quantity.
+- `forces_residual` is $\max_i |F_i| / \langle f_n \rangle$, the force criterion's quantity;
+  `accelerations_max` is $\max_i |F_i| / m_i$, the Leiden test's quantity.
 - There is no keyword: switching it off would only make a page unreproducible.
 
 ### Figures
@@ -223,14 +223,14 @@ the particles that remain.
 
 ### The state a user function receives
 
-`convergence = my_test` ([§5](Convergence-criterion#any-function)) is called with a `RunState`, a read-only view of the run state ([§6](A-packing-that-does-not-converge)).
+`convergence_criteria = my_test` ([§5](Convergence-criterion#any-function)) is called with a `RunState`, a read-only view of the run state ([§6](A-packing-that-does-not-converge)).
 
 - The view cannot change the run, and a write throws an error (**SoftPack choice**).
 - Per particle: `positions`, `velocities`, `rotations`, `spins`, `diameters` and `masses`.
 - Per particle, from the contacts: `forces` and `torques`, the net elastic force and torque $\mathbf F_i$, $\mathbf T_i$ of [§5](Convergence-criterion) (dashpot and drag forces are not included).
-- Per contact: the two particle indices (the wall for a wall contact), `overlaps`, `normal_forces` and `tangential_forces`.
+- Per contact: the two particle indices (the wall for a wall contact), `overlaps`, `forces_normal` and `forces_tangential`.
 - The box: its side `L` and its `boundary` ([§2](Default-packing#walls)).
-- The run: `pressure` ($P$ of [§2](Default-packing#stress-and-pressure)), `step` (counted from the start of the packing) and `settings`.
+- The run: `pressure` ($P$ of [§2](Default-packing#stress-and-pressure)), `index_step` (counted from the start of the packing) and `settings`.
 - The type and the field names are my choice and may be renamed in one pass.
 
 ### Units
@@ -410,7 +410,7 @@ write_packing(                       # write the packing to disk
 **Decision.** When a rattler rule is applied (the default, [§9](Rattler-rules)),
 the main datasets hold only the remaining particles, with their original ids.
 `rattlers_file = true` also writes a second file with every particle and a rattler
-flag, in the same layout. With `rattlers = nothing` there is one file with every
+flag, in the same layout. With `rattlers_criteria = nothing` there is one file with every
 particle and no rattler flag.
 
 - `write_packing(...)` — write the packing to disk.
@@ -421,7 +421,7 @@ particle and no rattler flag.
 - The second file's path is the main path with `_rattlers` before the extension, in the same directory, so the two files sit side by side. **SoftPack choice.**
   - `packing.h5` gives `packing_rattlers.h5`, and a path without an extension gets `_rattlers` at the end.
   - There is no separate keyword for the second path.
-- With `rattlers = nothing` and `rattlers_file = true`, `write_packing` warns and writes both files. **SoftPack choice.**
+- With `rattlers_criteria = nothing` and `rattlers_file = true`, `write_packing` warns and writes both files. **SoftPack choice.**
   - The warning says no rattler rule was run, so the flag marks no particle.
   - The second file then holds the same particles as the main file, with the flag false for every particle.
 
@@ -515,13 +515,13 @@ write_packing(                      # write the packing to disk
 
 **Option.** Writes the main file (remaining particles) and a second file with every
 particle plus a rattler flag. Use it to look at rattlers or to apply another rule with
-`find_rattlers(packing, rule)` ([§9](Rattler-rules)) outside Julia. The second
+`find_rattlers(packing, rattlers_criteria)` ([§9](Rattler-rules)) outside Julia. The second
 file is named after the main file.
 
 - `write_packing(...)` — write the packing to disk.
 - `rattlers_file = true` — also write a second file with every particle and a rattler flag.
   - The second file is named after the main file: `packing.h5` gives `packing_rattlers.h5`, in the same directory.
-  - With `rattlers = nothing`, `write_packing` warns that no rattler rule was run and writes both files with no particle flagged.
+  - With `rattlers_criteria = nothing`, `write_packing` warns that no rattler rule was run and writes both files with no particle flagged.
   - For details, see [Rattlers file](#rattlers-file-rattlers_file) and [§9 Rattler rules](Rattler-rules).
 
 ### gzip compression
@@ -599,7 +599,7 @@ estimated as $N z/2$. Computed in Python. **SoftPack note.**
 
 The default packing with a dozen per-particle columns is about 24 KiB of data: small,
 as the compression decision assumes. Snapshots are what grow. For $N = 256$ in 2D,
-positions alone take 4.0 KiB per frame: with `steps_max` $= 10^7$ and `every = 10^4`
+positions alone take 4.0 KiB per frame: with `steps_number_max` $= 10^7$ and `every = 10^4`
 that is at most 1000 frames, 3.9 MiB; with `every = 10` it would be up to $10^6$
 frames, 3.8 GiB. This is why `every` has no default.
 

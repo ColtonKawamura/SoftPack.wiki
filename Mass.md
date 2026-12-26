@@ -24,13 +24,13 @@ spectra computed later use the same masses.
 ### `EqualMass(…)`
 
 ```julia
-pack(                        # run the packing
-    mass = EqualMass(1.0),   # every particle gets the same mass m = 1 (default)
-)                            # end of pack call
+pack(                             # run the packing
+    mass_rule = EqualMass(1.0),   # every particle gets the same mass m = 1 (default)
+)                                 # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `mass = EqualMass(1.0)` **(default)** — assign the same mass $m$ to every particle,
+- `mass_rule = EqualMass(1.0)` **(default)** — assign the same mass $m$ to every particle,
 
 $$m_i = m \quad \forall\, i$$
 
@@ -41,13 +41,13 @@ The jamming convention: [OHern2003] "... where all particles have equal mass m."
 ### `Density(…)`
 
 ```julia
-pack(                      # run the packing
-    mass = Density(1.0),   # mass = density 1.0 times disk area (2D) or sphere volume (3D)
-)                          # end of pack call
+pack(                           # run the packing
+    mass_rule = Density(1.0),   # mass = density 1.0 times disk area (2D) or sphere volume (3D)
+)                               # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `mass = Density(...)` — set each particle's mass from a material density times its area (2D) or volume (3D).
+- `mass_rule = Density(...)` — set each particle's mass from a material density times its area (2D) or volume (3D).
 - `1.0` — material density $\rho$ (mass per area in 2D, mass per volume in 3D),
 
 $$m_i = \rho\,\frac{\pi d_i^{2}}{4}\ (\text{2D, disk}), \qquad m_i = \rho\,\frac{\pi d_i^{3}}{6}\ (\text{3D, sphere})$$
@@ -151,7 +151,7 @@ With $I = \kappa\,mR^2$, each $R^2/I$ is $1/(\kappa\,m)$, so
 $$\frac{1}{M_t} = \left(1 + \frac1\kappa\right)\left(\frac{1}{m_i} + \frac{1}{m_j}\right) = \frac{1 + 1/\kappa}{M_n}: \qquad M_t = \frac{M_n}{3} \ \text{(2D, disks)}, \qquad M_t = \frac{M_n}{3.5} \ \text{(3D, spheres)}.$$
 
 This holds for **any** two particles of a run, whatever their sizes and masses,
-so under both mass conventions (**SoftPack note**, our derivation, also in §8 of the design doc). With `stiffness_ratio = :matched`, $k_t/k_n = 1/(1 + 1/\kappa)$
+so under both mass conventions (**SoftPack note**, our derivation, also in §8 of the design doc). With `ratio_stiffness = :matched`, $k_t/k_n = 1/(1 + 1/\kappa)$
 ([§13](Friction-models)), so
 
 $$\omega_t^2 = \frac{k_t}{M_t} = \frac{k_n}{1 + 1/\kappa}\cdot\frac{1 + 1/\kappa}{M_n} = \frac{k_n}{M_n} = \omega_n^2$$
@@ -170,7 +170,7 @@ The ratio $M_t/M_n$ is the same as in a pair, so `:matched` again gives $\omega_
 ### Equal masses make contact damping proportional to stiffness
 
 With `EqualMass(m)`, every contact has $M_n = m/2$. So every Hookean contact has the
-same $\omega_c$, the same $t_\text{col}$, and with `ContactDamping(normal = ζ)` the same
+same $\omega_c$, the same $t_\text{col}$, and with `ContactDamping(ratio_damping_normal = ζ)` the same
 $\gamma_n$ and the same $b = \gamma_n/k$. The damping matrix is then $b$ times the
 unstressed stiffness matrix,
 
@@ -255,15 +255,15 @@ particle's mass.
 ### Equal masses
 
 ```julia
-pack(                      # run the packing
-    mass = EqualMass(1.0   # every particle gets mass 1, closing the EqualMass call
-))                         # end of the EqualMass and pack calls
+pack(                           # run the packing
+    mass_rule = EqualMass(1.0   # every particle gets mass 1, closing the EqualMass call
+))                              # end of the EqualMass and pack calls
 ```
 
 **Decision.** Equal masses, each 1.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `mass = EqualMass(1.0)` — every particle gets the same mass, 1.0 ([EqualMass](#equalmass)).
+- `mass_rule = EqualMass(1.0)` — every particle gets the same mass, 1.0 ([EqualMass](#equalmass)).
 - Equal mass is the jamming (soft-sphere) convention: [OHern2003] "... where all particles have equal mass m."
 - The value 1.0 sets the mass unit: **SoftPack choice**.
   - With the defaults it changes nothing but the unit of time ([derivation](#scaling-all-masses-only-rescales-time)).
@@ -278,16 +278,16 @@ pack(                      # run the packing
 ### Density masses
 
 ```julia
-pack(                      # run the packing
-    mass = Density(1.0),   # mass = density 1.0 times disk area (2D) or sphere volume (3D)
-)                          # end of pack call
+pack(                           # run the packing
+    mass_rule = Density(1.0),   # mass = density 1.0 times disk area (2D) or sphere volume (3D)
+)                               # end of pack call
 ```
 
 **Decision.** The option: mass from a material density times the particle's area in 2D
 (a disk) or volume in 3D (a sphere).
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `mass = Density(1.0)` — mass from a material density of 1.0 times the particle's area (2D) or volume (3D) ([Density](#density)).
+- `mass_rule = Density(1.0)` — mass from a material density of 1.0 times the particle's area (2D) or volume (3D) ([Density](#density)).
 - Density-based mass is the DEM convention: [LAMMPSset] "density/disc value = particle density for a 2d disc or ellipse (mass/distance^2 units)"; [Somfai2005] "The unit of mass is set by asserting that the material of the grains has unit density."
   - That is the reason for the default density 1.0.
   - For spheres, [LAMMPSset] "density value = particle density for a sphere or ellipsoid (mass/distance^3 units)".

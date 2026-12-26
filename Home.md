@@ -13,7 +13,7 @@ Status: pre-release (`0.1.0-DEV`). The engine in `src/` implements the interface
 | § | Page | What it covers |
 |---|---|---|
 | 0 | [Every default at a glance](Every-default-at-a-glance) | Every setting, its default and options, with links |
-| 1 | [Interface and naming](Interface-and-naming) | `pack()`, keywords, `PackParams`, naming rules |
+| 1 | [Interface and naming](Interface-and-naming) | `pack()`, keywords, `PackParameters`, naming rules |
 | 2 | [Default packing](Default-packing) | Dimension, contact law, units, pressure, frictionless default |
 | 3 | [Particle size distribution and length unit](Particle-size-distribution-and-length-unit) | Bidisperse mixture, diameter ratio, length unit |
 | 4 | [Mass](Mass) | `EqualMass` and `Density`, effective masses |

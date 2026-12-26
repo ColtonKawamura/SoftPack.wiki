@@ -18,15 +18,15 @@ default_packing = pack()        # run the packing with every default setting
 ### 2. Customize a run with keywords
 
 ```julia
-my_packing = pack(              # run the packing with the settings below
-    particles_count = 2000,     # number of particles (default 256)
-    target = Pressure(1e-4)     # target contact pressure (this value is the default)
-)                               # end of pack call
+my_packing = pack(               # run the packing with the settings below
+    particles_number = 2000,     # number of particles (default 256)
+    target = Pressure(1e-4)      # target contact pressure (this value is the default)
+)                                # end of pack call
 ```
 
 - `pack(...)` — runs the packing with the settings you pass, and any keyword you leave out keeps its default.
   - [Every default at a glance](Every-default-at-a-glance) lists the defaults.
-- `particles_count = 2000` — number of particles $N$ in the box, which is periodic by default ([Periodic boundaries](Default-packing#periodic-boundaries)).
+- `particles_number = 2000` — number of particles $N$ in the box, which is periodic by default ([Periodic boundaries](Default-packing#periodic-boundaries)).
   - The default is 256 ([why 256](Default-packing#256-particles)).
   - The particle sizes come from the size distribution ([§3 Particle size distribution and length unit](Particle-size-distribution-and-length-unit)).
 - `target = Pressure(1e-4)` — compress until the contact (virial) pressure reaches $10^{-4}$.
@@ -36,18 +36,18 @@ my_packing = pack(              # run the packing with the settings below
 ### 3. Re‑use a set of settings
 
 ```julia
-params = PackParams(            # bundle keyword settings into a reusable value
-    particles_count = 2000,     # number of particles (default 256)
-    target = Pressure(1e-4)     # target contact pressure (this value is the default)
-)                               # end of PackParams
-packing = pack(params)          # run the packing with the bundled settings
+parameters = PackParameters(     # bundle keyword settings into a reusable value
+    particles_number = 2000,     # number of particles (default 256)
+    target = Pressure(1e-4)      # target contact pressure (this value is the default)
+)                                # end of PackParameters
+packing = pack(parameters)       # run the packing with the bundled settings
 ```
 
-- `params = PackParams(...)` — bundles keyword arguments for repeated use.
-  - Nothing runs until `pack(params)` is called.
-- `particles_count`, `target` — the same keywords as in step 2.
-- `pack(params)` — runs the packing with the bundled settings and returns a `Packing`.
-  - Pass the same `params` again to repeat the run.
+- `parameters = PackParameters(...)` — bundles keyword arguments for repeated use.
+  - Nothing runs until `pack(parameters)` is called.
+- `particles_number`, `target` — the same keywords as in step 2.
+- `pack(parameters)` — runs the packing with the bundled settings and returns a `Packing`.
+  - Pass the same `parameters` again to repeat the run.
   - The seed defaults to 1, so a repeat gives the same packing ([§10 Reproducibility](Reproducibility)).
   - Set `seed` to draw a different packing.
 
@@ -62,7 +62,7 @@ my_packing = pack()             # run with defaults; the result stays in memory
   - If the run does not converge, `pack()` warns and returns the packing with `converged = false` ([§6 A packing that does not converge](A-packing-that-does-not-converge)).
 - Inspect it, or pass it to other SoftPack functions.
   - `write_packing` writes it to disk (next step).
-  - `find_rattlers(packing, rule)` applies a rattler rule ([§9 Rattler rules](Rattler-rules)).
+  - `find_rattlers(packing, rattlers_criteria)` applies a rattler rule ([§9 Rattler rules](Rattler-rules)).
 - Only snapshots, a movie and `restart_file` write anything during a run, and all three are off by default.
   - Snapshots and the movie are described in [Snapshots and movie](Outputs#snapshots-and-movie).
   - `restart_file` is described in [§6 A packing that does not converge](A-packing-that-does-not-converge).
@@ -94,8 +94,8 @@ write_packing(                  # write one Packing to disk
   - The second file has the same layout as the main file.
   - The original ids match a particle across the two files and the restart state.
   - The second file is named after the main file: `my_packing.h5` gives `my_packing_rattlers.h5`, in the same directory.
-  - With `rattlers = nothing` there is one file with every particle and no rattler flag.
-  - With `rattlers = nothing` and `rattlers_file = true`, `write_packing` warns that no rattler rule was run and writes both files.
+  - With `rattlers_criteria = nothing` there is one file with every particle and no rattler flag.
+  - With `rattlers_criteria = nothing` and `rattlers_file = true`, `write_packing` warns that no rattler rule was run and writes both files.
   - For details, see [Rattlers file](Outputs#rattlers-file-rattlers_file), [A second file with every particle](Outputs#a-second-file-with-every-particle) and [§9 Rattler rules](Rattler-rules).
 - `compression = :gzip` — compresses the datasets with lossless gzip at level 4 (default `nothing`, uncompressed).
   - Every HDF5 installation can read the result.

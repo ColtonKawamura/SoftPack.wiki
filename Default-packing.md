@@ -37,19 +37,19 @@ pack(                # run the packing
 
 ---
 
-### `pack(particles_count = …)`
+### `pack(particles_number = …)`
 
 ```julia
-pack(                        # run the packing
-    particles_count = 256,   # number of particles (default)
-)                            # end of pack call
+pack(                         # run the packing
+    particles_number = 256,   # number of particles (default)
+)                             # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `particles_count = 256` **(default)** — number of particles.
+- `particles_number = 256` **(default)** — number of particles.
   - For details, see [256 particles](#256-particles).
 
-**SoftPack choice.** Small enough that `pack()` with no arguments finishes in seconds, and within the range of jamming studies: [OHern2003] "We have studied the finite-size effects by varying the number of particles in the sample between 4 < N < 4096 in 2D and 3D." At $\varphi = 0.84$ the default box is about 18.8 small diameters on a side; finite-size effects are large, so production runs should set `particles_count`.
+**SoftPack choice.** Small enough that `pack()` with no arguments finishes in seconds, and within the range of jamming studies: [OHern2003] "We have studied the finite-size effects by varying the number of particles in the sample between 4 < N < 4096 in 2D and 3D." At $\varphi = 0.84$ the default box is about 18.8 small diameters on a side; finite-size effects are large, so production runs should set `particles_number`.
 
 ---
 
@@ -59,7 +59,7 @@ pack(                        # run the packing
 pack(                                           # run the packing
     particles_size_distribution = Bidisperse(   # 50:50 mixture of two diameters (default)
         diameter_small = 1.0,                   # small diameter; the length unit (default)
-        diameter_ratio = 1.4,                   # large diameter divided by small diameter (default)
+        ratio_diameter = 1.4,                   # large diameter divided by small diameter (default)
         fraction_small = 0.5,                   # number fraction of small particles (default)
     ),                                          # end of Bidisperse call
 )                                               # end of pack call
@@ -69,25 +69,25 @@ pack(                                           # run the packing
 - `particles_size_distribution = Bidisperse(...)` **(default)** — 50:50 mixture (by number) of two disk diameters; the small diameter is the length unit.
   - For details, see [Bidisperse mixture](#bidisperse-mixture) and [§3](Particle-size-distribution-and-length-unit).
 - `diameter_small = 1.0` **(default)** — small diameter, the length unit $d = 1$.
-- `diameter_ratio = 1.4` **(default)** — ratio of large to small diameter.
+- `ratio_diameter = 1.4` **(default)** — ratio of large to small diameter.
 - `fraction_small = 0.5` **(default)** — number fraction of small particles.
 
 [OHern2003]: "In our two-dimensional (2D) simulations, we have used 50-50 mixtures of particles with a size ratio of 1.4 in order to prevent crystallization." All distribution settings and their moments are on [§3](Particle-size-distribution-and-length-unit). Alternatives: `UniformPolydisperse(...)`, `Monodisperse(...)`.
 
 ---
 
-### `pack(contact = …)`
+### `pack(law_contact = …)`
 
 ```julia
-pack(                      # run the packing
-    contact = Hookean(     # harmonic contact law (default)
-        stiffness = 1.0,   # spring constant k, the force unit (default)
-    ),                     # end of Hookean call
-)                          # end of pack call
+pack(                        # run the packing
+    law_contact = Hookean(   # harmonic contact law (default)
+        stiffness = 1.0,     # spring constant k, the force unit (default)
+    ),                       # end of Hookean call
+)                            # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `contact = Hookean(...)` **(default)** — Hookean (harmonic) contact law, $\alpha = 2$: energy $U = \tfrac12 k\delta^2$, force $f = k\delta$, constant contact stiffness $k_n = k$.
+- `law_contact = Hookean(...)` **(default)** — Hookean (harmonic) contact law, $\alpha = 2$: energy $U = \tfrac12 k\delta^2$, force $f = k\delta$, constant contact stiffness $k_n = k$.
   - For details, see [Hookean contacts](#hookean-contacts) and [Stiffness 1 and the units](#stiffness-1-and-the-units).
 - `stiffness = 1.0` **(default)** — spring constant $k$, the force unit,
 
@@ -97,16 +97,16 @@ $$f(\delta) = k\,\delta, \qquad k_n = k$$
 
 ---
 
-### `pack(friction = …)`
+### `pack(friction_model = …)`
 
 ```julia
-pack(                     # run the packing
-    friction = nothing,   # frictionless contacts (default)
-)                         # end of pack call
+pack(                           # run the packing
+    friction_model = nothing,   # frictionless contacts (default)
+)                               # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `friction = nothing` **(default)** — frictionless contacts; only normal elastic forces act between particles.
+- `friction_model = nothing` **(default)** — frictionless contacts; only normal elastic forces act between particles.
   - For details, see [Frictionless contacts](#frictionless-contacts) and [§13](Friction-models).
 
 **SoftPack choice.** FIRE on a frictionless packing has a well-defined end state (a stationary point of the energy, a minimum unless it is a saddle that [`RestartTest`](Convergence-criterion#restarttest) can detect) and known geometric checks: the jamming packing fraction and $z \to 4$ in 2D ([Isostatic contact numbers](Default-packing#isostatic-contact-numbers)). Frictional packings depend on the preparation path ([§7](Algorithms-and-combinations)). Friction models are on [§13](Friction-models).
@@ -126,7 +126,7 @@ pack(                          # run the packing
 
 $$P = \frac{1}{D\,\Omega}\sum_{c} f_n^{c}\,\ell^{c}$$
 
-**SoftPack choice.** Near jamming but high enough to converge quickly. At $P = 10^{-4}$ the typical overlap is about $10^{-4}$ of a diameter (Hookean). Frictional studies span pressures from $10^{-6}$ to $10^{-3}$ [Henkes2010] (Hertz–Mindlin contacts, different pressure unit). The pressure must end within `pressure_tolerance` ($10^{-4}$ relative) of the target: $|P - 10^{-4}| \le 10^{-8}$ ([§5](Convergence-criterion)).
+**SoftPack choice.** Near jamming but high enough to converge quickly. At $P = 10^{-4}$ the typical overlap is about $10^{-4}$ of a diameter (Hookean). Frictional studies span pressures from $10^{-6}$ to $10^{-3}$ [Henkes2010] (Hertz–Mindlin contacts, different pressure unit). The pressure must end within `tolerance_pressure` ($10^{-4}$ relative) of the target: $|P - 10^{-4}| \le 10^{-8}$ ([§5](Convergence-criterion)).
 
 ---
 
@@ -151,14 +151,14 @@ pack(                       # run the packing
 ```julia
 pack(                             # run the packing
     initial_state = Dilute(       # random start in which no particles touch (default)
-        packing_fraction = 0.25,  # starting packing fraction (default)
+        fraction_packing = 0.25,  # starting packing fraction (default)
     ),                            # end of Dilute call
 )                                 # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `initial_state = Dilute(...)` **(default)** — start from random particles at rest, none of them touching.
-- `packing_fraction = 0.25` **(default)** — the starting packing fraction $\varphi_0$, which sets the box side $L_0$,
+- `fraction_packing = 0.25` **(default)** — the starting packing fraction $\varphi_0$, which sets the box side $L_0$,
 
 $$L_0 = \left(\frac{1}{\varphi_0}\sum_{i=1}^{N} v(d_i)\right)^{1/D}.$$
 
@@ -177,7 +177,7 @@ pack(                                 # run the packing
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `protocol = IsotropicCompression(...)` **(default)** — shrink the box and every position by the same factor, minimize, and repeat until the pressure is within `pressure_tolerance` of the target.
+- `protocol = IsotropicCompression(...)` **(default)** — shrink the box and every position by the same factor, minimize, and repeat until the pressure is within `tolerance_pressure` of the target.
 - `strain_step = 1e-2` **(default)** — the relative shrink $\epsilon$ of the box side in the first step, halved after every overshoot of the pressure,
 
 $$L = (1 - \epsilon)\,L_a, \qquad \mathbf r_i = (1 - \epsilon)\,\mathbf r_{a,i}.$$
@@ -186,16 +186,16 @@ $$L = (1 - \epsilon)\,L_a, \qquad \mathbf r_i = (1 - \epsilon)\,\mathbf r_{a,i}.
 
 ---
 
-### `pack(mass = …)`
+### `pack(mass_rule = …)`
 
 ```julia
-pack(                        # run the packing
-    mass = EqualMass(1.0),   # every particle has mass 1 (default)
-)                            # end of pack call
+pack(                             # run the packing
+    mass_rule = EqualMass(1.0),   # every particle has mass 1 (default)
+)                                 # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `mass = EqualMass(1.0)` **(default)** — give every particle the same mass $m = 1$, the mass unit $m_\text{ref}$; the time unit follows as,
+- `mass_rule = EqualMass(1.0)` **(default)** — give every particle the same mass $m = 1$, the mass unit $m_\text{ref}$; the time unit follows as,
 
 $$\tau = \sqrt{\frac{m_\text{ref}}{k}} = 1$$
 
@@ -203,21 +203,21 @@ $$\tau = \sqrt{\frac{m_\text{ref}}{k}} = 1$$
 
 ---
 
-### `pack(convergence = …)`
+### `pack(convergence_criteria = …)`
 
 ```julia
-pack(                              # run the packing
-    convergence = RelativeForce(   # stop on force balance (default)
-        tolerance = 1e-8,          # force residual relative to the mean contact force (default)
-    ),                             # end of RelativeForce call
-)                                  # end of pack call
+pack(                                       # run the packing
+    convergence_criteria = RelativeForce(   # stop on force balance (default)
+        tolerance_force = 1e-8,             # force residual relative to the mean contact force (default)
+    ),                                      # end of RelativeForce call
+)                                           # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `convergence = RelativeForce(...)` **(default)** — stop when every particle's net elastic force is small relative to the mean contact force.
-  - The pressure within `pressure_tolerance` of the target is checked after it, for every `convergence` option ([protocol](#packprotocol--)).
+- `convergence_criteria = RelativeForce(...)` **(default)** — stop when every particle's net elastic force is small relative to the mean contact force.
+  - The pressure within `tolerance_pressure` of the target is checked after it, for every `convergence_criteria` option ([protocol](#packprotocol--)).
   - For details, see [§5 Convergence criterion](Convergence-criterion).
-- `tolerance = 1e-8` **(default)** — force residual threshold relative to $\langle f_n\rangle$,
+- `tolerance_force = 1e-8` **(default)** — force residual threshold relative to $\langle f_n\rangle$,
 
 $$\max_i \left|\mathbf F_i\right| < \epsilon_F\,\langle f_n\rangle$$
 
@@ -257,20 +257,20 @@ pack(           # run the packing
 
 ---
 
-### `pack(rattlers = …)`
+### `pack(rattlers_criteria = …)`
 
 ```julia
-pack(                          # run the packing
-    rattlers = ContactCount(   # remove particles with too few contacts (default)
-        cone_test = true,      # also remove two-contact particles whose friction cones cannot hold them (default)
-    ),                         # end of ContactCount call
-)                              # end of pack call
+pack(                                   # run the packing
+    rattlers_criteria = ContactCount(   # remove particles with too few contacts (default)
+        use_cone_test = true,           # also remove two-contact particles whose friction cones cannot hold them (default)
+    ),                                  # end of ContactCount call
+)                                       # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `rattlers = ContactCount(...)` **(default)** — repeatedly remove particles with fewer than $D + 1$ contacts when frictionless, or fewer than 2 when frictional ($D$ the dimension).
+- `rattlers_criteria = ContactCount(...)` **(default)** — repeatedly remove particles with fewer than $D + 1$ contacts when frictionless, or fewer than 2 when frictional ($D$ the dimension).
   - For details, see [§9 Rattler rules](Rattler-rules).
-- `cone_test = true` **(default)** — also remove any two-contact particle whose friction cones cannot hold it.
+- `use_cone_test = true` **(default)** — also remove any two-contact particle whose friction cones cannot hold it.
 
 **SoftPack choice.** Rattlers float inside the packing with no load-bearing contacts; removing them before computing $z$ recovers the isostatic value $z \to 2D$. In the probe packing of [§5](Convergence-criterion) (2D, $P = 10^{-4}$, 256 particles), 13 particles are rattlers. The full rule and alternatives (`TwoContact`, `ForceFloor`, `Unresolved`, `nothing`) are on [§9](Rattler-rules).
 
@@ -279,7 +279,7 @@ pack(                          # run the packing
 
 ### Particles, box and overlap
 
-- $N$ particles (`particles_count`) in a box of area (2D) or volume (3D) $\Omega$, periodic by default ([Boundary, start and compression](#boundary-start-and-compression)); the design doc writes this $V$.
+- $N$ particles (`particles_number`) in a box of area (2D) or volume (3D) $\Omega$, periodic by default ([Boundary, start and compression](#boundary-start-and-compression)); the design doc writes this $V$.
 - $D$ is the dimension (`dimension`).
 - Particle $i$ has center $\mathbf r_i$, diameter $d_i$ and radius $R_i = d_i/2$.
 - The small diameter of the default mixture is $d$, the length unit.
@@ -325,7 +325,7 @@ $$k_n(\delta) = \frac{df}{d\delta} = (\alpha - 1)\,k\,\delta^{\alpha-2}.$$
   - It is in contact with the wall when $\delta > 0$.
   - The wall force is the contact law of [Contact law](#contact-law) with this $\delta$, along the wall normal.
 - The **accepted state** of the compression is the box side $L_a$ and the positions $\mathbf r_{a,i}$ of the last trial whose pressure was below the band.
-- The **band** is $\lvert P - P_\text{target}\rvert \le \epsilon_P\,P_\text{target}$, with $\epsilon_P$ = `pressure_tolerance`.
+- The **band** is $\lvert P - P_\text{target}\rvert \le \epsilon_P\,P_\text{target}$, with $\epsilon_P$ = `tolerance_pressure`.
 - One **step** of strain $\epsilon$ sets $L = (1 - \epsilon)\,L_a$ and $\mathbf r_i = (1 - \epsilon)\,\mathbf r_{a,i}$ and then minimizes at that $L$.
 
 ### Packing fraction
@@ -597,34 +597,34 @@ pack(               # run the packing
 ### 256 particles
 
 ```julia
-pack(                       # run the packing
-    particles_count = 256   # 256 particles
-)                           # end of pack call
+pack(                        # run the packing
+    particles_number = 256   # 256 particles
+)                            # end of pack call
 ```
 
 **Decision.** 256 particles.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `particles_count = 256` — 256 particles ([particles_count](#packparticles_count--)).
+- `particles_number = 256` — 256 particles ([particles_number](#packparticles_number--)).
 - **SoftPack choice.** Small enough that `pack()` with no arguments finishes in
   seconds, and inside the range of jamming studies: [OHern2003] "We have studied the
   finite-size effects by varying the number of particles in the sample between
   4 < N < 4096 in 2D and 3D."
 - At $\varphi = 0.84$ the default box is about 18.8 small diameters on a side ([Worked numbers](#worked-numbers)), so finite-size effects are large.
-  - Production runs should set `particles_count`.
+  - Production runs should set `particles_number`.
 
 ### Bidisperse mixture
 
 ```julia
 pack(                                                                                                           # run the packing
-    particles_size_distribution = Bidisperse(diameter_small = 1.0, diameter_ratio = 1.4, fraction_small = 0.5   # 50:50 mixture of diameters 1.0 and 1.4, closing the Bidisperse call
+    particles_size_distribution = Bidisperse(diameter_small = 1.0, ratio_diameter = 1.4, fraction_small = 0.5   # 50:50 mixture of diameters 1.0 and 1.4, closing the Bidisperse call
 ))                                                                                                              # end of the Bidisperse and pack calls
 ```
 
 **Decision.** A 50:50 mixture (by number) of two diameters with ratio 1.4.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `particles_size_distribution = Bidisperse(diameter_small = 1.0, diameter_ratio = 1.4, fraction_small = 0.5)` — the default 50:50 mixture of diameters 1.0 and 1.4 ([particles_size_distribution](#packparticles_size_distribution--), [§3](Particle-size-distribution-and-length-unit)).
+- `particles_size_distribution = Bidisperse(diameter_small = 1.0, ratio_diameter = 1.4, fraction_small = 0.5)` — the default 50:50 mixture of diameters 1.0 and 1.4 ([particles_size_distribution](#packparticles_size_distribution--), [§3](Particle-size-distribution-and-length-unit)).
 - [OHern2003] "In our two-dimensional (2D) simulations, we have used 50-50 mixtures of
   particles with a size ratio of 1.4 in order to prevent crystallization".
 - The distribution's settings, its moments and the length-unit conventions are on
@@ -633,16 +633,16 @@ pack(                                                                           
 ### Hookean contacts
 
 ```julia
-pack(                    # run the packing
-    contact = Hookean(   # harmonic contact law
-))                       # end of the Hookean and pack calls
+pack(                        # run the packing
+    law_contact = Hookean(   # harmonic contact law
+))                           # end of the Hookean and pack calls
 ```
 
 **Decision.** Hookean (harmonic) contacts, $\alpha = 2$: $U = \tfrac12 k\delta^2$,
 $f = k\delta$ ([Contact law](#contact-law)).
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `contact = Hookean(...)` — Hookean (harmonic) contacts with one stiffness for every pair ([contact](#packcontact--)).
+- `law_contact = Hookean(...)` — Hookean (harmonic) contacts with one stiffness for every pair ([law_contact](#packlaw_contact--)).
 - The exponents are the jamming standard: [OHern2003] use the potential of their Eq. 1
   ([derivation](#oherns-potential-and-softpacks-single-stiffness)) and study both
   "α = 2 for repulsive harmonic springs" and "α = 5/2 for repulsive Hertzian
@@ -657,9 +657,9 @@ $f = k\delta$ ([Contact law](#contact-law)).
 ### Stiffness 1 and the units
 
 ```julia
-pack(                                   # run the packing
-    contact = Hookean(stiffness = 1.0   # spring constant k = 1 sets the force unit
-))                                      # end of the Hookean and pack calls
+pack(                                       # run the packing
+    law_contact = Hookean(stiffness = 1.0   # spring constant k = 1 sets the force unit
+))                                          # end of the Hookean and pack calls
 ```
 
 **Decision.** $k = 1$ sets the force unit. With the reference diameter $d_\text{ref} = 1$
@@ -667,7 +667,7 @@ pack(                                   # run the packing
 deeply the particles overlap.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `contact = Hookean(stiffness = 1.0)` — spring constant $k = 1$, which sets the force unit ([contact](#packcontact--)).
+- `law_contact = Hookean(stiffness = 1.0)` — spring constant $k = 1$, which sets the force unit ([law_contact](#packlaw_contact--)).
 - **Why one number is enough.** The equilibrium of a static packing involves only the diameters, the contact law and the pressure: masses do not enter the force-balance equations.
   - With diameters measured in $d$, the only dimensionless combination of $d$, $k$ and $P$ is $\hat P = P/(k\,d^{\alpha-D})$ ([Dimensionless pressure and overlap](#dimensionless-pressure-and-overlap)).
   - Masses still change the path to equilibrium, and with it which packing an inertial algorithm reaches ([§4](Mass#mass-ratios-change-the-packing-reached)).
@@ -702,7 +702,7 @@ $$P = \frac{1}{D\,\Omega}\sum_{c} f_n^{c}\,\ell^{c}.$$
   - Leaving them out also keeps the controlled quantity free of the transient motion while the packing settles.
 - $10^{-4}$: **SoftPack choice**, near jamming but high enough to converge quickly (overlaps of about $10^{-4}$ of a diameter).
   - Frictional jamming studies span pressures from $10^{-6}$ to $10^{-3}$ [Henkes2010] (Hertz–Mindlin particles, so their pressure unit differs from SoftPack's).
-- The pressure must end within `pressure_tolerance` ($10^{-4}$ relative) of the
+- The pressure must end within `tolerance_pressure` ($10^{-4}$ relative) of the
   target: $|P - 10^{-4}| \le 10^{-8}$ ([§5](Convergence-criterion)).
 
 ### Periodic boundaries
@@ -727,7 +727,7 @@ pack(                       # run the packing
 ```julia
 pack(                                 # run the packing
     initial_state = Dilute(           # random start in which no particles touch
-        packing_fraction = 0.25       # starting packing fraction
+        fraction_packing = 0.25       # starting packing fraction
 ))                                    # end of the Dilute and pack calls
 ```
 
@@ -735,14 +735,14 @@ pack(                                 # run the packing
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `initial_state = Dilute(...)` — random particles at rest, none touching ([initial_state](#packinitial_state--)).
-- `packing_fraction = 0.25` — the starting packing fraction $\varphi_0$.
+- `fraction_packing = 0.25` — the starting packing fraction $\varphi_0$.
 - A loose start is the usual one: [Agnolin2007] "Numerical samples are most often produced by compression of an initially loose configuration (a granular gas) in which the grains do not touch."
 - The box side is $L_0 = \left(\sum_i v(d_i)/\varphi_0\right)^{1/D}$, with $v(d)$ from [Packing fraction](#packing-fraction).
 - The positions come from random sequential addition, placing particles in order of decreasing diameter, equal diameters in index order.
   - A trial position is drawn uniformly and kept only if the gap $r_{ij} - (d_i + d_j)/2$ to every placed particle is positive; otherwise it is drawn again.
-  - A trial draws one number $u_a \in [0, 1)$ per axis, in the order $x$, $y$, $z$, with `rand(rng)`.
+  - A trial draws one number $u_a \in [0, 1)$ per axis, in the order $x$, $y$, $z$, with `rand(random_number_generator)`.
   - The center is at $u_a L_0$ along axis $a$ with `Periodic()`, and at $d_i/2 + u_a\,(L_0 - d_i)$ with `Walls()`.
-  - After $10^4$ failed trials for one particle, `pack()` throws an `ArgumentError` that asks for a lower `packing_fraction`.
+  - After $10^4$ failed trials for one particle, `pack()` throws an `ArgumentError` that asks for a lower `fraction_packing`.
 - The draws of a run, in order, are the diameters ([§3](Particle-size-distribution-and-length-unit)) and then these trials ([§10](Reproducibility)), and nothing after them is random.
 - Largest first is a **SoftPack choice**, so the particles that need the most room are placed while there is room.
 - All at rest is a **SoftPack choice**, because nothing moves until the first compression step makes a force.
@@ -761,32 +761,32 @@ pack(                                   # run the packing
 ))                                      # end of the IsotropicCompression and pack calls
 ```
 
-**Decision.** Shrink the box and every position by the same factor in steps, minimize after every step, and stop when the pressure is within `pressure_tolerance` of the target.
+**Decision.** Shrink the box and every position by the same factor in steps, minimize after every step, and stop when the pressure is within `tolerance_pressure` of the target.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `protocol = IsotropicCompression(...)` — isotropic steps ([protocol](#packprotocol--)).
 - `strain_step = 1e-2` — the first step's relative shrink $\epsilon$ of the box side.
 - Start with the accepted state equal to the initial state, and repeat the following.
   1. **Trial.** Set $L = (1 - \epsilon)\,L_a$ and $\mathbf r_i = (1 - \epsilon)\,\mathbf r_{a,i}$, with every velocity zero and the walls moving with the box.
-  2. **Minimize** at this $L$ with `algorithm`, from rest with its counters reset, until `convergence` holds ([§5](Convergence-criterion)).
+  2. **Minimize** at this $L$ with `algorithm`, from rest with its counters reset, until `convergence_criteria` holds ([§5](Convergence-criterion)).
   3. **Read $P$** ([Stress and pressure](#stress-and-pressure)).
      - Within the band, the trial is the returned packing.
      - Below the band, the trial becomes the accepted state.
      - Above the band, the trial is rejected, $\epsilon \to \epsilon/2$, and the step starts again from the same accepted state.
-- The rule is a **SoftPack choice** that needs only the target and `pressure_tolerance`, gives the same steps for the same inputs, and approaches the target from below.
+- The rule is a **SoftPack choice** that needs only the target and `tolerance_pressure`, gives the same steps for the same inputs, and approaches the target from below.
   - $\epsilon$ is never enlarged again.
-- Every minimization counts toward `steps_max`, and a run that reaches it, or whose $\epsilon$ falls below $10^{-14}$, is returned with `converged = false` ([§6](A-packing-that-does-not-converge)).
+- Every minimization counts toward `steps_number_max`, and a run that reaches it, or whose $\epsilon$ falls below $10^{-14}$, is returned with `converged = false` ([§6](A-packing-that-does-not-converge)).
 - With no contact, $\langle f_n\rangle = 0$, so the `RelativeForce` test ([§5](Convergence-criterion)) could never hold, and with a few contacts it asks for forces below round-off.
   - So the scale $\langle f_n\rangle$ has a floor $f_\text{floor} = P_\text{target}\,d^{D-1}/10$, and the torque scale has the same floor times $\langle d\rangle$.
   - Without the floor the probe's minimization used its whole $2\times10^{6}$-step cap at the first contacts, with $P$ below $2\times10^{-17}$ and 5 to 12 contacts.
   - At the target the floor does not act: $\langle f_n\rangle \approx 1.1\times10^{-4}$ against $f_\text{floor} = 10^{-5}$.
-- The other `convergence` options end the minimization as [§5](Convergence-criterion) says, each deciding rest at the trial box, and the band decides the rest.
+- The other `convergence_criteria` options end the minimization as [§5](Convergence-criterion) says, each deciding rest at the trial box, and the band decides the rest.
   - `RestartTest` runs its watch once, on the trial that lies in the band, before it is returned.
 - $\epsilon = 10^{-2}$ is a **SoftPack choice**, because the cost has no clear trend in $\epsilon$ and 1% steps keep each minimization close to the last.
   - Periodic, seed 1: 222 compression steps and 72 561 FIRE steps at $\epsilon = 0.003$, 88 and 67 242 at 0.01, 47 and 105 379 at 0.03, and 37 and 48 735 at 0.1.
   - The end packing changes with $\epsilon$ (packing fraction 0.8358 to 0.8417, no trend), so `strain_step` is recorded in every output ([§11](Outputs)).
-- `StokesDrag(during = :compression)` ([§8](Damping)) is on in every minimization of this protocol, for velocity and spin together, and goes off when the pressure first lies within the band.
-  - The run then minimizes once more with drag off until `convergence` holds, and `RestartTest` ([§5](Convergence-criterion)) then runs its watch.
+- `StokesDrag(active_during = :compression)` ([§8](Damping)) is on in every minimization of this protocol, for velocity and spin together, and goes off when the pressure first lies within the band.
+  - The run then minimizes once more with drag off until `convergence_criteria` holds, and `RestartTest` ([§5](Convergence-criterion)) then runs its watch.
   - If the pressure has left the band by then, the packing is returned with `converged = false`.
 - A restart needs the accepted state, $\epsilon$, the counts of accepted and rejected steps, and whether drag is on ([§6](A-packing-that-does-not-converge)).
 
@@ -809,15 +809,15 @@ pack(                   # run the packing
 ### Frictionless contacts
 
 ```julia
-pack(                    # run the packing
-    friction = nothing   # frictionless contacts
-)                        # end of pack call
+pack(                          # run the packing
+    friction_model = nothing   # frictionless contacts
+)                              # end of pack call
 ```
 
 **Decision.** Frictionless contacts.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `friction = nothing` — frictionless contacts ([friction](#packfriction--)).
+- `friction_model = nothing` — frictionless contacts ([friction_model](#packfriction_model--)).
 - **SoftPack choice.** FIRE on a frictionless packing has a well-defined end state (a stationary point of the energy, a minimum unless it is a saddle that [`RestartTest`](Convergence-criterion#restarttest) can detect) and known checks: the jamming packing fraction and $z \to 4$ in 2D ([Isostatic contact numbers](#isostatic-contact-numbers)).
   - Frictional packings depend on the preparation path ([§7](Algorithms-and-combinations)).
   - Friction models are on [§13](Friction-models).
@@ -846,16 +846,16 @@ Spheres instead of disks. What changes:
 ### Hertzian contacts
 
 ```julia
-pack(                                    # run the packing
-    contact = Hertzian(stiffness = 1.0   # Hertzian contact law, alpha = 5/2
-))                                       # end of the Hertzian and pack calls
+pack(                                        # run the packing
+    law_contact = Hertzian(stiffness = 1.0   # Hertzian contact law, alpha = 5/2
+))                                           # end of the Hertzian and pack calls
 ```
 
 $\alpha = 5/2$: $U = \tfrac25 k\delta^{5/2}$, $f = k\delta^{3/2}$,
 $k_n = \tfrac32 k\delta^{1/2}$.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `contact = Hertzian(stiffness = 1.0)` — Hertzian contact law, $\alpha = 5/2$ ([contact](#packcontact--)).
+- `law_contact = Hertzian(stiffness = 1.0)` — Hertzian contact law, $\alpha = 5/2$ ([law_contact](#packlaw_contact--)).
 - Used by [OHern2003] ("α = 5/2 for repulsive Hertzian interactions") and, with a tangential Mindlin force, by the Leiden frictional papers ([Henkes2010]; [§13](Friction-models)).
   - `Mindlin` friction needs `Hertzian` contacts.
 - $k$ now has units of $\text{force}/\text{length}^{3/2}$ and the pressure unit is $k\,d^{\alpha-D}$: $k\,d^{1/2}$ in 2D, $k\,d^{-1/2}$ in 3D.
@@ -868,32 +868,32 @@ $k_n = \tfrac32 k\delta^{1/2}$.
 ### Walls
 
 ```julia
-pack(                          # run the packing
-    boundary = Walls(          # rigid flat walls instead of periodic boundaries
-        friction = true,       # wall contacts use the particle friction model (default of Walls)
-    ),                         # end of Walls call
-)                              # end of pack call
+pack(                              # run the packing
+    boundary = Walls(              # rigid flat walls instead of periodic boundaries
+        has_friction = true,       # wall contacts use the particle friction model (default of Walls)
+    ),                             # end of Walls call
+)                                  # end of pack call
 ```
 
 A non-periodic box: a flat, rigid wall on each of the $2D$ sides.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `boundary = Walls(...)` — walls instead of periodic boundaries ([boundary](#packboundary--)).
-- Each wall contact uses the `contact` law and stiffness of the particle contacts, with the wall a flat surface of infinite mass.
+- Each wall contact uses the `law_contact` law and stiffness of the particle contacts, with the wall a flat surface of infinite mass.
   - **SoftPack choice**; a separate wall law may be added later.
   - The effective mass of a wall contact is $m_i$, where a pair has the reduced mass $m_i m_j/(m_i + m_j)$.
-- `friction = true` — with `friction` set ([§13](Friction-models)), a wall contact has the same friction model and coefficients as a particle contact, and its own tangential spring.
-  - **SoftPack choice**; `Walls(friction = false)` makes wall contacts carry the normal force only.
-  - With `friction = nothing` the walls are frictionless either way.
+- `has_friction = true` — with `friction_model` set ([§13](Friction-models)), a wall contact has the same friction model and coefficients as a particle contact, and its own tangential spring.
+  - **SoftPack choice**; `Walls(has_friction = false)` makes wall contacts carry the normal force only.
+  - With `friction_model = nothing` the walls are frictionless either way.
 - Start positions are drawn so that each particle lies inside the walls, and the compression moves the walls with the box ([Dilute start](#dilute-start), [Isotropic compression](#isotropic-compression)).
 - The pressure counts a wall contact like a pair contact, with $\ell^{c} = h$ the distance from the center to the wall ([Pressure with walls](#pressure-with-walls)).
 
 ### Other particle counts, algorithm and friction
 
-- `particles_count`: any number ≥ 2.
+- `particles_number`: any number ≥ 2.
 - `algorithm = DampedDynamics()`: damped molecular dynamics
   ([§7](Algorithms-and-combinations), [§8](Damping)).
-- `friction = CundallStrack(...)` or `Mindlin(...)` ([§13](Friction-models)).
+- `friction_model = CundallStrack(...)` or `Mindlin(...)` ([§13](Friction-models)).
   - With friction the jammed contact number lies between $D + 1$ and $2D$ ([Isostatic contact numbers](#isostatic-contact-numbers)).
 
 ## Worked numbers
@@ -955,7 +955,7 @@ The largest net force is below $\epsilon_F\langle f_n\rangle$ in both columns ($
 ## Open questions
 
 - **Walls and the rattler rules.** Whether a wall contact counts toward the contact number in [§9](Rattler-rules) is not designed.
-- **Not probed.** The compression was run only for frictionless 2D packings with FIRE and the default `convergence`; friction, drag, 3D, `DampedDynamics` and the other `convergence` options follow the same rules but have not been run.
+- **Not probed.** The compression was run only for frictionless 2D packings with FIRE and the default `convergence_criteria`; friction, drag, 3D, `DampedDynamics` and the other `convergence_criteria` options follow the same rules but have not been run.
 - The values $z\varphi/\pi \approx 1.1$ and 1.2 near jamming are the design doc's conversions from monodisperse formulas; for the bidisperse default the prefactor is about 0.87 under the random-pairing estimate above.
   - Measuring $P/\langle\delta\rangle$ on real SoftPack packings would settle it.
 - `target` has no alternative listed in the design doc (§0 leaves the *Other choices*

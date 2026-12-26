@@ -25,20 +25,20 @@ near-critical contact damping lowers it to about 2.6 to 3.8
 
 ---
 
-### `timestep = CollisionTime(fraction = …)`
+### `timestep = CollisionTime(fraction_collision_time = …)`
 
 ```julia
-pack(                           # run the packing
-    timestep = CollisionTime(   # time step from the collision time (default)
-        fraction = 1/50,        # step is 1/50 of the collision time (default)
-    )                           # end of CollisionTime call
-)                               # end of pack call
+pack(                                     # run the packing
+    timestep = CollisionTime(             # time step from the collision time (default)
+        fraction_collision_time = 1/50,   # step is 1/50 of the collision time (default)
+    )                                     # end of CollisionTime call
+)                                         # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
 - `timestep = CollisionTime(...)` **(default)** — set the time step as a fraction of the shortest binary collision time, computed for the lightest pair of particles and the stiffest contact (normal, or tangential with rotation when friction is on; for Hertzian contacts, the stiffness at the largest expected overlap).
   - For FIRE this is the starting step.
-- `fraction = 1/50` **(default)** — use one-fiftieth of the collision time per step,
+- `fraction_collision_time = 1/50` **(default)** — use one-fiftieth of the collision time per step,
 
 $$\Delta t = \text{fraction} \times t_\text{col}, \qquad t_\text{col} = \frac{\pi}{\omega_\text{max}}, \qquad \omega_\text{max} = \max\!\left(\omega_n,\, \omega_t\right).$$
 
@@ -213,15 +213,15 @@ $$\frac{\omega_t}{\omega_n} = \sqrt{\frac{k_t}{k_n}\left(1 + \frac{mR^2}{I}\righ
 
 | Friction setting | $k_t/k_n$ | $\omega_t/\omega_n$, disks | $\omega_t/\omega_n$, spheres |
 |---|---|---|---|
-| `CundallStrack(stiffness_ratio = :matched)` | 1/3 (disks), 2/7 (spheres) | 1 | 1 |
-| `Mindlin(poisson_ratio = 0.0)` | 1 | $\sqrt3 = 1.732$ | $\sqrt{3.5} = 1.871$ |
-| `Mindlin(poisson_ratio = 0.3)` | 0.824 | 1.572 | 1.698 |
-| `CundallStrack(stiffness_ratio = 1.0)` ([Santos2024]'s $k_s = k_n$) | 1 | 1.732 | 1.871 |
+| `CundallStrack(ratio_stiffness = :matched)` | 1/3 (disks), 2/7 (spheres) | 1 | 1 |
+| `Mindlin(ratio_poisson = 0.0)` | 1 | $\sqrt3 = 1.732$ | $\sqrt{3.5} = 1.871$ |
+| `Mindlin(ratio_poisson = 0.3)` | 0.824 | 1.572 | 1.698 |
+| `CundallStrack(ratio_stiffness = 1.0)` ([Santos2024]'s $k_s = k_n$) | 1 | 1.732 | 1.871 |
 
 The Mindlin ratio $k_t/k_n = 1 - \nu/(2 - \nu)$ is [Somfai2005]'s Eq. (A4), with $\nu$
 the Poisson ratio. Checked numerically with the full 6- and 12-degree-of-freedom
 two-particle problem, for equal and unequal masses and radii. With `:matched` the
-tangential direction never shortens the step; with `Mindlin(poisson_ratio = 0.0)` it
+tangential direction never shortens the step; with `Mindlin(ratio_poisson = 0.0)` it
 does, by $\sqrt3$ for disks, and the step follows $\omega_t$.
 
 ### Stability without damping
@@ -355,9 +355,9 @@ The first three rows are the design doc's §8 estimates, and the centered margin
 ### CollisionTime (default)
 
 ```julia
-pack(                                          # run the packing
-    timestep = CollisionTime(fraction = 1/50   # step is 1/50 of the collision time
-))                                             # end of the CollisionTime and pack calls
+pack(                                                         # run the packing
+    timestep = CollisionTime(fraction_collision_time = 1/50   # step is 1/50 of the collision time
+))                                                            # end of the CollisionTime and pack calls
 ```
 
 **Decision.** The time step is 1/50 of the shortest binary collision time
@@ -368,7 +368,7 @@ if a contact becomes stiffer than the chosen `timestep` resolves. For FIRE this 
 starting step.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `timestep = CollisionTime(fraction = 1/50)` — the default: 1/50 of the shortest binary collision time ([timestep = CollisionTime(fraction = …)](#timestep--collisiontimefraction--)).
+- `timestep = CollisionTime(fraction_collision_time = 1/50)` — the default: 1/50 of the shortest binary collision time ([timestep = CollisionTime(fraction = …)](#timestep--collisiontimefraction_collision_time--)).
 - 1/50 of the collision time: [Silbert2001] "an accurate simulation typically requires δt ∼ t_col/50", with $t_\text{col} = \pi\left(2k_n/m - r_n^2/4\right)^{-1/2}$ (their $\gamma_n$ is a rate, our $r_n$; [derivation](#collision-time-of-a-hookean-contact)).
   - Their own runs follow it: they integrate "with a time-step δt = 10^-4 for kn = 2 × 10^5" [Silbert2001], and their $t_\text{col}$ is $4.97\times10^{-3}$, so $t_\text{col}/\delta t = 49.7$ (our conversion).
 - 1/50 is an accuracy rule, not a stability limit.
@@ -391,9 +391,9 @@ starting step.
 ### A different fraction
 
 ```julia
-pack(                                           # run the packing
-    timestep = CollisionTime(fraction = 1/100   # step is 1/100 of the collision time
-))                                              # end of the CollisionTime and pack calls
+pack(                                                          # run the packing
+    timestep = CollisionTime(fraction_collision_time = 1/100   # step is 1/100 of the collision time
+))                                                             # end of the CollisionTime and pack calls
 ```
 
 **Option.** Any fraction of the same collision time. A smaller fraction follows each
@@ -422,7 +422,7 @@ Step". The Rayleigh time step of Hertz-Mindlin DEM codes is a different criterio
 elastic wave crossing a particle), so it is not converted here.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `timestep = CollisionTime(fraction = 1/100)` — one hundredth of the collision time instead of the default 1/50.
+- `timestep = CollisionTime(fraction_collision_time = 1/100)` — one hundredth of the collision time instead of the default 1/50.
   - A smaller fraction follows each collision more closely and costs proportionally more steps.
 
 ### A fixed number
@@ -475,7 +475,7 @@ Default units: $k = 1$, $d_\text{ref} = 1$, $m_\text{ref}$ from [§4](Mass#refer
 | defaults: `EqualMass(1.0)`, `Hookean(stiffness = 1.0)` | 0.5 | $k_n = 1$ | 2.2214 | 0.044429 |
 | `Density(1.0)` (2D), small disk mass $\pi/4$ | 0.39270 | $k_n = 1$ | 1.9687 | 0.039374 |
 | defaults + `CundallStrack()` (`:matched`) | 0.5 | $\omega_t = \omega_n$ | 2.2214 | 0.044429 |
-| defaults + `CundallStrack(stiffness_ratio = 1.0)`, disks | 0.5 | $\omega_t = \sqrt3\,\omega_n$ | 1.2825 | 0.025651 |
+| defaults + `CundallStrack(ratio_stiffness = 1.0)`, disks | 0.5 | $\omega_t = \sqrt3\,\omega_n$ | 1.2825 | 0.025651 |
 
 `Hertzian(stiffness = 1.0)` at the default pressure $P = 10^{-4}$ in 2D. The mean
 normal force is $\langle f_n\rangle = \pi P d/(z\phi) = 9.35\times10^{-5}$ ($z = 4$,
@@ -483,7 +483,7 @@ packing fraction $\phi = 0.84$, [§2](Default-packing); our conversion). A conta
 carrying force $f$ has overlap $\delta = (f/k)^{2/3}$ and stiffness
 $k_n = \tfrac32 k\delta^{1/2}$; equal masses 1:
 
-| Contact force | $\delta$ | $k_n(\delta)$ | $t_\text{col}$ | $t_\text{col}/50$ | tangential $t_\text{col}$ with `Mindlin(poisson_ratio = 0.0)` |
+| Contact force | $\delta$ | $k_n(\delta)$ | $t_\text{col}$ | $t_\text{col}/50$ | tangential $t_\text{col}$ with `Mindlin(ratio_poisson = 0.0)` |
 |---|---|---|---|---|---|
 | $\langle f_n\rangle$ | $2.06\times10^{-3}$ | 0.0681 | 8.51 | 0.170 | 4.92 |
 | $3\langle f_n\rangle$ | $4.29\times10^{-3}$ | 0.0982 | 7.09 | 0.142 | 4.09 |

@@ -54,7 +54,7 @@ The run covers **2985 packings**:
 
 | Block | Rows | Content |
 |---|---|---|
-| sweep | 2470 | every setting of the factorial benchmark sweep, via an `OBSERVER` hook on `benchmarks/factorial.jl` |
+| sweep | 2470 | every setting of the factorial benchmark sweep, via an `ATTEMPT_OBSERVER` hook on `benchmarks/factorial.jl` |
 | paper | 515 | the paper's own grid: $N = 16 \ldots 1024$, $P = 10^{-6} \ldots 10^{-2}$ |
 
 Of the 2985 rows, **1325 carry a verdict** (I 531, II 151, III 643). The others are 1220 `Walls` packings, where the box shape is not a degree of freedom of `pack()` so the extended Hessian does not exist, and 440 periodic rows with no contact network to test: some stalled, some refused because the nearest-image rule needs a box at least as large as twice the largest diameter, and some with fewer than $D+1$ particles in $D$ dimensions, where the packing cannot be rigid.

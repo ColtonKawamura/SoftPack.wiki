@@ -5,13 +5,13 @@ Status: pre-release (`0.1.0-DEV`); the engine in `src/` implements the settings 
 
 ## Summary
 
-By default SoftPack particles are frictionless (`friction = nothing`,
+By default SoftPack particles are frictionless (`friction_model = nothing`,
 [§2](Default-packing)). Two friction models are options. `CundallStrack` adds a
 linear tangential spring at each contact, with Coulomb slip; it works with `Hookean` or
 `Hertzian` normal contacts. `Mindlin` is the Hertz-Mindlin tangential force, whose
 stiffness grows with the overlap; it needs `Hertzian` contacts. Both default to the
 friction coefficient $\mu = 0.5$. `CundallStrack` sets its tangential stiffness by
-`stiffness_ratio = :matched`, $k_t/k_n = 1/(1 + mR^2/I)$ (1/3 in 2D for disks, 2/7 in 3D for
+`ratio_stiffness = :matched`, $k_t/k_n = 1/(1 + mR^2/I)$ (1/3 in 2D for disks, 2/7 in 3D for
 spheres), which makes the tangential contact vibration exactly as fast as the normal
 one. `Mindlin` uses the Poisson ratio $\nu = 0$, which makes the two stiffnesses equal,
 so its tangential vibration is $\sqrt3$ times faster than the normal one for disks. How
@@ -21,42 +21,42 @@ damping and the Coulomb limit interact is in [§8](Damping).
 
 ---
 
-### `friction = nothing`
+### `friction_model = nothing`
 
 ```julia
-pack(                     # run the packing
-    friction = nothing,   # frictionless contacts (default)
-)                         # end of pack call
+pack(                           # run the packing
+    friction_model = nothing,   # frictionless contacts (default)
+)                               # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `friction = nothing` **(default)** — frictionless: no tangential spring, no Coulomb slip, no contact history.
+- `friction_model = nothing` **(default)** — frictionless: no tangential spring, no Coulomb slip, no contact history.
   - Particles still rotate freely but no force can spin them.
   - This is the `pack()` default ([§2](Default-packing)).
 
 ---
 
-### `CundallStrack(friction_coefficient = …)`
+### `CundallStrack(coefficient_friction = …)`
 
 ```julia
 pack(                                      # run the packing
-    friction = CundallStrack(              # linear tangential spring with Coulomb slip
-        friction_coefficient = 0.5,        # Coulomb friction coefficient mu (default)
-        stiffness_ratio      = :matched,   # tangential/normal stiffness matched to equal vibration speeds (default)
+    friction_model = CundallStrack(        # linear tangential spring with Coulomb slip
+        coefficient_friction = 0.5,        # Coulomb friction coefficient mu (default)
+        ratio_stiffness      = :matched,   # tangential/normal stiffness matched to equal vibration speeds (default)
     )                                      # end of CundallStrack call
 )                                          # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `friction = CundallStrack(...)` — linear tangential spring at each contact with Coulomb slip.
+- `friction_model = CundallStrack(...)` — linear tangential spring at each contact with Coulomb slip.
   - Works with `Hookean` or `Hertzian` normal contacts.
-- `friction_coefficient = 0.5` **(default)** — Coulomb friction coefficient $\mu$; the elastic tangential force is capped at
+- `coefficient_friction = 0.5` **(default)** — Coulomb friction coefficient $\mu$; the elastic tangential force is capped at
 
 $$\lvert k_t\,\xi_t\rvert \le \mu\,f_n$$
 
 [Somfai2005] "prepared with friction coefficient µ = 0.5"; [Silbert2001] "friction coefficient µ = 0.50". A common value, not a material constant; production runs should set this.
 
-- `stiffness_ratio = :matched` **(default)** — ratio of tangential to normal contact stiffness $k_t/k_n$,
+- `ratio_stiffness = :matched` **(default)** — ratio of tangential to normal contact stiffness $k_t/k_n$,
 
 $$\frac{k_t}{k_n} = \frac{1}{1 + mR^2/I}$$
 
@@ -64,27 +64,27 @@ which is $1/3$ in 2D (disks) and $2/7$ in 3D (spheres), making the tangential co
 
 ---
 
-### `Mindlin(friction_coefficient = …)`
+### `Mindlin(coefficient_friction = …)`
 
 ```julia
 pack(                                 # run the packing
-    friction = Mindlin(               # Hertz-Mindlin tangential force
-        friction_coefficient = 0.5,   # Coulomb friction coefficient mu (default)
-        poisson_ratio        = 0.0,   # Poisson ratio of the particle material (default)
+    friction_model = Mindlin(         # Hertz-Mindlin tangential force
+        coefficient_friction = 0.5,   # Coulomb friction coefficient mu (default)
+        ratio_poisson        = 0.0,   # Poisson ratio of the particle material (default)
     )                                 # end of Mindlin call
 )                                     # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `friction = Mindlin(...)` — Hertz-Mindlin tangential force whose stiffness grows with the overlap.
+- `friction_model = Mindlin(...)` — Hertz-Mindlin tangential force whose stiffness grows with the overlap.
   - Requires `Hertzian` contacts.
-- `friction_coefficient = 0.5` **(default)** — Coulomb friction coefficient $\mu$; the elastic tangential force is capped at
+- `coefficient_friction = 0.5` **(default)** — Coulomb friction coefficient $\mu$; the elastic tangential force is capped at
 
 $$\lvert k_t\,\xi_t\rvert \le \mu\,f_n$$
 
 [Somfai2005] "prepared with friction coefficient µ = 0.5 and Poisson ratio ν = 0". A common value; production runs should set this.
 
-- `poisson_ratio = 0.0` **(default)** — material Poisson ratio $\nu$ of the particles, controlling the tangential-to-normal stiffness ratio,
+- `ratio_poisson = 0.0` **(default)** — material Poisson ratio $\nu$ of the particles, controlling the tangential-to-normal stiffness ratio,
 
 $$\eta = \frac{2(1-\nu)}{2-\nu}, \qquad k_t(\delta) = \eta\,k_n(\delta)$$
 
@@ -133,12 +133,12 @@ normal force,
 $$\lvert k_t\,\xi_t\rvert \le \mu\,f_n.$$
 
 When the cap is reached the contact slides and carries exactly $\mu f_n$
-(`coulomb_limit = :elastic`, [§8](Damping)). Equivalently the contact force must
+(`limit_coulomb = :elastic`, [§8](Damping)). Equivalently the contact force must
 stay inside the friction cone of half-angle $\arctan\mu$ about the normal, which is the
 geometry behind the rattler cone test ([§9](Rattler-rules)).
 
 **CundallStrack.** $k_t = s\,k_n$, a fixed multiple of the normal stiffness, with
-$s$ = `stiffness_ratio`.
+$s$ = `ratio_stiffness`.
 
 **Mindlin.** For Hertzian contacts ($f_n = k\,\delta^{3/2}$, so
 $k_n(\delta) = \tfrac32 k\,\delta^{1/2}$) the tangential stiffness follows the normal
@@ -183,7 +183,7 @@ Equal normal and tangential frequencies, $k_t/M_t = k_n/M_n$, require
 
 $$\frac{k_t}{k_n} = \frac{M_t}{M_n} = \frac{1}{1 + mR^2/I} = \begin{cases} 1/(1+2) = 1/3 & \text{disks},\\ 1/(1 + 5/2) = 2/7 & \text{spheres}.\end{cases}$$
 
-This is the design doc's `stiffness_ratio = :matched`. By the result above it matches
+This is the design doc's `ratio_stiffness = :matched`. By the result above it matches
 the frequencies at every contact between uniform particles of one shape, not only for
 two equal particles. Checked numerically: for the full two-particle problem (positions
 and rotations, 6 degrees of freedom for disks, 12 for spheres) with equal and with
@@ -238,7 +238,7 @@ where $\mathbf K_n$ and $\mathbf K_t$ are the normal-spring and tangential-sprin
 of the unstressed stiffness matrix $\mathbf K_0$ (both positive semidefinite). The
 linearized motion is $\ddot{\mathbf x} + \boldsymbol\Gamma\dot{\mathbf x} + \mathbf K_0\mathbf x = 0$.
 
-**Matched.** With `stiffness_ratio = :matched` and `tangential_mass = :with_rotation`,
+**Matched.** With `ratio_stiffness = :matched` and `mass_tangential = :with_rotation`,
 $\omega_t = \omega_n$, so $b_t = b$ and $\boldsymbol\Gamma = b\,\mathbf K_0$ exactly. Then
 $\boldsymbol\Gamma$ and $\mathbf K_0$ share their eigenvectors $|v_\ell\rangle$, and each
 mode obeys its own equation
@@ -287,17 +287,17 @@ $\lambda^2 + b\,\omega_\ell^2\lambda + \omega_\ell^2 = 0$ to $1.6\times10^{-14}$
 ### CundallStrack
 
 ```julia
-pack(                                                                                 # run the packing
-    friction = CundallStrack(friction_coefficient = 0.5, stiffness_ratio = :matched   # CundallStrack with its defaults
-))                                                                                    # end of the CundallStrack and pack calls
+pack(                                                                                       # run the packing
+    friction_model = CundallStrack(coefficient_friction = 0.5, ratio_stiffness = :matched   # CundallStrack with its defaults
+))                                                                                          # end of the CundallStrack and pack calls
 ```
 
 **Decision.** The option's defaults: a linear tangential spring with Coulomb slip.
 Works with `Hookean` or `Hertzian` contacts.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `friction = CundallStrack(...)` — linear tangential spring with Coulomb slip ([CundallStrack](#cundallstrackfriction_coefficient--)).
-- `friction_coefficient = 0.5`, `stiffness_ratio = :matched` — the defaults of `CundallStrack` ([friction coefficient](#friction-coefficient), [stiffness ratio](#stiffness-ratio)).
+- `friction_model = CundallStrack(...)` — linear tangential spring with Coulomb slip ([CundallStrack](#cundallstrackcoefficient_friction--)).
+- `coefficient_friction = 0.5`, `ratio_stiffness = :matched` — the defaults of `CundallStrack` ([friction coefficient](#friction-coefficient), [stiffness ratio](#stiffness-ratio)).
 - The "Hookean spring-dashpot-slider interaction potential (Cundall and Strack, 1979)" of [Santos2024].
   - [Silbert2001] describe their contact model as "developed earlier by Cundall and Strack [28]" and keep a tangential spring stretched by the sliding motion, truncated at the Coulomb limit (model above).
 - With `Hookean` contacts the tangential stiffness is constant, like the normal one, so
@@ -307,19 +307,19 @@ Works with `Hookean` or `Hertzian` contacts.
 ### Mindlin
 
 ```julia
-pack(                                                                       # run the packing
-    contact = Hertzian(stiffness = 1.0                                      # Hertzian contacts, which Mindlin requires
-),                                                                          # end of Hertzian call
-     friction = Mindlin(friction_coefficient = 0.5, poisson_ratio = 0.0))   # Mindlin with its defaults; ends the pack call
+pack(                                                                             # run the packing
+    law_contact = Hertzian(stiffness = 1.0                                        # Hertzian contacts, which Mindlin requires
+),                                                                                # end of Hertzian call
+     friction_model = Mindlin(coefficient_friction = 0.5, ratio_poisson = 0.0))   # Mindlin with its defaults; ends the pack call
 ```
 
 **Decision.** The option's defaults: the Hertz-Mindlin tangential force, whose
 stiffness grows with the overlap. Needs `Hertzian` contacts.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `contact = Hertzian(stiffness = 1.0)` — the Hertzian contact law that `Mindlin` requires ([Hertzian contacts](Default-packing#hertzian-contacts)).
-- `friction = Mindlin(...)` — Hertz-Mindlin tangential force ([Mindlin](#mindlinfriction_coefficient--)).
-- `friction_coefficient = 0.5`, `poisson_ratio = 0.0` — the defaults of `Mindlin` ([friction coefficient](#friction-coefficient), [Poisson ratio](#poisson-ratio)).
+- `law_contact = Hertzian(stiffness = 1.0)` — the Hertzian contact law that `Mindlin` requires ([Hertzian contacts](Default-packing#hertzian-contacts)).
+- `friction_model = Mindlin(...)` — Hertz-Mindlin tangential force ([Mindlin](#mindlincoefficient_friction--)).
+- `coefficient_friction = 0.5`, `ratio_poisson = 0.0` — the defaults of `Mindlin` ([friction coefficient](#friction-coefficient), [Poisson ratio](#poisson-ratio)).
 - The Leiden frictional packings use it: [Somfai2005] "The standard approach is to
   consider changes in the tangential force with Mindlin’s approximation [51]", their
   Eq. (A2) ([derivation](#the-mindlin-stiffness-ratio)); [Henkes2010] use
@@ -334,19 +334,19 @@ stiffness grows with the overlap. Needs `Hertzian` contacts.
 ### Friction coefficient
 
 ```julia
-pack(                                                     # run the packing
-    friction = CundallStrack(friction_coefficient = 0.5   # Coulomb friction coefficient mu = 0.5
-))                                                        # end of the CundallStrack and pack calls
+pack(                                                           # run the packing
+    friction_model = CundallStrack(coefficient_friction = 0.5   # Coulomb friction coefficient mu = 0.5
+))                                                              # end of the CundallStrack and pack calls
 ```
 
 **Decision.** The Coulomb friction coefficient $\mu$ is 0.5 in both models.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `friction = CundallStrack(friction_coefficient = 0.5)` — Coulomb friction coefficient $\mu = 0.5$, the same in `Mindlin` ([CundallStrack](#cundallstrackfriction_coefficient--), [Mindlin](#mindlinfriction_coefficient--)).
+- `friction_model = CundallStrack(coefficient_friction = 0.5)` — Coulomb friction coefficient $\mu = 0.5$, the same in `Mindlin` ([CundallStrack](#cundallstrackcoefficient_friction--), [Mindlin](#mindlincoefficient_friction--)).
 - [Somfai2005] packings are "prepared with friction coefficient µ = 0.5 and Poisson ratio ν = 0"; [Silbert2001] use "friction coefficient µ = 0.50".
   - It is a common value, not a material constant.
   - Frictional studies usually vary $\mu$: [Henkes2010] cover $\mu$ from $10^{-3}$ to $10^{3}$, and [Agnolin2007] use "a moderate, plausible value µ = 0.3".
-  - Production runs should set `friction_coefficient`.
+  - Production runs should set `coefficient_friction`.
 - At $\mu = 0.5$ the friction angle is $\arctan 0.5 = 26.57°$, so a two-contact
   particle can carry load only if its two contact directions are at least
   $126.87°$ apart ([§9](Rattler-rules), our computation).
@@ -354,9 +354,9 @@ pack(                                                     # run the packing
 ### Stiffness ratio
 
 ```julia
-pack(                                                     # run the packing
-    friction = CundallStrack(stiffness_ratio = :matched   # tangential/normal stiffness matched to equal vibration speeds
-))                                                        # end of the CundallStrack and pack calls
+pack(                                                           # run the packing
+    friction_model = CundallStrack(ratio_stiffness = :matched   # tangential/normal stiffness matched to equal vibration speeds
+))                                                              # end of the CundallStrack and pack calls
 ```
 
 **Decision.** The tangential over the normal stiffness is
@@ -368,14 +368,14 @@ the normal one. That is 1/3 for disks and 2/7 for spheres
 ([derivation](#the-matched-stiffness-ratio)).
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `friction = CundallStrack(stiffness_ratio = :matched)` — tangential over normal stiffness matched so both vibrate equally fast ([CundallStrack](#cundallstrackfriction_coefficient--)).
+- `friction_model = CundallStrack(ratio_stiffness = :matched)` — tangential over normal stiffness matched so both vibrate equally fast ([CundallStrack](#cundallstrackcoefficient_friction--)).
 - [Silbert2001] use $k_t/k_n = 2/7$ for spheres for this reason: "For ease in our simulations, we use a value kt/kn=2/7, which makes the period of normal and shear contact oscillations equal to each other for Model L [38]."
   - LAMMPS uses the same value when $K_t$ is not given: [LAMMPSgran] "If a NULL is used for $K_t$, then a default value is used where $K_t = 2/7 K_n$."
   - Applying the same rule to disks is a **SoftPack choice**.
 - The tangential direction then does not shorten the time step
   ([§12](Time-step)), and the default damping ratio ([§8](Damping)) gives
   both directions the same decay time.
-- With equal damping ratios and `tangential_mass = :with_rotation` ([§8](Damping)), it makes contact damping exactly proportional to the unstressed stiffness, $\boldsymbol\Gamma = b\,\mathbf K_0$, and every underdamped mode decays at $b\,\omega_\ell^2/2$; any other ratio mixes the modes ([derivation](#proportional-damping-and-first-order-mode-mixing)).
+- With equal damping ratios and `mass_tangential = :with_rotation` ([§8](Damping)), it makes contact damping exactly proportional to the unstressed stiffness, $\boldsymbol\Gamma = b\,\mathbf K_0$, and every underdamped mode decays at $b\,\omega_\ell^2/2$; any other ratio mixes the modes ([derivation](#proportional-damping-and-first-order-mode-mixing)).
   - **SoftPack note** (the design doc's derivation).
 - The value matters little for flows: [Silbert2001] "However, the contact dynamics are not very sensitive to the precise value of this ratio."
   - Any number can be given instead.
@@ -383,16 +383,16 @@ the normal one. That is 1/3 for disks and 2/7 for spheres
 ### Poisson ratio
 
 ```julia
-pack(                                         # run the packing
-    contact = Hertzian(                       # Hertzian contacts, which Mindlin requires
-), friction = Mindlin(poisson_ratio = 0.0))   # closes Hertzian; Mindlin with Poisson ratio 0; ends the pack call
+pack(                                               # run the packing
+    law_contact = Hertzian(                         # Hertzian contacts, which Mindlin requires
+), friction_model = Mindlin(ratio_poisson = 0.0))   # closes Hertzian; Mindlin with Poisson ratio 0; ends the pack call
 ```
 
 **Decision.** The particle material's Poisson ratio $\nu$ is 0 in `Mindlin`.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `contact = Hertzian()` — the Hertzian contact law that `Mindlin` requires ([Hertzian contacts](Default-packing#hertzian-contacts)).
-- `friction = Mindlin(poisson_ratio = 0.0)` — Poisson ratio 0 ([Mindlin](#mindlinfriction_coefficient--), [Poisson ratio](#poisson-ratio)).
+- `law_contact = Hertzian()` — the Hertzian contact law that `Mindlin` requires ([Hertzian contacts](Default-packing#hertzian-contacts)).
+- `friction_model = Mindlin(ratio_poisson = 0.0)` — Poisson ratio 0 ([Mindlin](#mindlincoefficient_friction--), [Poisson ratio](#poisson-ratio)).
 - The Leiden choice.
   - [Shundyak2007] "The Poisson ratio of the grains is taken to be zero"; [Somfai2005] same (quote above).
   - With $\nu = 0$ the two stiffnesses are equal: [Somfai2005] "for ν = 0, the value we use in most of the simulations, the two effective stiffnesses dFt/dt and dFn/dn are equal", which they continue: "so for vibrations neither the radial nor the frictional part of the contact will dominate the other."
@@ -408,27 +408,27 @@ pack(                                         # run the packing
 ### Frictionless (the default)
 
 ```julia
-pack(                    # run the packing
-    friction = nothing   # frictionless contacts
-)                        # end of pack call
+pack(                          # run the packing
+    friction_model = nothing   # frictionless contacts
+)                              # end of pack call
 ```
 
 **Option.** No tangential force and no contact history; particles still rotate freely
 but no force can spin them. This is the `pack()` default ([§2](Default-packing)).
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `friction = nothing` — frictionless contacts ([friction = nothing](#friction--nothing)).
+- `friction_model = nothing` — frictionless contacts ([friction = nothing](#friction_model--nothing)).
 
 ### Another stiffness ratio
 
 ```julia
-pack(                                                # run the packing
-    friction = CundallStrack(stiffness_ratio = 1.0   # tangential stiffness equal to the normal stiffness
-))                                                   # end of the CundallStrack and pack calls
+pack(                                                      # run the packing
+    friction_model = CundallStrack(ratio_stiffness = 1.0   # tangential stiffness equal to the normal stiffness
+))                                                         # end of the CundallStrack and pack calls
 ```
 
 **Option.** Any fixed $k_t/k_n$. What it changes: $\omega_t/\omega_n = \sqrt{3s}$ for
-disks and $\sqrt{3.5s}$ for spheres ($s$ = `stiffness_ratio`), the time step follows
+disks and $\sqrt{3.5s}$ for spheres ($s$ = `ratio_stiffness`), the time step follows
 the faster direction, and contact damping is no longer proportional to the stiffness.
 
 | Value | Used by | $\omega_t/\omega_n$, disks | $\omega_t/\omega_n$, spheres |
@@ -439,25 +439,25 @@ the faster direction, and contact damping is no longer proportional to the stiff
 
 [Santos2024] set "The normal (n) and tangential (s) particle spring (k) and damping (γ)
 parameters are set equal to each other" (quote in [§8](Damping)). To reproduce
-their contacts, use `stiffness_ratio = 1.0`.
+their contacts, use `ratio_stiffness = 1.0`.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `friction = CundallStrack(stiffness_ratio = 1.0)` — tangential stiffness equal to the normal stiffness ([stiffness ratio](#stiffness-ratio)).
+- `friction_model = CundallStrack(ratio_stiffness = 1.0)` — tangential stiffness equal to the normal stiffness ([stiffness ratio](#stiffness-ratio)).
 
 ### Another Poisson ratio
 
 ```julia
-pack(                                         # run the packing
-    contact = Hertzian(                       # Hertzian contacts, which Mindlin requires
-), friction = Mindlin(poisson_ratio = 0.3))   # closes Hertzian; Mindlin with Poisson ratio 0.3; ends the pack call
+pack(                                               # run the packing
+    law_contact = Hertzian(                         # Hertzian contacts, which Mindlin requires
+), friction_model = Mindlin(ratio_poisson = 0.3))   # closes Hertzian; Mindlin with Poisson ratio 0.3; ends the pack call
 ```
 
 **Option.** Lowers $k_t/k_n$ to $\eta = 1 - \nu/(2-\nu)$ (our reading, see Model). For
 $\nu = 0.3$: $\eta = 0.824$, $\omega_t/\omega_n = 1.572$ (disks), 1.698 (spheres).
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `contact = Hertzian()` — the Hertzian contact law that `Mindlin` requires ([Hertzian contacts](Default-packing#hertzian-contacts)).
-- `friction = Mindlin(poisson_ratio = 0.3)` — Poisson ratio 0.3 ([Mindlin](#mindlinfriction_coefficient--), [Poisson ratio](#poisson-ratio)).
+- `law_contact = Hertzian()` — the Hertzian contact law that `Mindlin` requires ([Hertzian contacts](Default-packing#hertzian-contacts)).
+- `friction_model = Mindlin(ratio_poisson = 0.3)` — Poisson ratio 0.3 ([Mindlin](#mindlincoefficient_friction--), [Poisson ratio](#poisson-ratio)).
 
 ## Worked numbers
 
@@ -465,9 +465,9 @@ $\nu = 0.3$: $\eta = 0.824$, $\omega_t/\omega_n = 1.572$ (disks), 1.698 (spheres
 |---|---|---|---|---|---|
 | `CundallStrack()`, disks | 1/3 | 1/3 | 1 | 1/3 | 1 |
 | `CundallStrack()`, spheres | 2/7 | 2/7 | 1 | 2/7 | 1 |
-| `Mindlin(poisson_ratio = 0.0)`, disks | 1 | 1/3 | 1.732 | 0.577 | 0.577 |
-| `Mindlin(poisson_ratio = 0.0)`, spheres | 1 | 2/7 | 1.871 | 0.535 | 0.535 |
-| `Mindlin(poisson_ratio = 0.3)`, disks | 0.824 | 1/3 | 1.572 | 0.524 | 0.636 |
+| `Mindlin(ratio_poisson = 0.0)`, disks | 1 | 1/3 | 1.732 | 0.577 | 0.577 |
+| `Mindlin(ratio_poisson = 0.0)`, spheres | 1 | 2/7 | 1.871 | 0.535 | 0.535 |
+| `Mindlin(ratio_poisson = 0.3)`, disks | 0.824 | 1/3 | 1.572 | 0.524 | 0.636 |
 
 $\gamma_t/\gamma_n = \sqrt{k_t M_t/(k_n M_n)}$ and
 $b_t/b = (\gamma_t/k_t)/(\gamma_n/k_n) = \omega_n/\omega_t$ (computed).
@@ -488,7 +488,7 @@ $\arctan 0.5 = 26.565°$, $\theta_\text{min} = 126.870°$ ([§9](Rattler-rules))
 
 ## Related pages
 
-- [8. Damping](Damping): tangential dashpot, `tangential_mass`, `coulomb_limit`.
+- [8. Damping](Damping): tangential dashpot, `mass_tangential`, `limit_coulomb`.
 - [9. Rattler rules](Rattler-rules): the friction cone and two-contact particles.
 - [12. Time step](Time-step): the tangential frequency in the time step.
 - [2. Default packing](Default-packing): `Hookean` and `Hertzian` contact laws.

@@ -116,8 +116,8 @@ different physics, under the two laws. **SoftPack note.**
 | Symbol | Meaning | Units |
 |---|---|---|
 | $\mathbf F_i$, $\mathbf T_i$ | net force and net torque on particle $i$ | $k\,d$, $k\,d^2$ |
-| $\epsilon_F$ | force (and torque) tolerance, `tolerance` | – |
-| $\epsilon_P$ | pressure tolerance, `pressure_tolerance` | – |
+| $\epsilon_F$ | force (and torque) tolerance, `tolerance_force` | – |
+| $\epsilon_P$ | pressure tolerance, `tolerance_pressure` | – |
 | $\epsilon_K$ | kinetic-energy tolerance (option) | – |
 | $E_i^\text{kin}$ | kinetic energy of particle $i$ | $k\,d^2$ |
 

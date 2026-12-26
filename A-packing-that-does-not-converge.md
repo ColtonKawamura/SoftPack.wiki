@@ -6,7 +6,7 @@ Status: pre-release (`0.1.0-DEV`); the engine in `src/` implements the settings 
 ## Summary
 
 A run can end in three ways: it converges, it stops inside the compression protocol
-(`steps_max`, FIRE's `uphill_max`, a trial at packing fraction 1 that cannot shrink, a
+(`steps_number_max`, FIRE's `uphill_steps_number_max`, a trial at packing fraction 1 that cannot shrink, a
 strain step below $10^{-14}$, or a pressure that leaves the band after the drag phase), or
 something outside `pack()` stops it (a cluster time limit, a crash).
 `pack()` never throws away an unfinished packing and never saves it silently. By
@@ -83,7 +83,7 @@ pack(                                # run the packing
 - `restart_packing = "packing.h5"` — load the full state saved by `write_packing` (converged or not) and continue from the step where the run stopped.
   - On the same machine and versions the continuation is bit-for-bit exact ([Exact continuation](#exact-continuation-is-a-property-of-the-map)).
   - **SoftPack choice**: SoftPack stores everything needed for an exact restart ([§11](Outputs)); LAMMPS does not.
-  - On a restart only run-control settings may change (`steps_max`, `failure_action`, `convergence`, `restart_file`, `snapshots`, `movie`); any other keyword raises an error.
+  - On a restart only run-control settings may change (`steps_number_max`, `failure_action`, `convergence_criteria`, `restart_file`, `snapshots`, `movie`); any other keyword raises an error.
 
 ---
 
@@ -150,10 +150,10 @@ pack(                             # run the packing
 | Outcome | When | What `pack()` does | Restart file (if `restart_file` is set) |
 |---|---|---|---|
 | running | every step | integrates; saves the state when `every` is due | rewritten at each save (temporary file, then renamed over `path`) |
-| converged | the `convergence` option of [§5](Convergence-criterion) holds and the pressure is in the band | returns the packing with `converged = true` | written at the stop |
-| not converged: step budget | `steps_max` steps done in this call | `:warn`: warning, returns `converged = false`; `:error`: throws | written at the stop |
-| not converged: FIRE uphill limit | more than `uphill_max = 2000` consecutive uphill FIRE steps ([§14](FIRE-settings)) | as for the step budget | written at the stop |
-| not converged: target out of reach | the trial would reach packing fraction 1, the strain step falls below $10^{-14}$, or the pressure leaves the band after the drag phase | as for the step budget; `stop_reason` names it (`:packing_fraction_max`, `:strain_step_min` or `:pressure_left_band`) | written at the stop |
+| converged | the `convergence_criteria` option of [§5](Convergence-criterion) holds and the pressure is in the band | returns the packing with `converged = true` | written at the stop |
+| not converged: step budget | `steps_number_max` steps done in this call | `:warn`: warning, returns `converged = false`; `:error`: throws | written at the stop |
+| not converged: FIRE uphill limit | more than `uphill_steps_number_max = 2000` consecutive uphill FIRE steps ([§14](FIRE-settings)) | as for the step budget | written at the stop |
+| not converged: target out of reach | the trial would reach packing fraction 1, the strain step falls below $10^{-14}$, or the pressure leaves the band after the drag phase | as for the step budget; `stop_reason` names it (`:fraction_packing_max`, `:strain_step_min` or `:pressure_left_band`) | written at the stop |
 | stopped from outside | time limit, crash, killed process | nothing is returned | the last complete periodic save |
 
 The same as pseudocode. The checks run in this order: the step, then the test of
@@ -167,9 +167,9 @@ status = (restart_packing !== nothing && converged(state)) ? :converged : :runni
 while status == :running
     state, uphill_limit = step(state)               # FIRE or DampedDynamics, §7
     steps_this_call += 1
-    if uphill_limit                      status = :uphill_max      # FIRE only, §14
-    elseif converged(state)              status = :converged       # §5: the option holds and the pressure is in the band
-    elseif steps_this_call == steps_max  status = :steps_max       # §5
+    if uphill_limit                             status = :uphill_steps_number_max  # FIRE only, §14
+    elseif converged(state)                     status = :converged         # §5: the option holds and the pressure is in the band
+    elseif steps_this_call == steps_number_max  status = :steps_number_max  # §5
     end
     if restart_file !== nothing && save_due(restart_file, state)   # steps or wall clock
         save_atomic(restart_file.path, state)       # read-only: must not change state
@@ -203,7 +203,7 @@ read by $\Phi$ is:
 | contact history $\xi_c$, with the list of open contacts | with friction | with friction | the tangential force is $-k_t\xi_c$ ([derivation](#contact-history)) |
 | which contacts are sliding | if a dashpot is switched by it | with friction and tangential dashpots | the tangential dashpot is off while the flag is set ([§8](Damping)); it is stored with $\xi_c$ ([§7](Algorithms-and-combinations#the-tangential-spring-and-the-coulomb-limit)) |
 | $\Delta t$, $\alpha$, $N_+$, $N_-$ | yes | – ($\Delta t$ fixed, from settings) | FIRE's next step depends on them ([derivation](#fires-internal-state)) |
-| step count $n$ | yes (`delay_initial` tests $n < N_\text{delay}$) | yes (records, output intervals) | [derivation](#fires-internal-state) |
+| step count $n$ | yes (`use_initial_delay` tests $n < N_\text{delay}$) | yes (records, output intervals) | [derivation](#fires-internal-state) |
 | box and boundary; compression-protocol state: accepted state, strain step $\epsilon$, counts of accepted and rejected steps, whether drag is on | yes | yes | the next compression step starts from the accepted state ([§2](Default-packing#isotropic-compression)) |
 | RNG state | if random numbers are drawn after the start | same | [derivation](#random-numbers) |
 | order of the force sums (contact or neighbor list) | yes | yes | floating-point sums depend on order ([derivation](#summation-order)) |
@@ -308,7 +308,7 @@ $\mathbf F$:
   0.25 on an uphill step;
 - $N_+$: the step may grow only if $N_+ > N_\text{delay} = 20$;
 - $N_-$: the run stops when $N_- > 2000$;
-- the step count $n$: with `delay_initial`, an uphill step with $n < N_\text{delay}$
+- the step count $n$: with `use_initial_delay`, an uphill step with $n < N_\text{delay}$
   neither shrinks $\Delta t$ nor resets $\alpha$.
 
 None of these is a function of the configuration, so a restart that resets them to their
@@ -370,7 +370,7 @@ Retrying with other seeds is the caller's job.
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `failure_action = :warn` — warn and return the packing with `converged = false` ([failure_action = :warn](#failure_action--warn)).
 - **SoftPack choice**: let the caller see and count failures.
-  - Replacing failures conditions an ensemble on convergence: if seeds that fail within `steps_max` are silently replaced, the ensemble is drawn from the packings that converge fast enough, and any property correlated with slow convergence (low pressure, soft modes, large systems, [§5](Convergence-criterion)) is biased.
+  - Replacing failures conditions an ensemble on convergence: if seeds that fail within `steps_number_max` are silently replaced, the ensemble is drawn from the packings that converge fast enough, and any property correlated with slow convergence (low pressure, soft modes, large systems, [§5](Convergence-criterion)) is biased.
   - Returning the flag keeps the failure rate visible.
 - The packing is returned, not discarded, so it can be written and continued.
 
@@ -387,7 +387,7 @@ pack(                           # run the packing
 continues the run from the step where it stopped:
 
 ```julia
-packing = pack(steps_max = 10^6)                 # run for at most 10^6 steps; returns with converged = false
+packing = pack(steps_number_max = 10^6)          # run for at most 10^6 steps; returns with converged = false
 write_packing(                                   # write the packing to disk
     "packing.h5",                                # output path; HDF5 file
     packing                                      # the Packing to write, with its full state
@@ -397,7 +397,7 @@ packing = pack(restart_packing = "packing.h5")   # continue where it stopped
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `restart_packing = nothing` — the default: start a fresh run ([restart_packing = nothing](#restart_packing--nothing)).
-- `packing = pack(steps_max = 10^6)` — a run that reaches the step cap returns with `converged = false`.
+- `packing = pack(steps_number_max = 10^6)` — a run that reaches the step cap returns with `converged = false`.
 - `write_packing("packing.h5", packing)` — save the packing and its full state ([§11](Outputs)).
 - `pack(restart_packing = "packing.h5")` — continue from that file ([restart_packing = path](#restart_packing--path)).
 - Precedent: LAMMPS restart files.
@@ -408,7 +408,9 @@ packing = pack(restart_packing = "packing.h5")   # continue where it stopped
   - [LAMMPSreadrestart] "Restart files are saved in binary format to enable exact restarts, meaning that the trajectories of a restarted run will precisely match those produced by the original run had it continued on."
   - Velocities are stored, and for the lagged velocity Verlet the forces and torques of the last evaluation too, because of the granular-pair-style caveat quoted [above](#the-half-step-velocity). **SoftPack choice.**
   - The file records the `DampedDynamics` integrator, and a restart that asks for a different one is refused ([§8](Damping)). **SoftPack choice.**
-- On a different SoftPack or Julia version the restart runs but warns that it may not be
+- The file carries a format tag, and a file with any other tag is refused: a restart file from before the
+  names changed is read with the version that wrote it. **SoftPack choice.**
+- On a different SoftPack or Julia version with the same tag the restart runs but warns that it may not be
   exact, as LAMMPS does: [LAMMPSreadrestart] "Several things can prevent exact restarts
   due to round-off effects, in which case the trajectories in the 2 runs will slowly
   diverge."
@@ -453,29 +455,29 @@ though nothing is returned. The write happens before the error is thrown, and wi
 ```julia
 pack(                                 # run the packing
     restart_packing = "packing.h5",   # continue from the saved state
-    steps_max = 2 * 10^7              # step budget for this call
+    steps_number_max = 2 * 10^7       # step budget for this call
 )                                     # end of pack call
 ```
 
 **Option.** Continue from the stored state. Converged packings can be restarted too,
-for example with a tighter `convergence` tolerance.
+for example with a tighter `convergence_criteria` tolerance.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `restart_packing = "packing.h5"` — continue from the stored state ([restart_packing = path](#restart_packing--path)).
-- `steps_max = 2 * 10^7` — the step budget for this call ([steps_max](Convergence-criterion#steps_max)).
+- `steps_number_max = 2 * 10^7` — the step budget for this call ([steps_number_max](Convergence-criterion#steps_number_max)).
 
 #### Settings that may change on a restart
 
-Only run-control settings may change: `steps_max` (a new budget of that many steps
+Only run-control settings may change: `steps_number_max` (a new budget of that many steps
 counted from the step the restart stopped at, never a cap on the whole run),
-`failure_action`, `convergence`, `restart_file`, `snapshots` and `movie`. Any
+`failure_action`, `convergence_criteria`, `restart_file`, `snapshots` and `movie`. Any
 other keyword raises an error, because it would change the protocol halfway through and
-the packing would match neither setting. An omitted `steps_max` keeps the value stored in
+the packing would match neither setting. An omitted `steps_number_max` keeps the value stored in
 the file, which is still a fresh budget counted from the resume step. **SoftPack choice.**
 
 These settings decide when to stop and what to record; none of them enters $\Phi$. So a
-restart with a new `steps_max` or `snapshots` still follows the unbroken trajectory, and
-a new `convergence` only moves the stopping step along the same trajectory. One
+restart with a new `steps_number_max` or `snapshots` still follows the unbroken trajectory, and
+a new `convergence_criteria` only moves the stopping step along the same trajectory. One
 exception: `RestartTest()` zeroes the velocities ([§5](Convergence-criterion)), so
 it does change the trajectory, and a restart in the middle of its watch needs the
 test's own state. **SoftPack note.**
@@ -515,7 +517,7 @@ The design doc's example for a cluster job with a time limit:
 ```julia
 # job 1: stopped by the time limit
 pack(                                                         # job 1: run the packing
-    particles_count = 10^5,                                   # 10^5 particles
+    particles_number = 10^5,                                  # 10^5 particles
     restart_file = RestartFile("restart.h5"; every = Hour(1   # save to restart.h5 every hour of wall-clock time
 )))                                                           # end of the Hour, RestartFile and pack calls
 # job 2: continues from the last save
@@ -536,7 +538,7 @@ measured SoftPack speed), a 24-hour limit and saves taking seconds:
 Total 52 hours of computing for 50 hours of progress. Without `restart_file`, job 1 would
 have lost all 24 hours. Exact continuation means job 3 returns the same packing as one
 uninterrupted 50-hour run, even though jobs 2 and 3 started from saves an hour older
-than the kills. Each restart gets a fresh `steps_max` budget counted from the restart,
+than the kills. Each restart gets a fresh `steps_number_max` budget counted from the restart,
 so a chain can run more than $10^7$ steps in total. **SoftPack note** (arithmetic on the
 design doc's rules).
 
@@ -599,7 +601,7 @@ $\gamma_t = 0.98\times2\sqrt{k_t\,M_t} = 0.462$ ($M_t = 1/6$) ([§8](Damping)).
 
 ## Open questions
 
-- - The design doc's list of stored state does not name the RNG state (needed if anything random happens after step 0), the order of the contact and neighbor lists (needed for bitwise sums), the internal state of `RestartTest()`, or whether `drag = StokesDrag(during = :compression)` has already switched off.
+- - The design doc's list of stored state does not name the RNG state (needed if anything random happens after step 0), the order of the contact and neighbor lists (needed for bitwise sums), the internal state of `RestartTest()`, or whether `drag_model = StokesDrag(active_during = :compression)` has already switched off.
   - Each is needed for exact continuation in the case named.
 - Whether a restart of the centered velocity Verlet or the semi-implicit Euler is bitwise in frictional runs is not tested, because the probe used the lagged form.
   - Their forces are recomputed from the stored state, which includes the sliding flags ([§7](Algorithms-and-combinations#the-tangential-spring-and-the-coulomb-limit)).
@@ -607,11 +609,11 @@ $\gamma_t = 0.98\times2\sqrt{k_t\,M_t} = 0.462$ ($M_t = 1/6$) ([§8](Damping)).
   killed; the design doc relies on periodic saves only.
 - Whether `every` in steps counts from the start of the packing or of the call, and
   whether a wall-clock `every` restarts its clock in each job.
-- How the file lists wall contacts in the contact history is not designed; with `Walls(friction = true)` each carries a tangential spring ([§2](Default-packing#walls)).
+- How the file lists wall contacts in the contact history is not designed; with `Walls(has_friction = true)` each carries a tangential spring ([§2](Default-packing#walls)).
 
 ## Related pages
 
-- [§5 Convergence criterion](Convergence-criterion): the test, `steps_max`.
+- [§5 Convergence criterion](Convergence-criterion): the test, `steps_number_max`.
 - [§7 Algorithms and combinations](Algorithms-and-combinations): why frictional
   packings depend on the path.
 - [§8 Damping](Damping): dashpots, the velocity-dependent forces behind the
@@ -620,7 +622,7 @@ $\gamma_t = 0.98\times2\sqrt{k_t\,M_t} = 0.462$ ($M_t = 1/6$) ([§8](Damping)).
 - [§11 Outputs](Outputs): what a file holds.
 - [§12 Time step](Time-step): $\Delta t$ and the integrators.
 - [§13 Friction models](Friction-models): the contact history $\xi$.
-- [§14 FIRE settings](FIRE-settings): FIRE's state and `uphill_max`.
+- [§14 FIRE settings](FIRE-settings): FIRE's state and `uphill_steps_number_max`.
 - [Notation](Notation), [References](References).
 
 ## References

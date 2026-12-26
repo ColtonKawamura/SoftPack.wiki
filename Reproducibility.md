@@ -41,7 +41,7 @@ pack(           # run the packing
 - The diameters, when they are drawn from `particles_size_distribution` ([§3](Particle-size-distribution-and-length-unit)).
   - With `particles_diameters` given, or `Monodisperse`, no diameter is random.
 - The positions of the initial state, drawn by random sequential addition ([§2](Default-packing#dilute-start)).
-  - A trial position takes one number per axis, in the order $x$, $y$, $z$, drawn with `rand(rng)`.
+  - A trial position takes one number per axis, in the order $x$, $y$, $z$, drawn with `rand(random_number_generator)`.
 
 All of them come from one generator created from `seed`. The draws come in this order:
 the diameters, then the position trials, and nothing after the initial state is random.

@@ -10,12 +10,12 @@ A rattler is a particle that carries no load in the finished packing. [Agnolin20
 remain, therefore, free to “rattle” within the cage formed by their force-carrying,
 rigidly fixed neighbors." The rest of the packing, the force-carrying network, is the
 backbone. A rattler rule decides which particles are rattlers. `pack()` removes them
-by default with `ContactCount(cone_test = true)`: it repeatedly removes every particle
+by default with `ContactCount(use_cone_test = true)`: it repeatedly removes every particle
 with fewer than $D + 1$ contacts without friction ($D$ the dimension), or fewer than 2
 with friction. The cone test also removes a two-contact particle whose friction cones
 cannot hold it. Three other rules are built in (`TwoContact`, `ForceFloor`,
-`Unresolved`), `rattlers = nothing` keeps every particle, and any function of the
-contact network can be given instead. `find_rattlers(packing, rule)` applies a rule to
+`Unresolved`), `rattlers_criteria = nothing` keeps every particle, and any function of the
+contact network can be given instead. `find_rattlers(packing, rattlers_criteria)` applies a rule to
 a finished packing, which works because every output keeps the full state from before
 the removal ([§11](Outputs)).
 
@@ -23,101 +23,99 @@ the removal ([§11](Outputs)).
 
 ---
 
-### `ContactCount(cone_test = …)`
+### `ContactCount(use_cone_test = …)`
 
 ```julia
-pack(                          # run the packing
-    rattlers = ContactCount(   # remove particles with too few contacts (default)
-        cone_test = true,      # also remove two-contact particles whose friction cones cannot hold them (default)
-    )                          # end of ContactCount call
-)                              # end of pack call
+pack(                                   # run the packing
+    rattlers_criteria = ContactCount(   # remove particles with too few contacts (default)
+        use_cone_test = true,           # also remove two-contact particles whose friction cones cannot hold them (default)
+    )                                   # end of ContactCount call
+)                                       # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `rattlers = ContactCount(...)` **(default)** — repeatedly remove particles with fewer than $D + 1$ contacts when frictionless, or fewer than 2 when frictional ($D$ the dimension).
+- `rattlers_criteria = ContactCount(...)` **(default)** — repeatedly remove particles with fewer than $D + 1$ contacts when frictionless, or fewer than 2 when frictional ($D$ the dimension).
   - [Xiong2019] "we recursively remove rattler disks with fewer than three contacts for frictionless disks or fewer than two contacts for frictional disks."
   - For details, see [ContactCount (default)](#contactcount-default) and [Cone test](#cone-test).
-- `cone_test = true` **(default)** — also remove any two-contact particle whose friction cones cannot support it, i.e. when the angle $\theta$ between its two contact directions satisfies
+- `use_cone_test = true` **(default)** — also remove any two-contact particle whose friction cones cannot support it, i.e. when the angle $\theta$ between its two contact directions satisfies
 
 $$\theta < \pi - 2\arctan\mu,$$
 
-where $\mu$ is the friction coefficient. [Gilabert2007] "Without cohesion, the Coulomb condition restricts the angle between the directions of the 2 contacts to values between π − 2ϕ and π." **SoftPack choice**: on by default for every rule; `cone_test = false` recovers the published contact-count rule.
+where $\mu$ is the friction coefficient. [Gilabert2007] "Without cohesion, the Coulomb condition restricts the angle between the directions of the 2 contacts to values between π − 2ϕ and π." **SoftPack choice**: on by default for every rule that takes it; `use_cone_test = false` recovers the published contact-count rule.
 
 ---
 
-### `TwoContact(cone_test = …)`
+### `TwoContact()`
 
 ```julia
-pack(                        # run the packing
-    rattlers = TwoContact(   # remove particles with two or fewer contacts
-        cone_test = true,    # no effect here: the count already removes them (default)
-    )                        # end of TwoContact call
-)                            # end of pack call
+pack(                                 # run the packing
+    rattlers_criteria = TwoContact()  # remove particles with two or fewer contacts
+)                                     # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `rattlers = TwoContact(...)` — repeatedly remove particles with two or fewer contacts, regardless of whether friction is on.
+- `rattlers_criteria = TwoContact()` — repeatedly remove particles with two or fewer contacts, regardless of whether friction is on.
   - [Ishima2023] regard particles with $Z_i \le 2$ as rattlers and "repeat these processes until the number of rattlers is converged."
   - [Shimada2026] call them "pseudo-rattlers."
-  - For details, see [TwoContact](#twocontact).
-- `cone_test = true` **(default)** — same cone test as `ContactCount`; has no effect for `TwoContact` because every two-contact particle is already removed by the count.
+  - For details, see [TwoContact](#twocontact-1).
+- It takes no `use_cone_test`, because every two-contact particle is already removed by the count.
 
 ---
 
-### `ForceFloor(floor = …, cone_test = …)`
+### `ForceFloor(floor_force = …, use_cone_test = …)`
 
 ```julia
-pack(                        # run the packing
-    rattlers = ForceFloor(   # ignore near-zero contact forces, then count contacts
-        floor     = 1e-3,    # broken-contact threshold, as a fraction of the mean force (default)
-        cone_test = true,    # same cone test as ContactCount (default)
-    )                        # end of ForceFloor call
-)                            # end of pack call
+pack(                                 # run the packing
+    rattlers_criteria = ForceFloor(   # ignore near-zero contact forces, then count contacts
+        floor_force   = 1e-3,         # broken-contact threshold, as a fraction of the mean force (default)
+        use_cone_test = true,         # same cone test as ContactCount (default)
+    )                                 # end of ForceFloor call
+)                                     # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `rattlers = ForceFloor(...)` — treat contacts with force below `floor` × $\langle f\rangle$ as broken, then remove particles with fewer than 2 remaining contacts.
+- `rattlers_criteria = ForceFloor(...)` — treat contacts with force below `floor_force` × $\langle f\rangle$ as broken, then remove particles with fewer than 2 remaining contacts.
   - [Shundyak2007] "we always take out rattlers by considering contact forces less than 10^-3 times the average force broken and removing particles, with less than two contacts."
   - Use it to reproduce the Leiden frictional packings.
   - For details, see [ForceFloor](#forcefloor).
-- `floor = 1e-3` **(default)** — fraction of the mean contact force $\langle f\rangle$ (taken over all contacts before any removal) below which a contact is treated as broken.
+- `floor_force = 1e-3` **(default)** — fraction of the mean contact force $\langle f\rangle$ (taken over all contacts before any removal) below which a contact is treated as broken.
   - [Shundyak2007] use $10^{-3}$.
-- `cone_test = true` **(default)** — same cone test as `ContactCount`.
+- `use_cone_test = true` **(default)** — same cone test as `ContactCount`.
 
 ---
 
-### `Unresolved(floor = …, cone_test = …)`
+### `Unresolved(floor_force = …, use_cone_test = …)`
 
 ```julia
-pack(                             # run the packing
-    rattlers = Unresolved(        # remove particles whose contact forces are all below the floor
-        floor     = :tolerance,   # the floor is the packing's force tolerance (default)
-        cone_test = true,         # same cone test as ContactCount (default)
-    )                             # end of Unresolved call
-)                                 # end of pack call
+pack(                                       # run the packing
+    rattlers_criteria = Unresolved(         # remove particles whose contact forces are all below the floor
+        floor_force   = :tolerance_force,   # the floor is the packing's force tolerance (default)
+        use_cone_test = true,               # same cone test as ContactCount (default)
+    )                                       # end of Unresolved call
+)                                           # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `rattlers = Unresolved(...)` — remove particles whose every contact force is below the floor.
+- `rattlers_criteria = Unresolved(...)` — remove particles whose every contact force is below the floor.
   - [Agnolin2007] "We also discard from the backbone all spheres with only forces smaller than the tolerance."
   - No iterative repeat is needed; removing a particle whose contacts are all below the floor cannot raise any neighbor's force.
   - For details, see [Unresolved](#unresolved).
-- `floor = :tolerance` **(default)** — use the packing's own force tolerance as the floor; with the default `RelativeForce(tolerance = 1e-8)` ([§5](Convergence-criterion)) this is $10^{-8}\langle f_n\rangle$.
+- `floor_force = :tolerance_force` **(default)** — use the packing's own force tolerance as the floor; with the default `RelativeForce(tolerance_force = 1e-8)` ([§5](Convergence-criterion)) this is $10^{-8}\langle f_n\rangle$.
   - **SoftPack choice**: a force below the convergence tolerance cannot be distinguished from the residual forces the stopping rule allows [Agnolin2007].
-- `cone_test = true` **(default)** — same cone test as `ContactCount`.
+- `use_cone_test = true` **(default)** — same cone test as `ContactCount`.
 
 ---
 
 ### `nothing`
 
 ```julia
-pack(                     # run the packing
-    rattlers = nothing,   # keep every particle; no rattler removal
-)                         # end of pack call
+pack(                              # run the packing
+    rattlers_criteria = nothing,   # keep every particle; no rattler removal
+)                                  # end of pack call
 ```
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `rattlers = nothing` — keep every particle; no rattler removal is performed.
+- `rattlers_criteria = nothing` — keep every particle; no rattler removal is performed.
   - Any function of the contact network that returns one true/false value per particle (true for a rattler) can also be given instead of a built-in rule.
   - For details, see [No removal and custom rules](#no-removal-and-custom-rules).
 
@@ -268,16 +266,16 @@ Pseudocode for the built-in count rules (the design doc gives no code; this show
 the rules combine):
 
 ```text
-find_rattlers(packing, rule):
+find_rattlers(packing, rattlers_criteria):
     f_mean  = mean contact force over ALL contacts            # before any removal
-    active  = contacts that the rule counts                   # ForceFloor: force >= floor * f_mean
+    active  = contacts that the rule counts                   # ForceFloor: force >= floor_force * f_mean
     rattler = false for every particle
     repeat
         z = contact numbers over active contacts whose two particles are not rattlers
                                                               # (repeat assumed for ForceFloor, see Open questions)
         new = particles i, not yet rattlers, with
                 z[i] < z_min                                   # ContactCount: D+1 or 2; TwoContact: 3
-                or (cone_test and z[i] == 2 and theta_i < pi - 2*atan(mu))
+                or (use_cone_test and z[i] == 2 and theta_i < pi - 2*atan(coefficient_friction))
         mark new as rattlers
     until new is empty
     return rattler                                            # one true/false per particle
@@ -298,16 +296,16 @@ above the floor. **SoftPack note.**
 ### ContactCount (default)
 
 ```julia
-pack(                                          # run the packing
-    rattlers = ContactCount(cone_test = true   # default rule with the cone test on
-))                                             # end of the ContactCount and pack calls
+pack(                                                       # run the packing
+    rattlers_criteria = ContactCount(use_cone_test = true   # default rule with the cone test on
+))                                                          # end of the ContactCount and pack calls
 ```
 
 **Decision.** Repeatedly remove particles with fewer than $D + 1$ contacts when
 frictionless or fewer than 2 when frictional.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `rattlers = ContactCount(cone_test = true)` — the default rule: remove particles with fewer than $D + 1$ contacts, or fewer than 2 with friction ([ContactCount](#contactcountcone_test--)).
+- `rattlers_criteria = ContactCount(use_cone_test = true)` — the default rule: remove particles with fewer than $D + 1$ contacts, or fewer than 2 with friction ([ContactCount](#contactcountuse_cone_test--)).
 - [Xiong2019] "we recursively remove rattler disks with fewer than three contacts for
   frictionless disks or fewer than two contacts for frictional disks."
 - For frictional particles, [Agnolin2007] note that "spheres with as few as two
@@ -323,18 +321,18 @@ frictionless or fewer than 2 when frictional.
 ### Cone test
 
 ```julia
-pack(                                          # run the packing
-    rattlers = ContactCount(cone_test = true   # cone test on; every rule has this setting
-))                                             # end of the ContactCount and pack calls
+pack(                                                       # run the packing
+    rattlers_criteria = ContactCount(use_cone_test = true   # cone test on; every rule has this setting
+))                                                          # end of the ContactCount and pack calls
 ```
 
-**Decision.** `cone_test = true` in every rule: a two-contact particle is removed when
+**Decision.** `use_cone_test = true` in every rule: a two-contact particle is removed when
 no forces inside its friction cones can hold it, that is when
 $\theta < \pi - 2\arctan\mu$ ([derivation](#cone-test-geometry)).
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `rattlers = ContactCount(cone_test = true)` — the cone test is on, as in every rule ([ContactCount](#contactcountcone_test--)).
-- `cone_test = true` — also remove a two-contact particle when no force inside its friction cones can hold it ([cone test geometry](#cone-test-geometry)).
+- `rattlers_criteria = ContactCount(use_cone_test = true)` — the cone test is on, as in every rule ([ContactCount](#contactcountuse_cone_test--)).
+- `use_cone_test = true` — also remove a two-contact particle when no force inside its friction cones can hold it ([cone test geometry](#cone-test-geometry)).
 - [Gilabert2007] "Without cohesion, the Coulomb condition restricts the angle between
   the directions of the 2 contacts to values between π − 2ϕ and π, where ϕ is the
   friction angle (tan ϕ = µ)."
@@ -342,7 +340,7 @@ $\theta < \pi - 2\arctan\mu$ ([derivation](#cone-test-geometry)).
   one joining the contact points be smaller than the angle of friction, for the total
   contact force to stay within the Coulomb cone."
 - On by default for every rule: **SoftPack choice** (a particle that fails it cannot carry load).
-  - `cone_test = false` gives back the published contact-count rule.
+  - `use_cone_test = false` gives back the published contact-count rule.
 - With `ContactCount` it matters only with friction: without friction, two-contact
   particles are already below the $D + 1$ minimum.
 
@@ -351,28 +349,28 @@ $\theta < \pi - 2\arctan\mu$ ([derivation](#cone-test-geometry)).
 ### TwoContact
 
 ```julia
-pack(                                        # run the packing
-    rattlers = TwoContact(cone_test = true   # remove particles with two or fewer contacts
-))                                           # end of the TwoContact and pack calls
+pack(                                  # run the packing
+    rattlers_criteria = TwoContact()   # remove particles with two or fewer contacts
+)                                      # end of pack call
 ```
 
 **Decision.** The option: repeatedly remove particles with two or fewer contacts.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `rattlers = TwoContact(cone_test = true)` — remove particles with two or fewer contacts ([TwoContact](#twocontactcone_test--)).
+- `rattlers_criteria = TwoContact()` — remove particles with two or fewer contacts ([TwoContact](#twocontact)).
 - [Ishima2023] regard particles with $Z_i \le Z_\text{Th}$ as rattlers and "repeat these processes until the number of rattlers is converged", with $Z_\text{Th} = 2$.
   - [Shimada2026] "we refer to particles with two contacts as pseudo-rattlers to distinguish them from true rattlers", and count samples "remaining jammed after removing rattlers and pseudo-rattlers".
 - When to use it: to compare with those papers, or to study the backbone without the
   two-contact particles that do carry load with friction.
-- Every two-contact particle is removed by the count itself, so `cone_test` changes
+- Every two-contact particle is removed by the count itself, so `use_cone_test` changes
   nothing here (see [Open questions](#open-questions)).
 
 ### ForceFloor
 
 ```julia
-pack(                                                      # run the packing
-    rattlers = ForceFloor(floor = 1e-3, cone_test = true   # broken-contact threshold 1e-3 of the mean force; cone test on
-))                                                         # end of the ForceFloor and pack calls
+pack(                                                                         # run the packing
+    rattlers_criteria = ForceFloor(floor_force = 1e-3, use_cone_test = true   # broken-contact threshold 1e-3 of the mean force; cone test on
+))                                                                            # end of the ForceFloor and pack calls
 ```
 
 **Decision.** The option's default: contacts with force below
@@ -380,7 +378,7 @@ $10^{-3}\,\langle f\rangle$ count as broken, then particles with fewer than two
 contacts are removed.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `rattlers = ForceFloor(floor = 1e-3, cone_test = true)` — contacts below $10^{-3}\langle f\rangle$ count as broken, then particles with fewer than two contacts are removed ([ForceFloor](#forcefloorfloor---cone_test--)).
+- `rattlers_criteria = ForceFloor(floor_force = 1e-3, use_cone_test = true)` — contacts below $10^{-3}\langle f\rangle$ count as broken, then particles with fewer than two contacts are removed ([ForceFloor](#forcefloorfloor_force---use_cone_test--)).
 - [Shundyak2007] "we always take out rattlers by considering contact forces less than
   10^-3 times the average force broken and removing particles, with less than two
   contacts."
@@ -392,34 +390,34 @@ contacts are removed.
 ### Unresolved
 
 ```julia
-pack(                                                            # run the packing
-    rattlers = Unresolved(floor = :tolerance, cone_test = true   # the floor is the force tolerance; cone test on
-))                                                               # end of the Unresolved and pack calls
+pack(                                                                                     # run the packing
+    rattlers_criteria = Unresolved(floor_force = :tolerance_force, use_cone_test = true   # the floor is the force tolerance; cone test on
+))                                                                                        # end of the Unresolved and pack calls
 ```
 
 **Decision.** The option's default: remove particles whose contacts all carry less
 than the packing's force tolerance.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `rattlers = Unresolved(floor = :tolerance, cone_test = true)` — remove particles whose contacts all carry less than the packing's force tolerance ([Unresolved](#unresolvedfloor---cone_test--)).
+- `rattlers_criteria = Unresolved(floor_force = :tolerance_force, use_cone_test = true)` — remove particles whose contacts all carry less than the packing's force tolerance ([Unresolved](#unresolvedfloor_force---use_cone_test--)).
 - [Agnolin2007] "We also discard from the backbone all spheres with only forces smaller than the tolerance."
-  - Tying the floor to the packing's own tolerance (`floor = :tolerance`) is a **SoftPack choice**: the rule means "below the stopping rule's noise".
-- With the default convergence test, `RelativeForce(tolerance = 1e-8)`
+  - Tying the floor to the packing's own tolerance (`floor_force = :tolerance_force`) is a **SoftPack choice**: the rule means "below the stopping rule's noise".
+- With the default convergence test, `RelativeForce(tolerance_force = 1e-8)`
   ([§5](Convergence-criterion)), the force tolerance is
   $\epsilon_F\langle f_n\rangle = 10^{-8}\langle f_n\rangle$, with $\epsilon_F$ the
-  `tolerance` and $\langle f_n\rangle$ the mean normal contact force.
-- The tolerance is that of the force test the `convergence` option applies ([§5](Convergence-criterion)).
-  - With `KineticEnergy` and `RestartTest` it is `RelativeForce`'s default $10^{-8}$, because their own `tolerance` is a kinetic energy or absent.
-  - `LeidenAcceleration` and a user function replace the force test, so with them `floor = :tolerance` is refused and the floor is given as a number.
+  `tolerance_force` and $\langle f_n\rangle$ the mean normal contact force.
+- The tolerance is that of the force test the `convergence_criteria` option applies ([§5](Convergence-criterion)).
+  - With `KineticEnergy` and `RestartTest` it is `RelativeForce`'s default $10^{-8}$, because they hold a `tolerance_energy` instead.
+  - `LeidenAcceleration` and a user function replace the force test, so with them `floor_force = :tolerance_force` is refused and the floor is given as a number.
 - Why the tolerance is the natural floor: a force below the convergence tolerance cannot be told apart from the residual forces the stopping rule allows.
   - [Agnolin2007] warn that "very small forces on the backbone might be confused with forces below tolerance between rattler and backbone grains, or between two rattlers."
 
 ### No removal and custom rules
 
 ```julia
-pack(                    # run the packing
-    rattlers = nothing   # keep every particle
-)                        # end of pack call
+pack(                             # run the packing
+    rattlers_criteria = nothing   # keep every particle
+)                                 # end of pack call
 ```
 
 **Option.** Keep every particle. Any function of the contact network that returns one
@@ -427,13 +425,13 @@ true/false value per particle (true for a rattler) can be given instead of a bui
 rule; it then plays the role of the rule in the pseudocode above.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `rattlers = nothing` — keep every particle ([nothing](#nothing)).
+- `rattlers_criteria = nothing` — keep every particle ([nothing](#nothing)).
 
 ### find_rattlers
 
 ```julia
-packing = pack(rattlers = nothing)                           # run the packing without removing rattlers
-rattler = find_rattlers(packing, ForceFloor(floor = 1e-3))   # apply a rule to the finished packing; true marks a rattler
+packing = pack(rattlers_criteria = nothing)                        # run the packing without removing rattlers
+rattler = find_rattlers(packing, ForceFloor(floor_force = 1e-3))   # apply a rule to the finished packing; true marks a rattler
 ```
 
 **Option.** Apply any rule to a finished packing. Since every output keeps every
@@ -441,8 +439,8 @@ particle and every contact from before removal ([§11](Outputs),
 [§6](A-packing-that-does-not-converge)), rules can be compared on the same packing
 without packing again.
 
-- `packing = pack(rattlers = nothing)` — run the packing without removing any particle.
-- `find_rattlers(packing, ForceFloor(floor = 1e-3))` — apply a rule to the finished packing.
+- `packing = pack(rattlers_criteria = nothing)` — run the packing without removing any particle.
+- `find_rattlers(packing, ForceFloor(floor_force = 1e-3))` — apply a rule to the finished packing.
   - It returns one true/false value per particle, true for a rattler.
 
 ## Worked numbers
@@ -469,8 +467,8 @@ $9.35\times10^{-5}$, 19% lower, because it ignores the mixture. Then:
 
 | Rule | Floor | Value |
 |---|---|---|
-| `ForceFloor(floor = 1e-3)` | $10^{-3}\langle f\rangle$ | $1.15\times10^{-7}$ |
-| `Unresolved(floor = :tolerance)` with `RelativeForce(tolerance = 1e-8)` | $10^{-8}\langle f_n\rangle$ | $1.15\times10^{-12}$ |
+| `ForceFloor(floor_force = 1e-3)` | $10^{-3}\langle f\rangle$ | $1.15\times10^{-7}$ |
+| `Unresolved(floor_force = :tolerance_force)` with `RelativeForce(tolerance_force = 1e-8)` | $10^{-8}\langle f_n\rangle$ | $1.15\times10^{-12}$ |
 
 Illustration (our test packings, made by plain energy minimization, not by SoftPack's
 protocol): frictionless 256-disk bidisperse packings (diameter ratio 1.4) at packing
@@ -482,9 +480,7 @@ as [Agnolin2007] report for theirs.
 
 - The cone test is defined for two-contact particles only.
   - With friction, spheres with three contacts in 3D also need friction to carry load: [Agnolin2007] "Spheres with three contacts therefore need some mobilization of friction to transmit non-vanishing forces in an equilibrium configuration", and "The Coulomb condition then restricts such possible configurations to flat enough tetrahedra for contact forces to remain within the friction cone."
-  - Whether `cone_test` should cover them is not designed.
-- `TwoContact(cone_test = true)`: the count already removes every two-contact particle,
-  so the cone test has no effect.
+  - Whether `use_cone_test` should cover them is not designed.
 - Which contacts the cone test looks at in `ForceFloor` and `Unresolved` (all contacts,
   or only those above the floor) is not stated.
 - `ForceFloor` uses a minimum of 2 contacts with or without friction, while `ContactCount` uses $D + 1$ without friction.

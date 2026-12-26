@@ -36,7 +36,7 @@ pack(                    # run the packing
 - `pack(...)` — [runs the packing](Interface-and-naming); particles are compressed and relaxed until a force-balanced configuration is found.
 - `algorithm = FIRE()` **(default)** — [Fast Inertial Relaxation Engine](FIRE-settings); steers velocities toward the net force and zeroes them when motion turns uphill.
   - FIRE's own parameters are in [§14](FIRE-settings).
-  - The `damping` and `drag` settings are in [§8](Damping).
+  - The `damping_model` and `drag_model` settings are in [§8](Damping).
   - **SoftPack choice**: the default packing is frictionless ([§2](Default-packing)), where FIRE has a well-defined end state (a stationary point of $U$, a minimum unless it is a saddle) and is fast — 1,332 steps on the frictionless probe against `DampedDynamics`'s 22,761 ([Worked numbers](#worked-numbers)).
 
 ---
@@ -54,7 +54,7 @@ pack(                              # run the packing
 
 $$\mathbf{M}\ddot{\mathbf{q}} = \mathbf{F} - \boldsymbol\Gamma\dot{\mathbf{q}}$$
 
-Use for frictional packings (the literature's method: [Xiong2019], [Santos2024], [Somfai2007], [Agnolin2007]) and whenever the packing should come from physical damped motion. `damping` and `drag` settings are in [§8](Damping); the time step is in [§12](Time-step). Slower than FIRE: 22,761 steps frictionless on the probe against FIRE's 1,332 ([Worked numbers](#worked-numbers)).
+Use for frictional packings (the literature's method: [Xiong2019], [Santos2024], [Somfai2007], [Agnolin2007]) and whenever the packing should come from physical damped motion. `damping_model` and `drag_model` settings are in [§8](Damping); the time step is in [§12](Time-step). Slower than FIRE: 22,761 steps frictionless on the probe against FIRE's 1,332 ([Worked numbers](#worked-numbers)).
 
 ---
 
@@ -121,7 +121,7 @@ $$
 |---|---|---|
 | Equation | Newton's equations plus a term that steers the velocity toward the force, with velocity resets ([Bitzek2006], [§14](FIRE-settings)) | $\mathbf M\ddot{\mathbf q} = \mathbf F - \boldsymbol\Gamma\dot{\mathbf q}$ ([below](#damped-dynamics-equation-of-motion)) |
 | Removes energy by | mixing $\mathbf v$ toward $\mathbf F$; zeroing $\mathbf v$ when the power $P = \mathbf F\cdot\mathbf v \le 0$ | contact dashpots, optional Stokes drag, Coulomb sliding |
-| Default `damping`, `drag` | `nothing`, `nothing` | `ContactDamping(0.98, 0.98)`, `nothing` |
+| Default `damping_model`, `drag_model` | `nothing`, `nothing` | `ContactDamping(0.98, 0.98)`, `nothing` |
 | Time step | starts at $t_\text{col}/50$, adapts between 0.02 and 10 times that | fixed, $t_\text{col}/50$ ([§12](Time-step)) |
 | Integrator | semi-implicit Euler (default) or velocity Verlet | centered velocity Verlet (default), lagged velocity Verlet or semi-implicit Euler ([`integrator`](#dampeddynamicsintegrator--)) |
 | Is the path a physical trajectory? | no | yes, of a damped mechanical system |
@@ -154,11 +154,11 @@ $$\mathbf M\ddot{\mathbf q} = \mathbf F(\mathbf q) - \boldsymbol\Gamma\,\dot{\ma
 
 The rotational rows of $\mathbf M$ hold $I_i$; the rotational rows of $\boldsymbol\Gamma$
 hold the tangential dashpots through the lever arms $R_i$, and $a_s I_i$ for spin drag
-(`StokesDrag(spin = ...)`, with $a = a_v = a_s$ for the proportional form). With the
+(`StokesDrag(rate_drag_spin = ...)`, with $a = a_v = a_s$ for the proportional form). With the
 defaults:
 
-- `drag = nothing`, so $a = 0$;
-- `ContactDamping(normal = 0.98, tangential = 0.98)` with Hookean contacts and equal masses: each contact has $b = \gamma_n/k_n = \gamma_t/k_t = 2\zeta/\omega_c$, and the same $b$ in both directions with matched friction ([§8](Damping), [§13](Friction-models)).
+- `drag_model = nothing`, so $a = 0$;
+- `ContactDamping(ratio_damping_normal = 0.98, ratio_damping_tangential = 0.98)` with Hookean contacts and equal masses: each contact has $b = \gamma_n/k_n = \gamma_t/k_t = 2\zeta/\omega_c$, and the same $b$ in both directions with matched friction ([§8](Damping), [§13](Friction-models)).
   - For $m = k = 1$: $M_n = 1/2$, $\omega_c = \sqrt2/\tau$, $\gamma_n = 0.98\times2\sqrt{k M_n} = 1.386$, and with friction $k_t = 1/3$, $M_t = 1/6$, $\gamma_t = 0.98\times2\sqrt{k_t M_t} = 0.462$, so $b = b_t = 1.386\,\tau$.
 
 Every underdamped mode then decays at $\beta_\ell = (a + b\,\omega_\ell^2)/2$
@@ -193,7 +193,7 @@ $$\xi^\text{trial} = \xi + v_t\,\Delta t, \qquad \xi \leftarrow \begin{cases}\xi
 
 with $\xi = 0$ when the contact forms and when the particles stop overlapping. The elastic tangential force is
 $F_t^\text{el} = -k_t\xi$, so the cap is the Coulomb limit
-$\lvert F_t^\text{el}\rvert \le \mu F_n^\text{el}$ (`coulomb_limit = :elastic`,
+$\lvert F_t^\text{el}\rvert \le \mu F_n^\text{el}$ (`limit_coulomb = :elastic`,
 [§8](Damping)). In terms of positions alone, $v_t\Delta t$ is the relative
 tangential displacement of the two contact points over the step,
 $\Delta\xi = \hat{\mathbf t}\cdot(\Delta\mathbf x_j - \Delta\mathbf x_i) - R_j\Delta\theta_j - R_i\Delta\theta_i$.
@@ -207,9 +207,9 @@ The sources:
 The contact history follows these rules (decided in the design doc's [§7](https://github.com/ColtonKawamura/SoftPack/blob/main/DECISIONS.md#the-contact-table-and-the-contact-history)):
 
 - Reset: $\xi$ is created at 0 when the contact forms ($\delta > 0$) and set to 0 when the two particles stop overlapping ($\delta \le 0$), not when the total normal force reaches zero.
-  - With the default `attractive = false` the total normal force of a damped collision at $\zeta = 0.98$ reaches zero while $\delta > 0$ ([§8](Damping)), and a reset there would erase the spring while the particles still overlap.
+  - With the default `allow_attraction = false` the total normal force of a damped collision at $\zeta = 0.98$ reaches zero while $\delta > 0$ ([§8](Damping)), and a reset there would erase the spring while the particles still overlap.
   - LAMMPS also zeroes the history of every pair that is not touching (our reading of `pair_granular.cpp`, 2026-11-24).
-- Cap: the clip is at $\mu F_n^\text{el}$ with $F_n^\text{el} = k_n\delta$ under `coulomb_limit = :elastic` (the default), and at $\mu F_n$ with the total normal force under `:total`.
+- Cap: the clip is at $\mu F_n^\text{el}$ with $F_n^\text{el} = k_n\delta$ under `limit_coulomb = :elastic` (the default), and at $\mu F_n$ with the total normal force under `:total`.
   - Under `:elastic`, a contact whose total normal force is clipped to zero while it still overlaps still carries tangential force.
 - Slip and sticking: while the update is clipped $\xi$ sits at the cap, and when a later update is not clipped the contact sticks again with $\xi$ continuing from that value.
 - Sliding flag: it is set when the update is clipped and cleared when it is not, stored with $\xi$ for every contact (wall contacts included) and saved in the restart state ([§6](A-packing-that-does-not-converge)).
@@ -231,7 +231,7 @@ The design doc's contract ([§7](https://github.com/ColtonKawamura/SoftPack/blob
 | held by the force model | contact list, history $\xi$ and sliding flag per contact | part of the restart state ([§6](A-packing-that-does-not-converge)) |
 | held by the algorithm | velocities, spins, damping settings; FIRE's $\Delta t$, $\alpha$, $N_\pm$ | part of the restart state ([§6](A-packing-that-does-not-converge), [§14](FIRE-settings)) |
 
-A contact dashpot needs contact data that only the force model has and velocities that only the algorithm has (**SoftPack note**). The force model hands out the data and the algorithm adds the velocities, so `damping` stays a setting of the algorithm ([§8](Damping)). The other option, passing velocities into the force model, keeps the contact law in one place but moves damping out of the algorithm, ties the force model to the velocity each integrator uses, and still leaves the matrix $\boldsymbol\Gamma$ and the pressure and rattler data to be handed out.
+A contact dashpot needs contact data that only the force model has and velocities that only the algorithm has (**SoftPack note**). The force model hands out the data and the algorithm adds the velocities, so `damping_model` stays a setting of the algorithm ([§8](Damping)). The other option, passing velocities into the force model, keeps the contact law in one place but moves damping out of the algorithm, ties the force model to the velocity each integrator uses, and still leaves the matrix $\boldsymbol\Gamma$ and the pressure and rattler data to be handed out.
 
 ### The contact table
 
@@ -366,10 +366,10 @@ pack(                   # run the packing
 ### Any combination is allowed
 
 ```julia
-pack(                                                          # run the packing
-    algorithm = DampedDynamics(                                # damped Newton dynamics
-), contact = Hertzian(), friction = Mindlin(),                 # closes DampedDynamics; Hertz contacts; Hertz-Mindlin friction
-     convergence = KineticEnergy(), rattlers = TwoContact())   # kinetic-energy stop test; two-contact rattler rule; ends the pack call
+pack(                                                                            # run the packing
+    algorithm = DampedDynamics(                                                  # damped Newton dynamics
+), law_contact = Hertzian(), friction_model = Mindlin(),                         # closes DampedDynamics; Hertz contacts; Hertz-Mindlin friction
+     convergence_criteria = KineticEnergy(), rattlers_criteria = TwoContact())   # kinetic-energy stop test; two-contact rattler rule; ends the pack call
 ```
 
 **Decision.** Every combination of algorithm, contact law, friction model, target,
@@ -382,17 +382,17 @@ doc itself: `Mindlin` needs `Hertzian` contacts ([§13](Friction-models)).
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `algorithm = DampedDynamics()` — Newton's equations with contact dashpots ([algorithm = DampedDynamics(...)](#algorithm--dampeddynamics)).
-- `contact = Hertzian()` — Hertzian contact law, $\alpha = 5/2$, with the default stiffness ([Hertzian contacts](Default-packing#hertzian-contacts)).
-- `friction = Mindlin()` — Hertz-Mindlin tangential force, which requires `Hertzian` contacts ([Mindlin](Friction-models#mindlinfriction_coefficient--)).
-- `convergence = KineticEnergy()` — stop when the mean kinetic energy per particle is below the tolerance ([KineticEnergy](Convergence-criterion#kineticenergytolerance--)).
-- `rattlers = TwoContact()` — remove particles with two or fewer contacts ([TwoContact](Rattler-rules#twocontactcone_test--)).
+- `law_contact = Hertzian()` — Hertzian contact law, $\alpha = 5/2$, with the default stiffness ([Hertzian contacts](Default-packing#hertzian-contacts)).
+- `friction_model = Mindlin()` — Hertz-Mindlin tangential force, which requires `Hertzian` contacts ([Mindlin](Friction-models#mindlincoefficient_friction--)).
+- `convergence_criteria = KineticEnergy()` — stop when the mean kinetic energy per particle is below the tolerance ([KineticEnergy](Convergence-criterion#kineticenergytolerance_energy--)).
+- `rattlers_criteria = TwoContact()` — remove particles with two or fewer contacts ([TwoContact](Rattler-rules#twocontact)).
 
 ### FIRE with friction is allowed and labeled non-standard
 
 ```julia
-pack(                            # run the packing
-    algorithm = FIRE(            # FIRE minimization
-), friction = CundallStrack())   # closes FIRE; friction with FIRE: allowed, recorded, non-standard; ends the pack call
+pack(                                  # run the packing
+    algorithm = FIRE(                  # FIRE minimization
+), friction_model = CundallStrack())   # closes FIRE; friction with FIRE: allowed, recorded, non-standard; ends the pack call
 ```
 
 **Decision.** FIRE with friction is allowed and recorded, but documented as
@@ -400,7 +400,7 @@ non-standard.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `algorithm = FIRE()` — the default algorithm ([algorithm = FIRE()](#algorithm--fire)).
-- `friction = CundallStrack()` — linear tangential spring at each contact with Coulomb slip ([CundallStrack](Friction-models#cundallstrackfriction_coefficient--)).
+- `friction_model = CundallStrack()` — linear tangential spring at each contact with Coulomb slip ([CundallStrack](Friction-models#cundallstrackcoefficient_friction--)).
 - Frictional packings in the literature are made with damped dynamics, not FIRE:
   [Xiong2019] "we minimize the total potential energy U by adding viscous damping forces
   proportional to each disk's velocity"; [Santos2024] use "a Hookean
@@ -455,12 +455,12 @@ pack(                                             # run the packing
 ### DampedDynamics
 
 ```julia
-pack(                                                                                      # run the packing
-    algorithm = DampedDynamics(                                                            # damped dynamics with its default damping and drag
-))                                                                                         # end of the DampedDynamics and pack calls
-pack(                                                                                      # run the packing
-    algorithm = DampedDynamics(damping = ContactDamping(normal = 0.98, tangential = 0.98   # damped dynamics with the defaults written out: contact damping 0.98 in both directions
-), drag = nothing))                                                                        # closes ContactDamping; no drag; ends the DampedDynamics and pack calls
+pack(                                                                                                                        # run the packing
+    algorithm = DampedDynamics(                                                                                              # damped dynamics with its default damping and drag
+))                                                                                                                           # end of the DampedDynamics and pack calls
+pack(                                                                                                                        # run the packing
+    algorithm = DampedDynamics(damping_model = ContactDamping(ratio_damping_normal = 0.98, ratio_damping_tangential = 0.98   # damped dynamics with the defaults written out: contact damping 0.98 in both directions
+), drag_model = nothing))                                                                                                    # closes ContactDamping; no drag; ends the DampedDynamics and pack calls
 ```
 
 **Option.** Newton's equations with contact dashpots
@@ -474,7 +474,7 @@ settling time from the slowest mode, $\beta_\text{min} = b\,\omega_\text{min}^2/
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
 - `algorithm = DampedDynamics()` — damped dynamics with its default damping and drag ([§8](Damping)).
-- `algorithm = DampedDynamics(damping = ContactDamping(normal = 0.98, tangential = 0.98), drag = nothing)` — the same algorithm with the damping and drag defaults written out ([ContactDamping](Damping#contactdampingnormal--)).
+- `algorithm = DampedDynamics(damping_model = ContactDamping(ratio_damping_normal = 0.98, ratio_damping_tangential = 0.98), drag_model = nothing)` — the same algorithm with the damping and drag defaults written out ([ContactDamping](Damping#contactdampingratio_damping_normal--)).
 
 ### Lagged velocity Verlet
 
@@ -511,18 +511,18 @@ pack(                                         # run the packing
 ### FIRE with damping or drag
 
 ```julia
-pack(                                            # run the packing
-    algorithm = FIRE(damping = ContactDamping(   # FIRE with contact damping
-), drag = StokesDrag(velocity = 0.1)))           # closes ContactDamping; Stokes drag at rate 0.1; ends the FIRE and pack calls
+pack(                                                    # run the packing
+    algorithm = FIRE(damping_model = ContactDamping(     # FIRE with contact damping
+), drag_model = StokesDrag(rate_drag_velocity = 0.1)))   # closes ContactDamping; Stokes drag at rate 0.1; ends the FIRE and pack calls
 ```
 
-**Option.** FIRE accepts the same `damping` and `drag` settings
+**Option.** FIRE accepts the same `damping_model` and `drag_model` settings
 ([§8](Damping), [§14](FIRE-settings)); any combination is allowed.
 
 - `pack(...)` — [runs the packing](Interface-and-naming).
-- `algorithm = FIRE(damping = ContactDamping(), drag = StokesDrag(velocity = 0.1))` — FIRE with contact damping and Stokes drag ([FIRE damping and drag](Damping#firedamping---drag--)).
-  - `damping = ContactDamping()` — contact dashpots with the default settings ([ContactDamping](Damping#contactdampingnormal--)).
-  - `drag = StokesDrag(velocity = 0.1)` — Stokes drag with velocity rate 0.1 ([StokesDrag](Damping#stokesdragvelocity-spin-during)).
+- `algorithm = FIRE(damping_model = ContactDamping(), drag_model = StokesDrag(rate_drag_velocity = 0.1))` — FIRE with contact damping and Stokes drag ([FIRE damping and drag](Damping#firedamping_model---drag_model--)).
+  - `damping_model = ContactDamping()` — contact dashpots with the default settings ([ContactDamping](Damping#contactdampingratio_damping_normal--)).
+  - `drag_model = StokesDrag(rate_drag_velocity = 0.1)` — Stokes drag with velocity rate 0.1 ([StokesDrag](Damping#stokesdragrate_drag_velocity-rate_drag_spin-active_during)).
 
 ## Worked numbers
 
@@ -612,7 +612,7 @@ A network of 24 degrees of freedom ($\mathbf M = \mathbf I$, a random positive s
 
 ## Open questions
 
-- How `coulomb_limit = :total` works with the contact table is not designed: its tangential cap uses the total normal force, which includes the normal dashpot that the algorithm computes.
+- How `limit_coulomb = :total` works with the contact table is not designed: its tangential cap uses the total normal force, which includes the normal dashpot that the algorithm computes.
   - One way is a second call to the force model that passes the normal dashpot forces back.
 - Whether the contact history is rescaled to its old length after it is projected onto the new tangent plane (LAMMPS does) is not designed.
 - How large the one-step lag of the sliding flag makes the tangential overshoot on packings is not measured.

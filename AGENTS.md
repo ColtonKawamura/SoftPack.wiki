@@ -69,7 +69,7 @@ Explanation text. Citation: [Author20XX] "exact quote if available."
 8. **Defaults must be defended** — cite a paper, a derivation number, or write "**SoftPack choice**" with a one-sentence reason.
 9. **Options (non-defaults)** — no `(default)` marker.
 10. **Internal links** use the page filename without `.md`, e.g. `[§13](Friction-models)`.
-11. **One sentence per bullet** — a bullet holds at most one sentence; put extra explanation in sub-bullets, each also one sentence. Example: `rattlers_file = true` gets one top bullet saying what it does, then one sub-bullet each for the original ids, the second file's open question, the `rattlers = nothing` case, and the links to the detailed pages.
+11. **One sentence per bullet** — a bullet holds at most one sentence; put extra explanation in sub-bullets, each also one sentence. Example: `rattlers_file = true` gets one top bullet saying what it does, then one sub-bullet each for the original ids, the second file's open question, the `rattlers_criteria = nothing` case, and the links to the detailed pages.
 
 ---
 
@@ -92,27 +92,27 @@ Apply the `pack()` block format to any page that documents a keyword or sub-type
 | Keyword | Default | Reason |
 |---|---|---|
 | `algorithm` | `FIRE()` | Fast, well-defined stopping criterion [Guenole2020] |
-| `contact` | `Hookean(stiffness = 1.0)` | Simple; stiffness sets the time unit [OHern2003] |
-| `friction` | `nothing` | Frictionless packings are the standard reference state |
-| `mass` | `EqualMass(1.0)` | Removes mass heterogeneity from mode structure |
-| `convergence` | `RelativeForce(tolerance = 1e-8)` | Force balance; insensitive to rattlers |
-| `timestep` | `CollisionTime(fraction = 1/50)` | 50 steps per collision time; stable across contact numbers |
+| `law_contact` | `Hookean(stiffness = 1.0)` | Simple; stiffness sets the time unit [OHern2003] |
+| `friction_model` | `nothing` | Frictionless packings are the standard reference state |
+| `mass_rule` | `EqualMass(1.0)` | Removes mass heterogeneity from mode structure |
+| `convergence_criteria` | `RelativeForce(tolerance_force = 1e-8)` | Force balance; insensitive to rattlers |
+| `timestep` | `CollisionTime(fraction_collision_time = 1/50)` | 50 steps per collision time; stable across contact numbers |
 | `seed` | `1` | Deterministic by default; change to explore configurations |
-| `rattlers` | `ContactCount(cone_test = true)` | Mechanically meaningful; cone test removes borderline cases |
+| `rattlers_criteria` | `ContactCount(use_cone_test = true)` | Mechanically meaningful; cone test removes borderline cases |
 | `dimension` | `2` | 2D packings are cheaper and well-studied |
-| `particles_count` | `256` | Large enough for bulk statistics, cheap enough for quick runs |
+| `particles_number` | `256` | Large enough for bulk statistics, cheap enough for quick runs |
 | `particles_size_distribution` | `Bidisperse(...)` | Suppresses crystallization [OHern2003] |
 | `boundary` | `Periodic()` | No surface layer; the box is a square or cube scaled isotropically [Agnolin2007] |
-| `initial_state` | `Dilute(packing_fraction = 0.25)` | Loose start in which no particles touch [Agnolin2007] |
-| `protocol` | `IsotropicCompression(strain_step = 1e-2)` | Needs only the target and `pressure_tolerance`; **SoftPack choice** |
+| `initial_state` | `Dilute(fraction_packing = 0.25)` | Loose start in which no particles touch [Agnolin2007] |
+| `protocol` | `IsotropicCompression(strain_step = 1e-2)` | Needs only the target and `tolerance_pressure`; **SoftPack choice** |
 
 **Damping defaults** (for `DampedDynamics`):
 
 | Keyword | Default | Reason |
 |---|---|---|
-| `normal` | `0.98` | Near-critical; fast equilibration without overdamping [Agnolin2007] |
-| `tangential` | `0.98` | Same ratio keeps $\Gamma = bK_0$; every mode decays independently [Somfai2005] |
-| `tangential_mass` | `:with_rotation` | Uses true sliding mass $M_t$; one physical $\zeta$ per direction |
-| `attractive` | `false` | Cohesionless particles; pulling dashpot is unphysical [Somfai2005] |
-| `coulomb_limit` | `:elastic` | Finished packing forces purely elastic; limit exact at rest [Agnolin2007] |
-| `drag` | `nothing` | No drift damping; no extra time scale; modes ring not creep |
+| `ratio_damping_normal` | `0.98` | Near-critical; fast equilibration without overdamping [Agnolin2007] |
+| `ratio_damping_tangential` | `0.98` | Same ratio keeps $\Gamma = bK_0$; every mode decays independently [Somfai2005] |
+| `mass_tangential` | `:with_rotation` | Uses true sliding mass $M_t$; one physical $\zeta$ per direction |
+| `allow_attraction` | `false` | Cohesionless particles; pulling dashpot is unphysical [Somfai2005] |
+| `limit_coulomb` | `:elastic` | Finished packing forces purely elastic; limit exact at rest [Agnolin2007] |
+| `drag_model` | `nothing` | No drift damping; no extra time scale; modes ring not creep |
